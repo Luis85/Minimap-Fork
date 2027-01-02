@@ -1,6 +1,7 @@
 // Was `npm run check:push` für die geänderten Dateien startet (infrastructure/31): die Prüfungen, die sonst erst die CI meldet,
 // ohne Unit-Tests (die fährt `check:fast`). Befehle stehen in package.json; hier steht nur, was wann läuft.
 import { join } from 'node:path'
+import { oxlintSteps } from './parallel-steps.mjs'
 
 const LINTED = /\.([cm]?[jt]s|vue)$/
 
@@ -18,9 +19,15 @@ const ENTRY = [
 ]
 
 /** Die Regeltests, die ein Zweig oft bricht und die keine andere Prüfung hier abdeckt; sie starten kein ESLint. */
-export const RULE_TESTS = ['feste-texte', 'typenpaket', 'plugin-removal-list', 'adr-nummern', 'erzeugte-dateien'].map(
-  (name) => `tests/lint/${name}.test.ts`
-)
+export const RULE_TESTS = [
+  'feste-texte',
+  'typenpaket',
+  'plugin-removal-list',
+  'adr-nummern',
+  'erzeugte-dateien',
+  'rahmen-liste',
+  'importeure-der-rahmen-stores'
+].map((name) => `tests/lint/${name}.test.ts`)
 
 /** Zeichen je ESLint-Aufruf: Windows nimmt höchstens 32.767 je Befehlszeile, samt Programm und Schaltern. */
 const MAX_CHARS = 24_000
@@ -75,13 +82,13 @@ export function checkPushOptions(args) {
  * nacheinander, damit Typprüfung und Build (beide speicherhungrig) sich nicht treffen. `changed` sind alle geänderten
  * Dateien, auch gelöschte; `exists` sagt, ob es eine noch gibt. In der Vorgabe nur, was wenig Speicher braucht
  * (testarchitektur/102); `full` ergänzt Typprüfung, `quality:static` und nach einer Änderung am Einstieg Build und Budget. Ohne
- * `full` meldet sie das erste Tor der CI nach etwa drei Minuten.
+ * `full` meldet sie das erste Tor der CI nach etwa drei Minuten. `small`: ein kleiner Rechner, ohne oxlint (infrastructure/45).
  */
-export function checkPushLanes(node, root, npmCli, changed, exists, { full = false } = {}) {
+export function checkPushLanes(node, root, npmCli, changed, exists, { full = false, small = false } = {}) {
   const npm = (script) => ({ name: `npm run ${script}`, file: node, args: [npmCli, 'run', script] })
   const eslint = eslintSteps(node, root, changed, exists).map((step) => [step])
   const ruleTests = {
-    name: 'Regeltests (feste Texte, Typenpaket, Liste der Kern-Erweiterungen, ADR-Nummern, erzeugte Dateien)',
+    name: 'Regeltests (feste Texte, Typenpaket, Liste der Kern-Erweiterungen, ADR-Nummern, erzeugte Dateien, App-Rahmen)',
     file: node,
     args: [join(root, 'node_modules', 'vitest', 'vitest.mjs'), 'run', '--project', 'lint', ...RULE_TESTS]
   }
@@ -92,7 +99,10 @@ export function checkPushLanes(node, root, npmCli, changed, exists, { full = fal
     [[ruleTests]],
     [
       [npm('format:check')],
-      [{ name: 'oxlint', file: node, args: [join(root, 'node_modules', 'oxlint', 'bin', 'oxlint')] }],
+      // Immer: Was ein Bündel enthält, folgt aus den Importen, und ein Bau dauert unter einer Sekunde (infrastructure/48).
+      [npm('kit:check')],
+      [npm('pr-record:check')],
+      ...oxlintSteps(node, root, { small }).map((step) => [step]),
       ...(full ? [[npm('quality:static')]] : [])
     ]
   ]

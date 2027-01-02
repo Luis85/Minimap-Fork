@@ -118,3 +118,23 @@ describe('Akte eines Pull Requests aus dem Text (fixtures/pull-requests)', () =>
     warning.mockRestore()
   })
 })
+
+describe('das Feld `tickets` (remote-control/530)', () => {
+  const [one, two] = ['.scratch/a/issues/01-eins.md', '.scratch/a/issues/02-zwei.md']
+  const withField = (field: string) => parseRecord(lokal3.replace('base: "main"\n', `base: "main"\n${field}`))
+  it('gilt allein, auch leer; ohne es gilt die Beschreibung', () => {
+    expect(withField(`tickets: [${one}, ${two}, ${one}]\n`)).toMatchObject({
+      listed: true,
+      item: { tickets: [one, two] }
+    })
+    expect(withField('tickets: []\n')?.item.tickets).toEqual([])
+    expect(withField('tickets:\n')?.item.tickets).toHaveLength(2)
+    expect(withField('')).not.toHaveProperty('listed')
+  })
+  it('ist es keine Liste, gilt die Beschreibung, und die Akte ist beschädigt, damit niemand sie überschreibt', () => {
+    expect(withField(`tickets: ${one}\n`)).toMatchObject({
+      damage: { kind: 'not-kept' },
+      item: { tickets: [{}, {}].map(() => expect.any(String)) }
+    })
+  })
+})

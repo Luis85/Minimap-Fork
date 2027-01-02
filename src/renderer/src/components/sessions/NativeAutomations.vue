@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, onScopeDispose, ref, shallowRef, useId, watch } from 'vue'
 import { X, RefreshCw } from '@lucide/vue'
+import { isOccupied } from '../../../../shared/sessions/native-reason'
 import type { NativeSnapshot } from '../../../../shared/sessions/native-session'
 import type { Automation, AutomationCommand, AutomationConfig } from '../../../../shared/sessions/native-automation'
 import type { SessionId } from '../../../../shared/brands'
@@ -88,7 +89,7 @@ async function update(input: AutomationCommand) {
     list.value = result.value
   } else {
     const reason = result?.reason
-    problem.value = isProjectStop(reason) ? reason : reason === 'busy' ? 'conflict' : 'blocked'
+    problem.value = isProjectStop(reason) ? reason : isOccupied(reason) ? 'conflict' : 'blocked'
   }
 }
 function action({ id, revision }: Automation, action: 'pause' | 'remove' | 'run') {

@@ -3,6 +3,8 @@ import { nativeBlocks } from './native-blocks'
 import { nativeIntent } from './native-intent'
 import { nativeReading } from './native-reading'
 export const nativeChat = {
+  contextOmitted:
+    'Work contexts could not be verified. Minimap did not attach any knowledge sources or handoffs from those contexts.',
   /** Ordner im Übergang (Start, Fortsetzen, Stopp) oder von einem unbeaufsichtigten Auftrag belegt (ADR 0024). */
   writer: {
     git: 'Git operation',
@@ -45,13 +47,32 @@ export const nativeChat = {
   blocks: nativeBlocks,
   intent: nativeIntent,
   reading: nativeReading,
+  /** Chats, an denen beim Laden etwas auffiel (remote-control/375). */
+  notices: {
+    unnamed: 'A chat',
+    named: (name: string) => `“${name}”`,
+    adopt: 'Import',
+    corrupt: (chat: string) => `${chat} is damaged. The file stays as it is.`,
+    'unsupported-version': (chat: string) => `${chat} needs a newer version of Minimap.`,
+    incomplete: (chat: string) => `${chat}: messages are missing at the end.`,
+    'two-versions': (chat: string) =>
+      `${chat} was also continued in an older version. That version is kept as a separate file.`,
+    'older-state': (chat: string) =>
+      `${chat} took over details from an older version. The previous state is kept as a separate file.`,
+    unsure: () => 'Older chats may be missing.',
+    'next-start': () => 'Older chats will be imported at the next start.',
+    'copy-left': () => 'Deleted. A copy remains in the old chat file.',
+    'not-imported': () => 'Changes from an older version are still missing. Minimap retries at the next start.',
+    'not-moved': () => 'Chats cannot be saved right now. Moving them to separate files failed; Minimap keeps trying.',
+    'list-broken': () => 'Favorites, groups and order were damaged. An older state applies.'
+  },
   nativeManagement: {
     close: 'End agent session',
     closeHint: 'You can read the history and resume the session under Ended.',
     interruptFirst: 'Interrupt the current task first.',
     deleteHistory: 'Delete local history',
     deleteHistoryHint:
-      'Minimap will permanently delete the session and its history on this device. No copy will remain in the archive. Provider data and working folder files will stay intact.',
+      'The chat will be permanently deleted, with waiting messages, wake-ups and automations. Reports from it stay for up to 30 days. Backup copies may still contain it. Files in the working folder and data at the provider stay.',
     busy: 'End the session and close its chat panes in all windows.',
     failed: 'The action failed. Try again.',
     archiveBusy: 'You can archive the session once it has ended.',
@@ -163,6 +184,14 @@ export const nativeChat = {
     failed: 'failed',
     unknown: 'unknown'
   },
+  refusedBy: (reason: string) => `refused by Minimap: ${reason}`,
+  refusal: {
+    protected: 'protected folder',
+    outside: 'outside the working folder',
+    linked: 'link or several hard links',
+    'missing-folder': 'folder missing',
+    unsupported: 'not allowed here'
+  },
   exit: 'Exit code',
   truncated: 'Output truncated',
   unknown: 'Unknown message',
@@ -172,6 +201,8 @@ export const nativeChat = {
   runEnds: {
     'step-limit': 'Step limit reached',
     'context-full': 'Context full',
+    'output-limit': 'Output too large. Your next message continues the chat.',
+    timeout: 'The agent did not respond for too long. Your next message continues the chat.',
     'server-crashed': 'Ollama crashed (probably out of memory)'
   },
   claudeExpired: 'Claude Code sign-in expired. Sign in to the account under Settings → Accounts, then retry the task.',

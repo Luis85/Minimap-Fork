@@ -22,6 +22,7 @@
  * (git/06, ADR 0022) liest nur, mit den Befehlen aus `GitBarCli`; was sie bedeuten, entscheiden `history.ts`,
  * `commit-details.ts`, `working-changes.ts` und `diff-lines.ts`.
  */
+import type { FilePublish } from './file-publish'
 import type { GitRunReason } from '../../shared/git/git-availability'
 import type { ShellResult } from '../../shared/claude/claude-cli'
 import type { GitWriteCommands } from './git-write'
@@ -109,7 +110,7 @@ export interface ConfirmedIndex {
   stamp: string
 }
 
-export interface GitCli extends GitWriteCommands, GitBarCli {
+export interface GitCli extends GitWriteCommands, GitBarCli, FilePublish {
   /** Nur für den eingeschalteten Autopilot (ADR 0029). */
   checkUpstream(repo: string, remote: string, ref: string): Promise<GitRun>
   upstream(repo: string): Promise<GitRun>
@@ -120,6 +121,10 @@ export interface GitCli extends GitWriteCommands, GitBarCli {
   advanceBranch(repo: string, remote: string, branch: string): Promise<GitRun>
   remoteTip(repo: string, remote: string, branch: string): Promise<GitRun>
   fastForward(repo: string, commit?: string): Promise<GitRun>
+  /** `git ls-tree -z --name-only <commit> -- <folder>/`: Pfade ab `repo`, auch in einem Unterordner des Repositorys. */
+  namesAt(repo: string, commit: string, folder: string): Promise<GitRun>
+  /** `git cat-file --filters <commit>:./<path>`: der Text mit den Zeilenenden, die ein Checkout hier schriebe. */
+  textAt(repo: string, commit: string, path: string): Promise<GitRun>
   /** Prüfdiff seit der Abzweigung im Hauptordner, bei Umbenennung mit beiden Pfaden (ADR 0023). */
   branchPatch(repo: string, base: string, branch: string, paths: readonly string[]): Promise<GitRun>
   /** Offene Änderungen im Worktree gegen HEAD, einschließlich vorgemerkter Änderungen. */

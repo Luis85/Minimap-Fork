@@ -107,9 +107,28 @@ export interface FileWatcher {
   watch(root: string, rule: WatchRule, on: (event: WatchEvent) => void, source?: WatchSource): FileWatch
   /**
    * Nur der Verteiler: `root` ist die Wurzel einer Umgebung (oder eines Worktrees). Wer darunter beobachtet, hängt
-   * am einen Wächter dieser Wurzel, bis das Ergebnis endet.
+   * am einen Wächter dieser Wurzel, bis das Ergebnis endet. Liegen mehrere ineinander, gilt die nächste.
    */
   anchor?(root: string): { dispose(): void }
+}
+
+/**
+ * Beobachtet etwas in einem Worktree, getrennt vom Wächter des Hauptordners, auch wenn der Worktree darunter liegt. Je
+ * weniger Ordner an einem Wächter hängen, desto weniger rechnet er, wenn ein Worktree verschwindet (performance/17).
+ */
+export function watchApart(
+  watcher: FileWatcher,
+  worktree: string,
+  ...[root, rule, on, source]: Parameters<FileWatcher['watch']>
+): FileWatch {
+  const anchor = watcher.anchor?.(worktree)
+  const watch = watcher.watch(root, rule, on, source)
+  return {
+    close() {
+      watch.close()
+      anchor?.dispose()
+    }
+  }
 }
 
 /**
@@ -123,8 +142,10 @@ export function ruleKeeps(rule: WatchRule, parts: readonly string[]): boolean {
   const { skip, prune } = rule
   if (skip && parts.some((name) => skip.includes(name))) return false
   if (prune && parts.slice(0, -1).some((name) => prune.includes(name))) return false
+  const { keep: kept } = rule
+  if (!kept) return true
   return parts.every((name, depth) => {
-    const rules = rule.keep?.filter((keep) => keep.depth === depth) ?? []
+    const rules = kept.filter((keep) => keep.depth === depth)
     return (
       rules.length === 0 ||
       rules.some(

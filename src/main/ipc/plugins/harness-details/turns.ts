@@ -1,5 +1,7 @@
 import type { NativeEntry } from '../../../ports/native-history'
 import { maskText } from '../../../../shared/util/mask-secrets'
+import { incomingTokens } from '../../../../shared/sessions/native-meter'
+import { runCosts } from '../../../../shared/sessions/native-cost'
 import { logLimit, summary, nativeTurn, type TurnRow, type TurnSnapshot } from '../../../../shared/harness/turns'
 type Entry = NativeEntry['conversation']['history'][number]
 export interface Indexed {
@@ -7,7 +9,11 @@ export interface Indexed {
   session: NativeEntry
   ordinal: number
 }
-function metrics(entry: Entry) {
+interface Costed extends Indexed {
+  /** Was dieser Lauf allein gekostet hat. */
+  cost: ReturnType<typeof runCosts>[number]
+}
+function metrics({ entry, cost }: Costed) {
   const start = entry.events.find((e) => e.kind === 'started')
   const usage = entry.events.findLast((e) => e.kind === 'usage')
   const end = entry.events.findLast((e) => ['completed', 'interrupted', 'failed'].includes(e.kind))
@@ -16,13 +22,14 @@ function metrics(entry: Entry) {
   const failures = entry.events.filter((e) => e.kind === 'tool' && e.tool.status === 'failed').length
   return {
     duration,
-    tokens: usage ? usage.inputTokens + usage.outputTokens : null,
-    cost: usage?.costUSD ?? null,
+    tokens: usage ? incomingTokens(usage) + usage.outputTokens : null,
+    cost: cost.costUSD ?? null,
     model: start?.config.model ?? '',
     failures
   }
 }
-function rowOf({ entry, session, ordinal }: Indexed): TurnRow {
+function rowOf(indexed: Costed): TurnRow {
+  const { entry, session, ordinal } = indexed
   const { snapshot } = session.conversation
   const active = snapshot.phase === 'active' && ordinal === session.conversation.history.length
   return {
@@ -30,7 +37,7 @@ function rowOf({ entry, session, ordinal }: Indexed): TurnRow {
     session: snapshot.sessionId,
     provider: snapshot.providerId,
     ordinal,
-    metrics: metrics(entry),
+    metrics: metrics(indexed),
     at: entry.submittedAt ?? null,
     ...summary(entry.events, active)
   }
@@ -52,30 +59,49 @@ function ordered(a: Indexed, b: Indexed) {
     right = b.entry.submittedAt ?? 0
   return right - left || (b.session.lastActivity ?? 0) - (a.session.lastActivity ?? 0) || b.ordinal - a.ordinal
 }
+interface TurnsInput {
+  session?: string
+  key?: string
+  through?: number
+  rowsOnly?: boolean
+}
+/** Ohne `session` alle, die nicht im Archiv liegen. */
+const asked = ({ conversation, archived }: NativeEntry, { session }: TurnsInput) =>
+  session ? conversation.snapshot.sessionId === session : !archived
+/** Bis zu welchem Zug eine Session zählt. */
+function endOf({ conversation: { history } }: NativeEntry, { session, through }: TurnsInput) {
+  return session ? Math.min(through ?? history.length, history.length) : history.length
+}
+/** Die letzten Züge vor `end`, soweit sie noch in die Liste passen. */
+function lastOf(session: NativeEntry, end: number): Costed[] {
+  const { snapshot, history } = session.conversation
+  const costs = runCosts(snapshot.providerId, history)
+  const from = Math.max(0, end - logLimit)
+  return history
+    .slice(from, Math.max(from, end))
+    .map((entry, at) => ({ session, entry, ordinal: from + at + 1, cost: costs[from + at]! }))
+}
+function detailOf(row: TurnRow, { entry, cost }: Costed) {
+  const detail = nativeTurn(row, entry.prompt, describe(entry), entry.events, entry.observed)
+  detail.costUSD = cost.costUSD
+  if (detail.meter) detail.meter = { ...detail.meter, models: cost.models }
+  if (entry.promptPrefix) detail.prefix = maskText(entry.promptPrefix)
+  return detail
+}
 /** Nur die Darstellung des gewählten Zugs verlässt den Hauptprozess. Kein Abo, keine Übernahme der Session. */
-export function readTurns(
-  sessions: NativeEntry[],
-  input: { session?: string; key?: string; through?: number; rowsOnly?: boolean }
-): TurnSnapshot {
-  const entries: Indexed[] = []
+export function readTurns(sessions: NativeEntry[], input: TurnsInput): TurnSnapshot {
+  const entries: Costed[] = []
   let total = 0
-  for (const session of sessions) {
-    if (input.session ? session.conversation.snapshot.sessionId !== input.session : session.archived) continue
-    const history = session.conversation.history
-    const end = input.session ? Math.min(input.through ?? history.length, history.length) : history.length
+  for (const session of sessions.filter((one) => asked(one, input))) {
+    const end = endOf(session, input)
     total += end
-    for (let i = Math.max(0, end - logLimit); i < end; i++)
-      entries.push({ session, entry: history[i]!, ordinal: i + 1 })
+    entries.push(...lastOf(session, end))
   }
   const recent = entries.sort(ordered).slice(0, logLimit)
   const rows = recent.map(rowOf)
   const more = total > rows.length
   if (input.rowsOnly) return { rows, detail: null, more }
   const index = input.key ? rows.findIndex((row) => row.key === input.key) : 0
-  const selected = recent[index]?.entry
-  const detail = selected
-    ? nativeTurn(rows[index]!, selected.prompt, describe(selected), selected.events, selected.observed)
-    : null
-  if (detail && selected?.promptPrefix) detail.prefix = maskText(selected.promptPrefix)
-  return { rows, detail, more }
+  const chosen = recent[index]
+  return { rows, detail: chosen ? detailOf(rows[index]!, chosen) : null, more }
 }

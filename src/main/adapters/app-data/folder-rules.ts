@@ -47,11 +47,13 @@ const BY_SESSION: Rule = { fate: 'kept', because: 'nur Kennungen von Sessions od
 
 export const FOLDER_RULES: Record<keyof typeof APP_FILES, Rule> = {
   settings: GLOBAL,
+  feedbackDrafts: GLOBAL,
   settingValues: GLOBAL,
   /** Nur Verweise und verschlüsselte Werte; was zu einem verschwundenen Ordner gehört, bleibt verschlüsselt liegen. */
   secrets: GLOBAL,
   prices: GLOBAL,
   machineLabel: GLOBAL,
+  lastStand: GLOBAL,
   cliCalls: GLOBAL,
   prompts: GLOBAL,
   inboxTemplates: GLOBAL,
@@ -63,7 +65,19 @@ export const FOLDER_RULES: Record<keyof typeof APP_FILES, Rule> = {
   },
   startedFrom: BY_SESSION,
   automaticSessions: BY_SESSION,
+  chatList: BY_SESSION,
+  sessionFavorites: BY_SESSION,
+  chatReads: BY_SESSION,
+  chatGroups: BY_SESSION,
+  chatOrder: BY_SESSION,
+  pullOrder: { fate: 'kept', because: 'nur Kennungen von Projekten und Pull Requests, kein Ordner' },
+  remoteIds: GLOBAL,
+  heldMessages: BY_SESSION,
+  answerSenders: BY_SESSION,
+  /** Die Datei darin steht ab dem Projekt des Chats. */
+  chatWakes: BY_SESSION,
   agentSessions: BY_SESSION,
+  chatLinks: BY_SESSION,
   directAliases: BY_SESSION,
   sessionAccounts: BY_SESSION,
   interactionLinks: BY_SESSION,
@@ -79,10 +93,16 @@ export const FOLDER_RULES: Record<keyof typeof APP_FILES, Rule> = {
   ]),
   nativeSessions: {
     fate: 'kept',
-    because: 'das Register im Speicher zählt, vergisst und schreibt sie selbst (`inFolders`)'
+    because: 'das Register im Speicher zählt und vergisst sie selbst (`inFolders`); hier steht der alte Bestand'
   },
-  /** Folgt dem Verlauf: Mit der Session verschwindet beim nächsten Schreiben auch ihre Wahl. */
+  nativeSessionsTail: {
+    fate: 'kept',
+    because: 'das Ende von `nativeSessions`, ebenso alter Bestand'
+  },
+  /** Alter Bestand wie `nativeSessions`; die Wahl steht seit dem Umzug am Chat. */
   nativeOwnerOptions: BY_SESSION,
+  nativeAllowedBy: BY_SESSION,
+  nativeCommandReceipts: BY_SESSION,
 
   markdownDrafts: text(one),
   inboxDrafts: text(texts('title', 'body')),
@@ -96,6 +116,7 @@ export const FOLDER_RULES: Record<keyof typeof APP_FILES, Rule> = {
   interactions: text(openAnswers, [{ at: ['environments'], nested: ['environmentId', 'workdir'] }]),
   interactionTemplates: text(lengthOf, listOf('projects')),
   /** Ein Auftrag gilt nur mit seiner Session und der Kennung ihres Ordners. */
+  routines: { fate: 'left', places: listOf('rows', 'root'), count: one },
   nativeAutomations: { fate: 'left', places: listOf('jobs', 'root', 'cwd'), count: one },
 
   windowState: setting(),
@@ -116,6 +137,7 @@ export const FOLDER_RULES: Record<keyof typeof APP_FILES, Rule> = {
   worktreeSetup: setting(),
   interactionSettings: setting(),
   environments: setting(listOf('entries', 'path')),
+  openProjects: setting(listOf('entries', 'path')),
   workflowTriggers: setting(listOf('entries', 'environment')),
   workflowPolicy: setting(listOf('projects', 'environment')),
   /** Je Umgebung ihr Pfad als Schlüssel; was unter `personal` steht, gehört keinem Ordner. */
@@ -135,6 +157,7 @@ export const FOLDER_RULES: Record<keyof typeof APP_FILES, Rule> = {
   extraChoices: trace(),
   fileReviews: trace(),
   epicSessions: trace(),
+  boardSessions: trace(),
   worktrees: trace(),
   autopilot: trace(),
   autopilotRuns: trace(),
@@ -148,7 +171,8 @@ export const FOLDER_RULES: Record<keyof typeof APP_FILES, Rule> = {
   workflowRuns: trace(listOf('runs', 'environment')),
   workflowWorkspaces: trace([{ at: ['slots'], owner: ['path'], empties: true }]),
   interactionComponents: { fate: 'dropped', places: listOf('environments'), because: 'agent-made' },
-  workflowProposals: { fate: 'dropped', places: listOf('entries', 'environment'), because: 'agent-made' }
+  workflowProposals: { fate: 'dropped', places: listOf('entries', 'environment'), because: 'agent-made' },
+  workflowGrantRequests: trace([...listOf('requests', 'environment'), ...listOf('approvals', 'environment')])
 }
 
 /** Eine Datei mit ihrer Zeile. */

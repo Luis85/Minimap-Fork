@@ -404,7 +404,9 @@ async function checkedIn(text: string, branches = ['minimap/root']) {
   for (const [i, branch] of branches.entries()) await git('worktree', 'add', '-q', '-b', branch, added[i]!)
   const known = (paths: AbsolutePath[]) => ({ value: paths.map((path) => ({ path, key: path, busy: false })) })
   parts.git.nativeFolders.list = async () => known([opened, ...added])
-  const service = createPullRequests(parts)
+  // Hier zählen nur die Ordner: Der Branch läge schon in main und gälte sonst als gemergt (ADR 0061).
+  const pullRequestGit = { ...parts.ports.pullRequestGit, branches: async () => undefined }
+  const service = createPullRequests({ ...parts, ports: { ...parts.ports, pullRequestGit } })
   const change = async (action: PrAction) => service.change(opened, ok(await service.list(opened)).revision, action)
   return { opened, added, service, change }
 }

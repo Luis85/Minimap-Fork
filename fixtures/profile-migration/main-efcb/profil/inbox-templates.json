@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "items": [
+    {
+      "id": "pruefer",
+      "name": "Vorlage pruefer",
+      "provider": "claude-code",
+      "body": "Prüfe gründlich.",
+      "description": "kurz",
+      "capabilities": [
+        "review"
+      ]
+    },
+    {
+      "id": "schreiber",
+      "name": "Vorlage schreiber",
+      "provider": "claude-code",
+      "body": "Prüfe gründlich.",
+      "description": "kurz",
+      "capabilities": [
+        "review"
+      ]
+    }
+  ]
+}

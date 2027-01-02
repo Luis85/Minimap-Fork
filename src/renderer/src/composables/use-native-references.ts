@@ -6,7 +6,7 @@ import { attachmentName, imageFile } from '../../../shared/sessions/native-conte
 import { relativePath } from '../../../shared/workflow/paths'
 import { useEnvironmentStore } from '../stores/environment'
 import { api } from '../app/api'
-import { droppedPath, isFileDrag } from '../explorer/file-drag'
+import { isFileDrag } from '../frame/drag-data'
 import {
   addReference,
   insertSkillAt,
@@ -30,11 +30,14 @@ interface Input {
   activePane: boolean
   capabilities: NativeCapabilities | undefined
   catalog?: ReferenceCatalog | undefined
+  /** Die Datei aus dem Baum dieses Fensters (`useDragStore().marks`). */
+  droppedPath: (data: DataTransfer | null) => string | undefined
 }
 export function useNativeReferences(
   props: Input,
   draft: Draft,
   field: Readonly<Ref<HTMLTextAreaElement | null>>,
+  textEdited: () => void,
   sessions?: (range: Query) => boolean
 ) {
   const environment = useEnvironmentStore()
@@ -132,7 +135,7 @@ export function useNativeReferences(
       problem.value = 'outside'
       return false
     }
-    return addReference(draft.references, { kind: 'file', entry })
+    return addReference(draft.references, { kind: 'file', entry }, 'reselect')
   }
   function insertSkill(item: string, range: Query) {
     const at = insertSkillAt(draft, item, range.from, range.to, versions.get(item))
@@ -203,7 +206,7 @@ export function useNativeReferences(
       problem.value = 'worktree'
       return
     }
-    const path = droppedPath(data)
+    const path = props.droppedPath(data)
     if (!path || props.capabilities?.features.references !== 'confirmed') problem.value = 'unsupported'
     else if (!file(path)) problem.value ??= 'limit'
   }
@@ -233,6 +236,8 @@ export function useNativeReferences(
       return
     }
     input.setRangeText(text, from, to, 'end')
+    // setRangeText löst auch beim Ersetzen des ganzen Textes kein input-Ereignis aus.
+    textEdited()
     draft.text = input.value
     draft.references = keepSelectedSkills(draft.references, input.value)
   }

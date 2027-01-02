@@ -1,5 +1,6 @@
 import { createAppData } from '@src/main/adapters/app-data'
-import { jsonNativeHistory, decodeNative } from '@src/main/adapters/app-data/native-history'
+import { decodeNative } from '@src/main/adapters/app-data/native-history'
+import { readOldChats } from '@src/main/adapters/app-data/old-history'
 import { readSources } from '@src/main/adapters/app-data/migration-source'
 import { mkdtemp, mkdir, readFile, writeFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -233,11 +234,9 @@ it('prüft den Zwischenbestand getrennt vom Ziel auch ohne Datenbankdatei', asyn
 })
 
 it('liest denselben Verlauf nach erneutem Öffnen aus JSON und dem isolierten SQLite-Register', async () => {
-  const history = () => jsonNativeHistory(createAppData(file))
-  const original = history().load()
-  if ('reason' in original) throw Error(original.reason)
-  expect(history().replace(original.value)).toEqual({ value: true })
-  expect(history().load()).toEqual(original)
+  const read = readOldChats(createAppData(file))
+  if ('reason' in read) throw Error(read.reason)
+  const original = { value: read.value.map(({ entry }) => entry) }
   const migration = sqliteMigration(root, open)
   expect(await migrateProfile(migration, options)).toHaveProperty('value')
   expect(await migrateProfile(migration, options)).toEqual({ value: 'current' })
@@ -259,5 +258,6 @@ it('liest denselben Verlauf nach erneutem Öffnen aus JSON und dem isolierten SQ
   } finally {
     await register.close()
   }
-  expect(history().load()).toEqual(original)
+  const after = readOldChats(createAppData(file))
+  expect('value' in after && after.value.map(({ entry }) => entry)).toEqual(original.value)
 })

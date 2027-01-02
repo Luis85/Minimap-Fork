@@ -15,11 +15,13 @@ import {
 import type { createPullRequestClaims, createPullRequests, ReadingReason } from '../../../pull-requests'
 import type { HandlersOf } from '../core-operations'
 import type { PullRequestStreams } from './streams'
+import type { LinkTickets } from './ticket-links'
 
 export interface PullRequestHandlerParts {
   readingFor: ReturnType<typeof createPullRequests>['readingFor']
   claims: Pick<ReturnType<typeof createPullRequestClaims>, 'look' | 'read'>
   streams: Pick<PullRequestStreams, 'watched' | 'claims'>
+  linkTickets: LinkTickets
 }
 
 type Reasons<Op extends AgentCall> = keyof Op['reasons'] & string
@@ -42,7 +44,7 @@ const scope = async ({ caller: { environment } }: { caller: CallerInEnvironment 
 })
 
 export function pullRequestHandlers(parts: PullRequestHandlerParts): HandlersOf<typeof pullRequestOperations> {
-  const { claims, streams } = parts
+  const { claims, streams, linkTickets } = parts
   const reading = (call: { caller: CallerInEnvironment; scope: { environment: AbsolutePath } }) =>
     parts.readingFor(call.scope.environment, call.caller)
   return {
@@ -72,6 +74,13 @@ export function pullRequestHandlers(parts: PullRequestHandlerParts): HandlersOf<
         // Nur was der Mensch nachsieht, gilt danach auch für die Autopiloten.
         const answer = await (isOwner(caller) ? claims.read : claims.look)(environment, input, signal)
         return 'reason' in answer ? answer : { ok: true, value: { claim: answer.value } }
+      }
+    },
+    'pull-requests.link-tickets': {
+      scope,
+      async run({ caller, input, scope: { environment } }) {
+        const answer = await linkTickets(environment, caller, input.changes)
+        return 'reason' in answer ? answer : { ok: true, value: { results: answer.value } }
       }
     },
     'pull-requests.watch-state': {

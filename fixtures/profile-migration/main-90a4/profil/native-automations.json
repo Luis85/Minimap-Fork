@@ -1,0 +1,50 @@
+{
+  "version": 1,
+  "format": 1,
+  "jobs": [
+    {
+      "confirmed": true,
+      "root": "{{ordner:Projekt Übersicht}}",
+      "cwd": "{{ordner:Projekt Übersicht}}",
+      "folder": "haupt",
+      "providerId": "codex",
+      "accountId": "konto-codex",
+      "job": {
+        "sessionId": "00000000-0000-4000-8000-000000000011",
+        "id": "00000000-0000-4000-8000-000000000201",
+        "revision": 1,
+        "config": {
+          "instruction": "Täglich prüfen",
+          "minutes": 1440,
+          "kind": "agent",
+          "providerId": "codex",
+          "accountId": "konto-codex",
+          "model": "gpt-5.5",
+          "profile": "read-only"
+        },
+        "enabled": false,
+        "next": 4070908800000
+      }
+    },
+    {
+      "confirmed": true,
+      "root": "{{ordner:Projekt Übersicht}}",
+      "cwd": "{{ordner:Projekt Übersicht}}",
+      "folder": "haupt",
+      "providerId": "codex",
+      "accountId": "konto-codex",
+      "job": {
+        "sessionId": "00000000-0000-4000-8000-000000000011",
+        "id": "00000000-0000-4000-8000-000000000202",
+        "revision": 1,
+        "config": {
+          "instruction": "Offene Tickets",
+          "minutes": 60,
+          "kind": "tickets"
+        },
+        "enabled": false,
+        "next": 4070908800000
+      }
+    }
+  ]
+}

@@ -158,6 +158,62 @@ it('eine Session in einem Worktree neben dem Ordner gehört zur Umgebung: Anhän
   }
 })
 
+it('prüft die Zugehörigkeit nach jeder neuen Zeile nur an der einen Session, ohne alle aufzulisten (remote-control/350)', async () => {
+  const environment = absolutePath(resolve('/demo'))
+  const listed = [
+    { sessionId: sid('hier'), cwd: environment, summary: 'Hier', lastModified: 1 },
+    { sessionId: sid('fremd'), cwd: absolutePath(resolve('/fremd')), summary: 'Fremd', lastModified: 1 }
+  ]
+  const load = vi.fn(async () => listed)
+  const { sessions, data, transcripts, changed } = sessionsWithFakes(undefined, load)
+  vi.spyOn(transcripts, 'canReadSingle').mockResolvedValue(true)
+  vi.spyOn(data, 'getSessionInfo').mockImplementation(async (id) => listed.find(({ sessionId }) => sessionId === id))
+  try {
+    // Der erste Blick startet die Wächter und liest dafür einmal alles.
+    await sessions.sessionInEnvironment(environment, sid('hier'))
+    load.mockClear()
+    for (let line = 0; line < 5; line++) {
+      changed({ kind: 'append', sessionId: sid('hier') })
+      expect(await sessions.sessionInEnvironment(environment, sid('hier'))).toBe(true)
+    }
+    expect(load).not.toHaveBeenCalled()
+    expect(await sessions.sessionInEnvironment(environment, sid('fremd'))).toBe(false)
+  } finally {
+    sessions.dispose()
+  }
+})
+
+it.each([
+  { fall: 'mehrdeutige Datei', single: false, info: 'hier' },
+  { fall: 'fehlende Datei', single: false, info: undefined },
+  { fall: 'nicht lesbare Session', single: true, info: undefined },
+  { fall: 'Antwort zu einer anderen Session', single: true, info: 'andere' }
+])(
+  'lässt bei „$fall“ die ganze Liste entscheiden, nie die einzelne Datei (remote-control/350)',
+  async ({ single, info }) => {
+    const environment = absolutePath(resolve('/demo'))
+    const row = (id: string, cwd: string) => ({
+      sessionId: sid(id),
+      cwd: absolutePath(cwd),
+      summary: id,
+      lastModified: 1
+    })
+    // Die Liste kennt die Session nur in einem fremden Ordner; die einzelne Datei behauptete den eigenen.
+    const load = vi.fn(async () => [row('hier', resolve('/fremd'))])
+    const { sessions, data, transcripts } = sessionsWithFakes(undefined, load)
+    vi.spyOn(transcripts, 'canReadSingle').mockResolvedValue(single)
+    vi.spyOn(data, 'getSessionInfo').mockResolvedValue(info ? row(info, environment) : undefined)
+    try {
+      await sessions.sessionInEnvironment(environment, sid('hier'))
+      load.mockClear()
+      expect(await sessions.sessionInEnvironment(environment, sid('hier'))).toBe(false)
+      expect(load).toHaveBeenCalled()
+    } finally {
+      sessions.dispose()
+    }
+  }
+)
+
 it('meldet auch, wenn eine Session im Worktree ihren Status wechselt, nicht bei einer im Ordner selbst (worktree-management/21)', async () => {
   vi.useFakeTimers()
   const environment = { path: absolutePath(resolve('/demo')), name: 'demo' }
@@ -207,7 +263,7 @@ it('merkt die Arbeitsordner der zuletzt gemeldeten Sessions je Umgebung und meld
   )
   try {
     await sessions.pushNow()
-    expect(sessionCwdsChanged).toHaveBeenCalledWith(environment.path)
+    expect(sessionCwdsChanged).toHaveBeenCalledWith(environment.path, [cwd])
     await sessions.pushNow()
     expect(sessionCwdsChanged).toHaveBeenCalledTimes(1)
   } finally {
@@ -277,18 +333,19 @@ it('prüft den Ordner der Leseansicht bei jeder Änderung frisch und fällt bei 
   const moved = { ...row, cwd: outside }
   const list = vi.fn(async () => [moved]).mockResolvedValueOnce([row])
   const { sessions, data, transcripts } = sessionsWithFakes(undefined, list)
+  let isSingle = true
+  transcripts.canReadSingle = async () => isSingle
   try {
     await sessions.environmentList(path)
-    transcripts.canReadSingle = async () => true
     data.getSessionInfo = async () => row
     expect(await sessions.cwdInEnvironment(path, id)).toBe(path)
     data.getSessionInfo = async () => moved
     expect(await sessions.cwdInEnvironment(path, id)).toBeUndefined()
     expect(list).toHaveBeenCalledOnce()
-    transcripts.canReadSingle = async () => false
+    isSingle = false
     data.getSessionInfo = async () => row
     expect(await sessions.cwdInEnvironment(path, id)).toBeUndefined()
-    transcripts.canReadSingle = async () => true
+    isSingle = true
     data.getSessionInfo = async () => undefined
     expect(await sessions.cwdInEnvironment(path, id)).toBeUndefined()
     expect(list).toHaveBeenCalledTimes(3)

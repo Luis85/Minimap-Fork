@@ -60,12 +60,14 @@ it('gibt frei, was der Katalog freigibt: nichts über andere Aufrufer oder den R
   // Bewusst wörtlich: Eine neue Art ist zu, bis `forCallers` sie freigibt.
   expect([...new Set(kept.map((name) => name.split('.')[0]))].toSorted()).toEqual([
     'access',
+    'app',
     'extension',
     'interactions',
     'mcp-endpoint',
     'setting',
     'system-monitor',
-    'terminal'
+    'terminal',
+    'work-context'
   ])
 })
 

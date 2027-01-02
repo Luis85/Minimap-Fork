@@ -2,7 +2,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync, type BigIntStats, type S
 import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { readHistoryFile } from '@src/main/adapters/claude-data/history'
+import { followHistory } from '@src/main/adapters/claude-data/history'
 import { readTranscriptSummary } from '@src/main/adapters/claude-data/jsonl-reader'
 import { watchTranscripts } from '@src/main/adapters/claude-data/transcripts'
 import { watchFolder } from '@src/main/adapters/claude-data/watch-folder'
@@ -11,7 +11,14 @@ import { sid, sids } from '@tests/fakes/session-id'
 
 vi.mock('@src/main/adapters/claude-data/watch-folder', () => ({ watchFolder: vi.fn() }))
 vi.mock('@src/main/adapters/claude-data/jsonl-reader', () => ({ readTranscriptSummary: vi.fn() }))
-vi.mock('@src/main/adapters/claude-data/history', () => ({ readHistoryFile: vi.fn() }))
+const starts = vi.hoisted(() => vi.fn(async () => [{ attachId: 'b2818665' }]))
+vi.mock('@src/main/adapters/claude-data/started-sessions', async (original) => ({
+  ...(await original<object>()),
+  followStarts: () => starts
+}))
+vi.mock('@src/main/adapters/claude-data/history', () => ({ followHistory: vi.fn() }))
+
+const readHistoryFile = vi.fn<ReturnType<typeof followHistory>>()
 
 /** Der Griff des nachgebauten Wächters. */
 const closed = { close: (): void => undefined }
@@ -57,7 +64,8 @@ describe('Änderungen an den Dateien', () => {
 
   beforeEach(() => {
     vi.mocked(readTranscriptSummary).mockReset().mockResolvedValue({})
-    vi.mocked(readHistoryFile).mockReset().mockResolvedValue({ value: [] })
+    readHistoryFile.mockReset().mockResolvedValue({ value: [] })
+    vi.mocked(followHistory).mockReturnValue(readHistoryFile)
   })
 
   it('übergeht fremde Dateien', async () => {
@@ -112,6 +120,24 @@ describe('Änderungen an den Dateien', () => {
     expect(readTranscriptSummary).toHaveBeenCalledTimes(2)
   })
 
+  it('sucht Starts nur in Verläufen, die sich geändert haben, und nach einem Fehlschlag noch einmal', async () => {
+    const { index, update } = await watched()
+    const other = resolve(claudeDir, 'projects', 'projekt', 'def.jsonl')
+    update(['projekt', 'abc.jsonl'], transcript, false, stats(10))
+    update(['projekt', 'def.jsonl'], other, false, stats(10))
+    const both = [sid('abc'), sid('def')]
+    starts.mockClear()
+    const [first] = await Promise.all([index.startedSessionsOf(both), index.startedSessionsOf(both)])
+    expect(first).toHaveLength(2)
+    expect(await index.startedSessionsOf(both)).toEqual(first)
+    expect(starts).toHaveBeenCalledTimes(2)
+    update(['projekt', 'abc.jsonl'], transcript, false, stats(20))
+    starts.mockRejectedValueOnce(new Error('weg'))
+    await expect(index.startedSessionsOf(both)).rejects.toThrow('weg')
+    expect(await index.startedSessionsOf(both)).toEqual(first)
+    expect(starts).toHaveBeenCalledTimes(4)
+  })
+
   it('frisch gelesen auch ohne Meldung des Wächters, danach gilt der neue Stand (N11)', async () => {
     const { index, update } = await watched()
     update(['projekt', 'abc.jsonl'], transcript, false, stats(10))
@@ -151,7 +177,8 @@ it('liest den Verlauf neu, wenn sich die Datei geändert hat, bevor der Wächter
       update = folder.update
       return closed
     })
-    vi.mocked(readHistoryFile).mockReset().mockResolvedValue({ value: [] })
+    readHistoryFile.mockReset().mockResolvedValue({ value: [] })
+    vi.mocked(followHistory).mockReturnValue(readHistoryFile)
     const index = await watchTranscripts(
       root,
       vi.fn(),

@@ -42,11 +42,13 @@ import {
   workContextSchema,
   workContextSummarySchema,
   workContextTitle,
+  workContextUpdateSchema,
   type UnclearCause,
   type WorkContext,
   type WorkContextReason,
   type WorkContextRevision,
-  type WorkContextSummary
+  type WorkContextSummary,
+  type WorkContextUpdate
 } from '../../shared/work-contexts/model'
 import {
   accessMethods,
@@ -120,6 +122,7 @@ export interface WorkContextChange {
 
 export type DraftInput = Omit<WorkContextDraftState, 'saved'> & {
   known?: number | undefined
+  retry?: true | undefined
   pending?: Pick<WorkContextDraftState, 'title' | 'changes'> | undefined
   fallbackId?: string | undefined
 }
@@ -157,8 +160,13 @@ export interface WorkContextStore
   revision(projectId: string, id: string, revision: number, as?: AccessScope): Promise<StoreReply<WorkContextRevision>>
   /** Alle Revisionen, älteste zuerst. */
   history(projectId: string, id: string, as?: AccessScope): Promise<StoreReply<HistoryItem[]>>
-  /** Führt je Eintrag zusammen und hängt eine neue Revision an; frühere bleiben unverändert. */
-  update(projectId: string, id: string, change: WorkContextChange, as?: AccessScope): Promise<StoreReply<WorkContext>>
+  /** Führt je Eintrag zusammen. Bei Wiederholung erfährt der Nutzer auch die damalige Revision. */
+  update(
+    projectId: string,
+    id: string,
+    change: WorkContextChange,
+    as?: AccessScope
+  ): Promise<StoreReply<WorkContextUpdate>>
   drafts(projectId: string, id: string): Promise<StoreReply<WorkContextDraftState[]>>
   /** Sichert einen Entwurf, ohne den bestätigten Inhalt zu berühren. */
   saveDraft(projectId: string, id: string, draft: DraftInput): Promise<StoreReply<WorkContextDraftState>>
@@ -259,6 +267,8 @@ const draftInput = v.object({
    * Weicht er ab, sicherte inzwischen ein anderes Fenster: `stale` statt Überschreiben.
    */
   known: v.optional(v.pipe(v.number(), v.safeInteger(), v.minValue(0))),
+  /** Wiederholung des eigenen Vorgangs, dessen Bestätigung die Zeile schon entfernt haben kann (121). */
+  retry: v.optional(v.literal(true)),
   /** Das eigene vorige Sichern ohne Antwort: Steht genau das in der Zeile, wird es überschrieben (118). */
   pending: v.optional(
     v.object({ title: v.optional(v.pipe(v.string(), v.maxLength(ENTRY_LIMITS.label))), changes: changeList })
@@ -359,7 +369,7 @@ export function workContextClient(
           ...withoutUndefined(output.value),
           ...withoutUndefined({ as: output.as })
         }),
-        workContextSchema
+        workContextUpdateSchema
       ),
     ...accessMethods(inContext, now),
     ...structureMethods(inContext, now),

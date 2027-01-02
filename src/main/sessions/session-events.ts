@@ -105,6 +105,7 @@ export function createSessionEvents({
         kind: 'native',
         holder: 'core',
         place: { environment: entry.environment, cwd: entry.cwd ?? entry.environment },
+        own: true,
         origin: { source: 'app', ...(entry.parentLink && { parent: entry.parentLink.sessionId }) },
         title: entry.title,
         createdAt: entry.lastActivity

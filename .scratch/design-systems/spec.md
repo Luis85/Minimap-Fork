@@ -1,7 +1,7 @@
 ---
 title: "Designsysteme"
 description: "Mehrere Designsysteme je Projekt im Studio pflegen, KI-gestützt bearbeiten, eines als Standard setzen und mit den Prototypen verbinden."
-epic: "agentic-development"
+epic: "minimap-studio"
 ---
 
 # Designsysteme

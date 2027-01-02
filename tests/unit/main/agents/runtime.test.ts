@@ -1,5 +1,5 @@
 /** Die Laufzeit der Agenten: Aktivierung, Vorlagen, ein Gedanke je Chat, Journal und Neustart. */
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { revisionOf } from '@src/main/agents'
 import { shippedAgent } from '@src/shared/agents/shipped'
 import type { AgentDefinition } from '@src/shared/agents/model'
@@ -436,6 +436,24 @@ describe('Journal und Neustart', () => {
     expect(await bench.overview()).toMatchObject({ status: 'journal-unavailable' })
     expect(bench.turns).toEqual([])
     expect(new TextDecoder().decode(bench.files.contents().get(path))).toBe('kaputt\n')
+  })
+
+  it.each([
+    ['meldet eine Zeile, die sich nicht schreiben lässt', false, [['agents.journal', 'journal-unavailable']]],
+    ['meldet nichts, wenn er vorher endete: Sein Ordner kann schon weg sein', true, []]
+  ])('%s', async (_name, ends, said) => {
+    const files = memoryFiles({ 'README.md': '# Demo' })
+    const bench = agentBench({ files })
+    const update = vi.spyOn(files, 'update').mockImplementation(async () => {
+      if (ends) bench.runtime.dispose()
+      return { reason: 'missing' }
+    })
+    bench.runtime.environmentOpened(ROOT)
+    bench.write('m1')
+    await settle()
+    expect(update).toHaveBeenCalled()
+    expect(bench.log.error.mock.calls).toEqual(said)
+    expect(bench.turns).toEqual([])
   })
 })
 

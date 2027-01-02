@@ -5,6 +5,7 @@ export const workContextSessions = {
   none: 'No sessions for this work context yet',
   newSession: 'New session',
   newChat: 'New chat',
+  linkUnconfirmed: 'The chat link could not be confirmed. Check the work context before sending.',
   openMain: (title: string) => `Open ${title} in main view`,
   draft: 'Draft',
   empty: 'Share your thoughts',
@@ -12,6 +13,8 @@ export const workContextSessions = {
   view: 'View base context',
   remove: 'Remove context',
   review: 'Review again',
+  attachmentBusy:
+    'The attachment is unchanged – check the work context in the chat when the current operation finishes.',
   without: 'Without context',
   choose: 'Choose work context',
   retarget: 'Change write target',

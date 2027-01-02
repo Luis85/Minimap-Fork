@@ -3,11 +3,14 @@
  * Claude Code). Lesen, einen Schlüssel setzen, eine Datei ändern.
  * Umgesetzt in `adapters/app-data/`.
  */
+import type { FeedbackRestart } from './feedback-drafts'
 import type { StoredRead, StoredWrite } from './stored-content'
 
 /** Die Dateien der App. `settings.json` schreibt nur `createSettings` (`src/main/settings/`, app-rahmen/50). */
 export const APP_FILES = {
   settings: 'settings.json',
+  /** Rückmeldungen zu Minimap, unabhängig vom geöffneten Projekt (release/08). */
+  feedbackDrafts: 'feedback-drafts.json',
   /** Die Werte der Einstellungsschicht für alle Ordner und je Ordner (app-rahmen/118); nur ihr Adapter liest sie. */
   settingValues: 'setting-values.json',
   folderSettings: 'folder-settings.json',
@@ -15,6 +18,10 @@ export const APP_FILES = {
   secrets: 'secrets.json',
   windowState: 'window-state.json',
   environments: 'environments.json',
+  /** Die offenen Projekte für den Start nach einem stillen Update (remote-control/121). */
+  openProjects: 'open-projects.json',
+  /** Der Stand, mit dem die App zuletzt lief (remote-control/142). */
+  lastStand: 'last-stand.json',
   newSession: 'new-session.json',
   workflow: 'workflow.json',
   reviewHistory: 'review-history.json',
@@ -31,15 +38,42 @@ export const APP_FILES = {
   workflowRuns: 'workflow-runs.json',
   startedFrom: 'started-from.json',
   sessionRegister: 'session-register.json',
+  /** Der alte gemeinsame Bestand der Chats und die vier Dateien danach. Jeder Chat hat eigene Dateien (`ports/chat-files.ts`). */
   nativeSessions: 'native-sessions.json',
+  /** Was seit der letzten Fassung davon dazukam (remote-control/313). */
+  nativeSessionsTail: 'native-sessions-tail.json',
   /** Die letzte Wahl des Besitzers je nativer Session (E329), getrennt, damit eine ältere App ihre Chats weiter liest. */
   nativeOwnerOptions: 'native-owner-options.json',
+  /** Welches Gerät „Alles erlauben“ an einer nativen Session einschaltete (remote-control/368), getrennt aus demselben Grund. */
+  nativeAllowedBy: 'native-allowed-by.json',
+  /** Startbelege aus dem gemeinsamen Bestand vor dem Umzug der Chats. */
+  nativeCommandReceipts: 'native-command-receipts.json',
+  routines: 'routines.json',
   nativeAutomations: 'native-automations.json',
   automaticSessions: 'automatic-sessions.json',
   /** Jede Session, in der ein Minimap-Agent je dachte (agents-actors-and-personas/71); die Liste zeigt sie nicht. */
   agentSessions: 'agent-sessions.json',
   /** Die Sessions je Umgebung und Epic, die „Neue Session in diesem Epic“ startete (kosten/13). */
   epicSessions: 'epic-sessions.json',
+  /** Favorit, Gelesen, Gruppe und Reihenfolge der Chats (remote-control/382). */
+  chatList: 'chat-list.json',
+  /** Die vier bis remote-control/382. Niemand schreibt sie mehr, nur Gelöschtes geht heraus. */
+  sessionFavorites: 'session-favorites.json',
+  chatReads: 'chat-reads.json',
+  chatGroups: 'chat-groups.json',
+  chatOrder: 'chat-order.json',
+  pullOrder: 'pull-order.json',
+  remoteIds: 'remote-ids.json',
+  /** Die Nachrichten vom Handy, die noch warten oder verfallen sind (remote-control/157). */
+  heldMessages: 'held-messages.json',
+  /** Das Gerät je Antwort, die ihr Agent noch nicht hat (remote-control/432). */
+  answerSenders: 'answer-senders.json',
+  /** Welche Chats Minimap bei einer Änderung weckt (remote-control/124). */
+  chatWakes: 'chat-wakes.json',
+  /** Was Agenten an ihren Chats verknüpft haben (remote-control/238). */
+  chatLinks: 'chat-links.json',
+  /** Welche Tickets und Features sie dabei meinen, je Umgebung (remote-control/265). */
+  boardSessions: 'board-sessions.json',
   prices: 'prices.json',
   /** Bezeichnung und Kennung dieses Rechners für die Momentaufnahme fürs Team (kosten/09). */
   machineLabel: 'machine-label.json',
@@ -61,6 +95,7 @@ export const APP_FILES = {
   workflowTriggers: 'workflow-triggers.json',
   /** Vorschläge der Agenten für Autopiloten, bis ein Mensch sie einschaltet oder verwirft (workflows/78). */
   workflowProposals: 'workflow-proposals.json',
+  workflowGrantRequests: 'workflow-grant-requests.json',
   autopilot: 'autopilot.json',
   autopilotRuns: 'autopilot-runs.json',
   /** Summen der Autopilot-Läufe je Umgebung und Woche (laufgrenzen/04). */
@@ -145,22 +180,6 @@ export type HistoryFile = `markdown-history/${string}/v-${string}.json`
 export type HistoryIndex = `markdown-history/${string}/index.json`
 
 /**
- * Die Dateien, die mehrere Prozesse zugleich ändern: App und Autopilot ohne Fenster, dazu die Werte der
- * Einstellungsschicht (app-rahmen/118) und ihre Geheimnisse (app-rahmen/123). Der Adapter sperrt sie vom Lesen bis zum Schreiben; ist eine zu lange
- * vergeben, antwortet er mit `io`, statt den Wert des anderen zu überschreiben.
- */
-export const SHARED_FILES: readonly AppFile[] = [
-  APP_FILES.autopilot,
-  APP_FILES.autopilotRuns,
-  APP_FILES.autopilotRunCounts,
-  APP_FILES.sessionRegister,
-  APP_FILES.worktrees,
-  APP_FILES.settingValues,
-  APP_FILES.folderSettings,
-  APP_FILES.secrets
-]
-
-/**
  * Jede Datei ist ein JSON-Objekt und trägt `version` (die Fassung der App, die sie
  * schrieb); der Adapter setzt sie beim Schreiben und nimmt sie beim Lesen weg. Eine Datei
  * ohne `version` gilt als Fassung 1. Gültiges JSON in anderer Form (Liste, Zahl, `null`)
@@ -169,6 +188,8 @@ export const SHARED_FILES: readonly AppFile[] = [
  * Kein Aufruf wirft wegen der Datei; das Protokoll nennt den Fehler des Systems.
  */
 export interface AppData {
+  /** Bindet die einmalige Bestätigung ausschließlich an die Rückmeldungen dieses Profils. */
+  prepareFeedbackRestart?(): FeedbackRestart
   /** Entfernt genau eine vom Index freigegebene lokale Markdown-Version. */
   removeHistoryVersion(file: HistoryFile): { reason: 'unavailable' } | undefined
   /**
@@ -178,6 +199,11 @@ export interface AppData {
    * überall die Vorgabe, und die Datei bleibt, wie sie ist.
    */
   read(file: AppFile): StoredRead
+  /**
+   * Der Stempel der Datei, für Leser, die sehr oft fragen: Ist er noch derselbe, steht noch dasselbe darin. `undefined`, wenn
+   * es sie nicht gibt oder ihre letzte Änderung so jung ist, dass eine weitere denselben Stempel haben könnte.
+   */
+  stampOf?(file: AppFile): string | undefined
   /**
    * Setzt einen Schlüssel der Datei (ein Objekt); die übrigen bleiben. `undefined` entfernt ihn.
    * Lesen, Ändern und Schreiben laufen ohne Unterbrechung: Zwei Schreiber derselben Datei

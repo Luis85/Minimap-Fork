@@ -42,6 +42,12 @@ it('nennt den Anbieter als Kennung, das Alter als Dauer und keinen Pfad', () => 
   expect(rowOf('r', shown(), 0).title).toBe('01234567')
 })
 
+it('nennt den Worktree nur mit seinem Namen, im Hauptordner nichts', () => {
+  for (const worktree of ['/geheim/shop.worktrees/csv-export', 'C:\\geheim\\shop.worktrees\\csv-export'])
+    expect(rowOf('r', shown({ worktree }), 0).worktree).toBe('csv-export')
+  expect(rowOf('r', shown(), 0)).not.toHaveProperty('worktree')
+})
+
 it('stellt voran, was wartet, darin die jüngste Aktivität', () => {
   const rows = [
     shown({ title: 'alt' }),
@@ -52,7 +58,7 @@ it('stellt voran, was wartet, darin die jüngste Aktivität', () => {
 })
 
 it('lässt nur fremde Sessions offener Projekte fortsetzen', () => {
-  const view: RemoteView = { sequence: 0, status: 'free', writable: false, turns: [] }
+  const view: RemoteView = { sequence: 0, status: 'free', writable: false }
   expect(continuable(shown(), view)).toBe(true)
   expect(continuable(shown({}, false), view)).toBe(false)
   expect(continuable(shown({ kind: 'native' }), view)).toBe(false)

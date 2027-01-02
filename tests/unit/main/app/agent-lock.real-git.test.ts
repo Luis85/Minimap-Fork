@@ -178,6 +178,7 @@ describe('Commit hält die Sperre von Git', () => {
     openWindow()
     const halted = { id: SHIPPED_AGENT_ID, status: 'halted', halted: 'delivery-waiting' }
     await vi.waitFor(async () => expect(await runtime.overview(root)).toMatchObject([halted]), later)
+    await vi.waitFor(() => expect(log.error).toHaveBeenCalledOnce(), later)
     await rm(lock)
     expect(await open()).toBe(1)
     await vi.waitFor(async () => expect(await open()).toBe(0), { timeout: 10_000 })
@@ -185,6 +186,24 @@ describe('Commit hält die Sperre von Git', () => {
     expect(await chats.rootOf(root, SHIPPED_AGENT_ID)).toBeUndefined()
     // Der Grund steht einmal im Protokoll (AGENT-35), sonst nichts.
     expect(log.error.mock.calls).toEqual([['agents.halted', 'delivery-waiting']])
+  }, 30_000)
+
+  it('wartet bei einem Commit über den ersten Versuch hinaus ohne Fehlermeldung', async () => {
+    const release = await commit()
+    const { open, runtime, chats } = app()
+    try {
+      open()
+      await vi.waitFor(
+        async () => expect(await runtime.overview(root)).toMatchObject([{ halted: 'delivery-waiting' }]),
+        later
+      )
+      expect(log.error).not.toHaveBeenCalled()
+    } finally {
+      await release()
+    }
+    await vi.waitFor(async () => expect(await chats.rootOf(root, SHIPPED_AGENT_ID)).toBe(root), later)
+    await vi.waitFor(async () => expect((await runtime.overview(root))[0]).not.toHaveProperty('halted'), later)
+    expect(log.error).not.toHaveBeenCalled()
   }, 30_000)
 
   it('nennt beim gewöhnlichen Öffnen nie eine Sperre', async () => {

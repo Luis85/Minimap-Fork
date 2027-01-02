@@ -1,48 +1,59 @@
 /**
- * Ein nativer Chat eines offenen Projekts vom Handy: was es davon sieht, und was der Rechner von ihm annimmt. Jede
- * Eingabe ist an den Stand gebunden, den das Handy zeigte.
+ * Ein nativer Chat eines offenen Projekts vom Handy: was es davon sieht, und was der Rechner von ihm annimmt. Eine
+ * Antwort auf etwas Gezeigtes ist an den Stand gebunden, den das Handy zeigte. Eine Nachricht nicht (remote-control/262):
+ * Begann oder endete inzwischen ein Lauf, geht sie sofort ab oder wartet.
  */
-import type { PromptTextOf } from '../../shared/prompts/text-of'
-import type { RemoteAction, RemoteHeld, RemoteReceipt, RemoteRequest, RemoteView } from '../../shared/remote'
-import { recentTurns } from '../../shared/remote/chat-history'
-import { messageVersion, runningState } from '../../shared/remote/native-state'
+import type { RemoteHeld, RemoteReceipt, RemoteRequest, RemoteSessionAction, RemoteView } from '../../shared/remote'
+import { attachmentsOf } from '../../shared/remote/images'
+import { askedAt, contextOf, endingOf, messageVersion, runningState } from '../../shared/remote/native-state'
 import type { NativeReason } from '../../shared/sessions/native-reason'
-import { nativeStatus } from '../../shared/sessions/native-session'
-import { isUnattended } from '../../shared/sessions/native-values'
-import type { DeviceOrder } from '../ports/device-orders'
-import { ownerOptions, startNative, type NativeSessions } from '../sessions'
+import { allowsAll } from '../../shared/sessions/native-grants'
+import { chatName } from '../../shared/sessions/native-name'
+import { nativeStatus, openRequests } from '../../shared/sessions/native-session'
+import { credentialsAsked, requestFiles } from '../../shared/sessions/request-files'
+import { archiveTree, startNative, type NativeSessions } from '../sessions'
+import type { DeviceMessage, DeviceOrder } from '../ports/device-orders'
 import type { ContextGate } from '../work-contexts'
-import { requestFiles } from './request-files'
-import type { NativeItem } from './sources'
+import type { remoteArrivals } from './arrivals'
+import { treePage } from './branches'
+import type { ChatLinks } from './chat-links'
+import { ideaDraft } from './idea-draft'
+import type { MessageQueue } from './message-queue'
+import { actsUnasked, mayOrder } from './order-right'
+import type { GoesOn } from './resting'
+import { optionsFor } from './run-options'
+import { startWaiting } from './waiting-start'
+import type { Mentioned, Mentions } from './mentions'
+import type { Wakes } from './wakes'
+import type { IdeaPublisher } from './idea-publisher'
+import type { ReadsImages } from './image-models'
+import type { NativeItem, RemoteSources } from './sources'
 
-export type { DeviceOrder }
+type ActiveState = Extract<NativeItem['snapshot'], { phase: 'active' }>
+type Pending = ActiveState['pending'][number]
+type Options = NonNullable<Awaited<ReturnType<typeof optionsFor>>>
+/** Eine Nachricht, deren angehängte Einträge es noch gibt. */
+type Handed = DeviceMessage &
+  Extract<Mentioned, { value: unknown }>['value'] & { request: string; prompt: string; sequence: number }
 
-type Pending = Extract<NativeItem['snapshot'], { phase: 'active' }>['pending'][number]
+/** Antworten auf etwas, das das Handy zeigte. */
+type Answer = Extract<RemoteSessionAction, { decision: 'interrupt' | 'approve' | 'approve-session' | 'deny' | 'reply' }>
+type Setting = Exclude<RemoteSessionAction, Answer | { decision: 'key' | 'type' }>
+const answers: readonly RemoteSessionAction['decision'][] = ['interrupt', 'approve', 'approve-session', 'deny', 'reply']
+const isAnswer = (input: Setting | Answer): input is Answer => answers.includes(input.decision)
 
-async function optionsFor(item: NativeItem, sessions: NativeSessions) {
-  const state = item.snapshot
-  const config = state.phase === 'active' ? state.config : ownerOptions(item.entry)
-  if (config) {
-    if (isUnattended(config.profile)) {
-      if (state.phase === 'active') return
-      return { model: config.model, effort: config.effort, profile: 'read-only' as const }
-    }
-    const { model, effort, profile } = config
-    return { model, effort, profile }
-  }
-  return initialOptions(item, sessions)
+/** Wie lange der laufende Auftrag schon dauert; nach einem Neustart der App ist sein Beginn unbekannt. */
+function runningFor({ snapshot, entry }: NativeItem): number | undefined {
+  const turn = snapshot.phase === 'active' ? entry.conversation.history.at(-1) : undefined
+  const started = turn?.events.find(({ kind }) => kind === 'started')
+  const at = started && turn?.observed?.[started.sequence]
+  return at === undefined ? undefined : Math.max(0, Date.now() - at)
 }
-async function initialOptions(item: NativeItem, sessions: NativeSessions) {
-  const state = item.snapshot
-  const root = item.entry.environment
-  const provider = sessions.providerFor(state.providerId)
-  if (!provider || !sessions.canProbe(root, state.providerId)) return
-  const reply = await provider.capabilities()
-  if ('reason' in reply) return
-  const permitted = sessions.permittedOptions(root, state.providerId, reply.value)
-  const model = permitted.models[0]
-  if (!model || !permitted.profiles.includes('read-only')) return
-  return { model: model.id, effort: null, profile: 'read-only' as const }
+
+/** Ob Minimap im laufenden oder letzten Auftrag ablehnte, weil niemand antworten konnte; der nächste löscht den Hinweis. */
+function unanswered({ snapshot, entry }: NativeItem): boolean {
+  const run = snapshot.phase === 'active' ? snapshot.runId : snapshot.lastRun?.runId
+  return !!run && entry.unanswered === run
 }
 
 /** Warum der Chat etwas nicht annahm, in den Gründen des Handys. */
@@ -53,118 +64,184 @@ function receipt(result: { value: unknown } | { reason: NativeReason }): RemoteR
   return { reason: reason === 'wrong-run' || reason === 'wrong-request' ? 'changed' : 'failed' }
 }
 
+const notNow: readonly NativeReason[] = ['busy', 'folder-busy', 'session-busy', 'wrong-run']
+/** Der Lauf begann oder endete genau in diesem Moment, oder ein anderer schreibt dort: Es ging nichts hinaus. */
+const missed = (result: { value: unknown } | { reason: NativeReason }): boolean =>
+  'reason' in result && notNow.includes(result.reason)
+
 export function nativeAccess(
-  steering: WeakSet<NativeItem>,
   sessions: NativeSessions,
   item: NativeItem,
   current: () => boolean,
-  promptText: PromptTextOf,
-  /** Enthält die Datei einer Anfrage Zugangsdaten (agenten-zugriff/73)? Ihre Änderung nennte dem Gerät den Inhalt. */
-  isCredential: (path: string) => Promise<boolean>,
-  gate?: ContextGate,
-  order?: DeviceOrder,
-  pathsAllowed: () => Promise<boolean> = async () => true
+  {
+    promptText,
+    files,
+    publisher,
+    readsImages,
+    arrivals,
+    waiting,
+    wakes,
+    links,
+    mentions,
+    goesOn,
+    held,
+    order,
+    pathsAllowed,
+    isCredential
+  }: Pick<RemoteSources, 'promptText' | 'files'> & {
+    publisher: IdeaPublisher
+    readsImages: ReadsImages
+    arrivals: ReturnType<typeof remoteArrivals>
+    waiting: MessageQueue
+    wakes: Wakes
+    links: Pick<ChatLinks, 'disconnect'>
+    mentions: Pick<Mentions, 'resolve'>
+    goesOn: GoesOn
+    /** Der Autopilot arbeitet inzwischen in ihrem Pull Request. */
+    held: () => Promise<boolean>
+    /** Das Gerät, das ihn benutzt, und ob seine Kopplung noch gilt; ohne liest nur der Rechner selbst. */
+    order: DeviceOrder | undefined
+    /** Ob Umgebung und Ordner für Geräte noch offen sind (E267, E278). */
+    pathsAllowed: () => Promise<boolean>
+    /** Enthält die Datei einer Anfrage Zugangsdaten (agenten-zugriff/73)? Ihre Änderung nennte dem Gerät den Inhalt. */
+    isCredential: (path: string) => Promise<boolean>
+  },
+  gate?: ContextGate
 ) {
-  const status = () => nativeStatus(item.snapshot)
-  const canSteer = () => item.snapshot.phase === 'active' && !!sessions.providerFor(item.snapshot.providerId)?.steer
-  function refuses(): 'busy' | 'unsuited' | 'changed' | undefined {
-    const state = item.snapshot
-    const writer = item.writer()
-    if (writer && writer !== 'interactive') return 'busy'
-    if (state.phase === 'free') return item.running() ? 'changed' : undefined
-    if (state.phase !== 'active' || state.control || state.pending.length || isUnattended(state.config.profile))
-      return 'unsuited'
-    if (!writer) return 'busy'
-    if (steering.has(item)) return 'changed'
+  /** Beendet, aber nur bis zur nächsten Nachricht: was im Gesprächsbaum steht oder eine Idee ist (`goesOn`). */
+  const resting = () => item.snapshot.phase === 'ended' && goesOn(item)
+  const status = () => (resting() ? 'free' : nativeStatus(item.snapshot))
+  /** Ein Auftrag läuft, und niemand hat schon sein Ende verlangt. */
+  const working = () => status() === 'running' && item.snapshot.phase === 'active' && !item.snapshot.control
+  /** Den laufenden Auftrag begann ein Mensch; in den eines Workflows oder Agenten schreibt das Handy nicht. */
+  const mine = () => item.writer() === 'interactive'
+  const steers = () => !!sessions.providerFor(item.snapshot.providerId)?.steer
+  /** Was man am Chat tun kann, richtet sich nach dem Lauf, nicht nach dem gezeigten Status. */
+  const writable = () => status() === 'free' || (working() && steers() && mine())
+  /** Der Anbieter nimmt im Lauf nichts an: Die Nachricht wartet hier auf sein Ende. */
+  const queues = () => working() && !(steers() && mine())
+  /**
+   * Ob dem Handy der laufende Auftrag schon bekannt war, als die Nachricht entstand. In einen, der erst danach begann,
+   * gehört sie nicht: Sie wartet auf sein Ende.
+   */
+  const knew = (sequence: number): boolean => {
+    const events = item.snapshot.phase === 'active' ? item.entry.conversation.history.at(-1)?.events : undefined
+    const started = events?.find(({ kind }) => kind === 'started')
+    return !!started && sequence >= started.sequence
   }
-  const available = () => current() && (!order || order.valid())
-  async function steer(
-    prompt: string,
-    runId: Parameters<typeof item.steer>[0]['runId']
-  ): Promise<RemoteReceipt | undefined> {
-    const { sessionId } = item.snapshot
-    steering.add(item)
-    try {
-      const answer = await item.steer({ sessionId, runId, text: prompt })
-      // Ein Adapter kann Lenken anbieten, obwohl die laufende Version es nicht unterstützt.
-      if (!('reason' in answer) || answer.reason !== 'unsupported') return receipt(answer)
-    } finally {
-      steering.delete(item)
-    }
+  function rename(wanted: string): RemoteReceipt {
+    const name = chatName(wanted)
+    if (!name) return { reason: 'no-name' }
+    return receipt(sessions.overview.rename(item.entry.environment, item.snapshot.sessionId, name))
   }
-
-  function stale(sequence: number): RemoteReceipt | undefined {
-    if (!available()) return { reason: 'gone' }
-    if (messageVersion(item) !== sequence) return { reason: 'changed' }
-  }
-
-  async function submit(prompt: string, sequence: number, steerOnly: boolean): Promise<RemoteReceipt> {
-    const before = stale(sequence)
-    if (before) return before
-    const options = await optionsFor(item, sessions)
-    if (!(await pathsAllowed()) || !available()) return { reason: 'gone' }
-    if (messageVersion(item) !== sequence) return { reason: 'changed' }
-    const reason = refuses()
-    if (reason) return { reason }
-    if (!options || !item.permits(options)) return { reason: 'unsuited' }
-    const state = item.snapshot
-    const { sessionId } = state
-    if (steerOnly && !canSteer()) return { reason: 'unsuited' }
-    if (state.phase === 'active' && canSteer()) {
-      const result = await steer(prompt, state.runId)
-      if (result) return result
-      const changed = stale(sequence)
-      if (changed) return changed
-    }
-    return deliver(prompt, sequence, sessionId, options, state.phase === 'active')
-  }
-  async function deliver(
+  const authorized = () => !order || order.valid()
+  const approves = () => !order || order.approves()
+  /** Noch einmal geschickt, etwa nach einem Neustart: Er ist schon da. */
+  const already = (request: string) => arrivals.has(item, request) || waiting.took(item, request)
+  async function hand(
     prompt: string,
     sequence: number,
-    sessionId: NativeItem['snapshot']['sessionId'],
-    options: NonNullable<Awaited<ReturnType<typeof optionsFor>>>,
-    queued: boolean
+    message: DeviceMessage & { request: string }
   ): Promise<RemoteReceipt> {
-    // Die gemeinsame Reservierung des Besitzers hält die Nachricht im Speicher bis zur Übergabe.
-    // Nur ein Start aus dem Leerlauf muss noch gegen einen gleichzeitigen Start abgesichert werden.
-    const input = {
-      sessionId,
-      commandId: crypto.randomUUID(),
-      options,
+    const { request, attached } = message
+    if (!current()) return { reason: 'gone' }
+    if (already(request)) return { value: true }
+    const mentioned = await mentions.resolve(item.entry.environment, attached?.mentions)
+    if ('reason' in mentioned) return mentioned
+    if (!(await pathsAllowed()) || !current()) return { reason: 'gone' }
+    // Inzwischen noch einmal geschickt.
+    if (already(request)) return { value: true }
+    if (!mayOrder(item, approves)) return { reason: 'forbidden' }
+    return deliver({ ...message, ...mentioned.value, prompt, sequence })
+  }
+  /**
+   * Stellt sie an: Ist der Chat frei, beginnt sie sofort, sonst nach dem Lauf. Eine offene Rückfrage beantwortet sie
+   * damit nie.
+   */
+  async function enqueue({ request, prompt, attached, named, mayStart }: Handed): Promise<RemoteReceipt> {
+    const over = item.snapshot.phase === 'ended' && !resting()
+    if (over || (resting() && !mayStart()) || !(await optionsFor(item, sessions))) return { reason: 'unsuited' }
+    if (!current()) return { reason: 'gone' }
+    const start = startWaiting(item, {
+      sessions,
       prompt,
-      references: [],
-      ...(!queued && { expectedSequence: sequence })
-    }
-    let expired = false
-    const expire = () => {
-      if (expired) return
-      expired = true
-      if (queued) order?.expired()
-    }
-    const stopped = order?.stopped
-    const valid = () => {
-      if (!order) return current()
-      if (stopped?.aborted || !order.valid()) expire()
-      return !expired
-    }
-    // E336: sofort melden, auch wenn der laufende Auftrag noch auf eine Antwort wartet.
-    // Ab Übergabe an den Anbieter bleibt der Lauf vom Ausschalten unberührt.
-    const detach = () => stopped?.removeEventListener('abort', expire)
-    if (stopped?.aborted) expire()
-    else stopped?.addEventListener('abort', expire, { once: true })
-    // Auch nach einer Vormerkung gilt der Schutz des Datenordners, unabhängig vom Fenster.
-    const result = await startNative(item, input, {
+      attached,
+      mentions,
+      current,
+      held,
+      authorized,
+      mayStart,
+      approves,
       gate,
-      profileSource: 'device',
-      current: valid,
-      permission: valid,
-      checkReferences: pathsAllowed,
-      onHandover: detach
-    }).finally(detach)
-    if (expired) return { reason: 'gone' }
-    if (!queued && 'reason' in result && result.reason === 'busy' && messageVersion(item) !== sequence)
-      return { reason: 'changed' }
-    return receipt(result)
+      promptText,
+      pathsAllowed
+    })
+    const expired = order && (() => order.expired())
+    return waiting.add(item, { request, text: prompt, attached, named, start, device: order?.id, expired })
+  }
+  /** Wartet schon etwas, kommt sie dahinter (remote-control/244), auch wenn der Chat gerade fertig wird oder frei ist. */
+  function mustWait(sequence: number): boolean {
+    const moved = messageVersion(item) !== sequence
+    return waiting.has(item) || queues() || (moved && !(working() && knew(sequence)))
+  }
+  /** Schickt sie in den laufenden Auftrag, beginnt einen neuen mit ihr oder stellt sie an. */
+  async function deliver(message: Handed): Promise<RemoteReceipt> {
+    const { sequence, attached, mayStart } = message
+    const state = item.snapshot
+    if (mustWait(sequence)) return enqueue(message)
+    // In einen laufenden Auftrag lässt sich nur Text nachreichen.
+    if (!writable() || (resting() && !mayStart()) || (attached && state.phase === 'active'))
+      return { reason: 'unsuited' }
+    const options = await optionsFor(item, sessions)
+    if (!options || !item.permits(options)) return { reason: 'unsuited' }
+    if (!current()) return { reason: 'gone' }
+    return state.phase === 'active' ? steer(message, state) : begin(message, options)
+  }
+  async function steer(message: Handed, { sessionId, runId }: ActiveState): Promise<RemoteReceipt> {
+    // Bis sie an der Reihe ist, kann der Zugang weg oder der Lauf vorbei sein.
+    const steered = await arrivals.steer(item, message.request, async () =>
+      current() && mayOrder(item, approves)
+        ? item.steer({ sessionId, runId, text: message.prompt })
+        : { reason: 'wrong-run' as const }
+    )
+    // Ein Adapter kann Nachreichen anbieten, obwohl die laufende Version es nicht unterstützt.
+    const unknown = 'reason' in steered && steered.reason === 'unsupported'
+    return missed(steered) || unknown ? enqueue(message) : receipt(steered)
+  }
+  async function begin(message: Handed, options: Options): Promise<RemoteReceipt> {
+    const { sequence, mayStart } = message
+    const valid = () => current() && mayOrder(item, approves) && messageVersion(item) === sequence && writable()
+    if (!valid()) return enqueue(message)
+    if (!resting()) return startWith(message, options, sequence, valid)
+    const resumed = await item.resume()
+    if ('reason' in resumed) return receipt(resumed)
+    const version = messageVersion(item)
+    const still = () =>
+      current() && mayStart() && mayOrder(item, approves) && messageVersion(item) === version && writable()
+    return startWith(message, options, version, still)
+  }
+  async function startWith(
+    message: Handed,
+    options: Options,
+    expectedSequence: number,
+    still: () => boolean
+  ): Promise<RemoteReceipt> {
+    const { request, prompt, attached, items } = message
+    const { sessionId } = item.snapshot
+    const started = await startNative(
+      item,
+      { sessionId, commandId: request, expectedSequence, options, prompt, ...attachmentsOf(attached ?? {}, items) },
+      {
+        ...{ gate, promptText, profileSource: 'device' as const },
+        ...{ current: still, permission: still, checkReferences: pathsAllowed }
+      }
+    )
+    // Vor der Übergabe abgelehnt: ein Anhang, das der Anbieter oder das Modell nicht nimmt.
+    // Ist offen, ob er ankam, reiht ihn auch ein fehlendes Recht nicht noch einmal ein.
+    const kept = 'reason' in started && started.reason !== 'unclear' && !mayOrder(item, approves)
+    if (missed(started) || kept) return enqueue(message)
+    const refused = 'reason' in started && (started.reason === 'unsupported' || started.reason === 'invalid')
+    return attached && refused ? { reason: 'unsuited' } : receipt(started)
   }
   /**
    * Die Namen der Dateien und der Grund, wenn eine davon Zugangsdaten enthält oder sich nicht sagen lässt, welche es
@@ -173,10 +250,9 @@ export function nativeAccess(
   async function withheld(request: Pending): Promise<{ subject: string; held: RemoteHeld } | undefined> {
     const asked = requestFiles(request)
     if (!asked) return undefined
-    const { names: subject, files } = asked
-    if (!files) return { subject, held: { reason: 'unclear-files', files: [] } }
-    const listed = await Promise.all(files.map(async ({ paths }) => Promise.all(paths.map(isCredential))))
-    const closed = files.filter((_file, index) => listed[index]!.includes(true)).map(({ name }) => name)
+    const { names: subject } = asked
+    const closed = await credentialsAsked(request, isCredential)
+    if (closed === 'unclear') return { subject, held: { reason: 'unclear-files', files: [] } }
     return closed.length > 0 ? { subject, held: { reason: 'credential-file', files: closed } } : undefined
   }
   async function requestsSeen(pending: Pending[], requests: RemoteRequest[]): Promise<RemoteRequest[]> {
@@ -185,55 +261,119 @@ export function nativeAccess(
       const instead = found[index]
       if (!instead) return request
       const { change: _change, ...rest } = request
-      return { ...rest, ...instead, canApprove: false }
+      return { ...rest, ...instead, canApprove: false, forSession: false }
     })
   }
+  /** Einstellungen des Chats, keine Antworten: Sie hängen nicht am gezeigten Stand. */
+  function adjust(input: Setting): RemoteReceipt | Promise<RemoteReceipt> {
+    switch (input.decision) {
+      case 'archive':
+        return archiveTree(sessions, item).then(receipt)
+      case 'rename':
+        return rename(input.name)
+      case 'withdraw':
+        return waiting.withdraw(item, input.message)
+      case 'go-on':
+        return mayOrder(item, approves) ? waiting.goOn(item) : { reason: 'forbidden' }
+      case 'wake':
+        return wakes.set(item, input, order?.id)
+      case 'daily':
+        return wakes.setDaily(item, input, order?.id)
+      case 'events':
+        return wakes.manage(item, input, order?.id)
+      case 'unlink':
+        return links.disconnect(item, input.link).then((done) => (done ? { value: true } : { reason: 'failed' }))
+      case 'allow-all':
+        return receipt(item.allowAll(input.on, order?.id))
+    }
+  }
+  async function answer(input: Exclude<Answer, { decision: 'interrupt' }>, state: ActiveState): Promise<RemoteReceipt> {
+    // Sie gilt der Anfrage, die beim Tippen zu sehen war; was daneben dazukam oder endete, hindert sie nicht (367).
+    // Minimaps eigene Fragen stehen nicht im Verlauf: Ihre zufällige Kennung kennt nur, wer sie sah.
+    const seen = () => (askedAt(item, input.requestId) ?? 0) <= input.sequence
+    if (!seen()) return { reason: 'changed' }
+    const request = state.pending.find(
+      (value) => value.requestId === input.requestId && value.actionId === input.actionId
+    )
+    if (!request) return { reason: 'changed' }
+    // Auch wenn ein Gerät die Anzeige umgeht: Was es nicht sah, gibt es nicht frei.
+    const approves = input.decision === 'approve' || input.decision === 'approve-session'
+    if (approves && (await withheld(request)) !== undefined) return { reason: 'unsuited' }
+    if (!seen()) return { reason: 'changed' }
+    const { subject, actionId, requestId } = request
+    const target = { sessionId: state.sessionId, runId: state.runId, subject, actionId, requestId }
+    const answered = await item.answer(
+      input.decision === 'reply'
+        ? { ...target, decision: input.decision, text: input.text }
+        : { ...target, decision: input.decision },
+      current,
+      order?.id
+    )
+    return receipt(answered)
+  }
+  /** Was der Chat mit seinen Einstellungen anbietet; ohne sie nichts davon. */
+  async function offered(options: Awaited<ReturnType<typeof optionsFor>>) {
+    if (!options) return {}
+    const provider = sessions.providerFor(item.snapshot.providerId)
+    const images = await readsImages(provider, options.model, item.snapshot.sessionId)
+    return {
+      ...(options.profile === 'approval' && options.shell && { allowsAll: allowsAll(item.grants()) }),
+      ...(images !== undefined && { images }),
+      ...(queues() && { queues: true as const })
+    }
+  }
   return {
+    /** Ob die nächste Nachricht in den laufenden Auftrag geht. */
+    canSteer: () => working() && steers() && mine(),
     async read(): Promise<RemoteView | undefined> {
+      const { idea, cwd } = item.entry
+      const draft = idea && (await ideaDraft(files, cwd, idea))
       const before = messageVersion(item)
       const options = await optionsFor(item, sessions)
-      const state = item.snapshot
-      const running = runningState(state)
-      const requests =
-        running.requests && state.phase === 'active' && (await requestsSeen(state.pending, running.requests))
+      const offers = await offered(options)
+      const running = runningState(item.snapshot)
+      const requests = running.requests && (await requestsSeen(openRequests(item.snapshot), running.requests))
       if (!current()) return
+      const ending = endingOf(item.snapshot)
+      const runMs = runningFor(item)
       return {
         sequence: before,
         ...running,
         ...(requests && { requests }),
-        status: status(),
-        turns: recentTurns(item, promptText),
-        writable: !!options && !refuses() && item.permits(options) && before === messageVersion(item)
+        ...(draft && { draft, publication: publisher.stateOf(item) }),
+        status: waiting.statusOf(item, status()),
+        history: arrivals.on(item, treePage(sessions, item, promptText), waiting.arrivedAs(item)),
+        ...(ending && { ending }),
+        ...(unanswered(item) && { unanswered: true as const }),
+        ...(runMs !== undefined && { runMs }),
+        ...contextOf(item.snapshot),
+        ...offers,
+        ...(actsUnasked(item) && { unasked: true as const }),
+        ...(resting() && { restarts: true as const }),
+        ...waiting.viewOf(item),
+        ...wakes.viewOf(item),
+        writable: !!options && writable() && item.permits(options) && before === messageVersion(item)
       }
     },
-    async act(input: RemoteAction): Promise<RemoteReceipt> {
-      if (input.decision === 'key' || input.decision === 'type') return { reason: 'unsuited' }
-      if (!(await pathsAllowed()) || !current()) return { reason: 'gone' }
+    async act(input: RemoteSessionAction): Promise<RemoteReceipt> {
       const state = item.snapshot
+      if (input.decision === 'key' || input.decision === 'type') return { reason: 'unsuited' }
+      if (!current()) return { reason: 'gone' }
+      if (!isAnswer(input)) return adjust(input)
       if (state.phase !== 'active' || state.runId !== input.runId) return { reason: 'changed' }
       // Der Lauf genügt als Bindung: Was er inzwischen schrieb, ändert nichts daran, dass er anhalten soll.
       if (input.decision === 'interrupt')
         return receipt(await item.interrupt({ sessionId: state.sessionId, runId: state.runId }, 'interactive'))
-      if (messageVersion(item) !== input.sequence) return { reason: 'changed' }
-      const request = state.pending.find(
-        (value) => value.requestId === input.requestId && value.actionId === input.actionId
-      )
-      if (!request) return { reason: 'changed' }
-      // Auch wenn ein Gerät die Anzeige umgeht: Was es nicht sah, gibt es nicht frei.
-      if (input.decision === 'approve' && (await withheld(request)) !== undefined) return { reason: 'unsuited' }
-      if (messageVersion(item) !== input.sequence) return { reason: 'changed' }
-      const { subject, actionId, requestId } = request
-      const target = { sessionId: state.sessionId, runId: state.runId, subject, actionId, requestId }
-      const answer = await item.answer(
-        input.decision === 'reply'
-          ? { ...target, decision: input.decision, text: input.text }
-          : { ...target, decision: input.decision },
-        current
-      )
-      return receipt(answer)
+      return answer(input, state)
     },
-    canSteer,
-    steer: (prompt: string, sequence: number) => submit(prompt, sequence, true),
-    send: (prompt: string, sequence: number) => submit(prompt, sequence, false)
+    /** `request`: Die Kennung des Auftrags; so steht er auch im Verlauf. Eine verfallene geht unter ihrer alten noch einmal. */
+    send: (
+      prompt: string,
+      sequence: number,
+      { request = crypto.randomUUID(), attached, mayStart }: DeviceMessage
+    ): Promise<RemoteReceipt> =>
+      waiting.resend(item, { request, attached }, (id, all) =>
+        hand(prompt, sequence, { request: id, attached: all, mayStart })
+      )
   }
 }

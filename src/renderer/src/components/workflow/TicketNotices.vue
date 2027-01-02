@@ -72,10 +72,10 @@ const noticeRole = computed(() => (tone.value === 'error' ? 'alert' : 'status'))
     <div v-for="link in failedLinks" :key="link.sessionId" class="ticket-notice error" role="alert">
       <p>{{ t.workflow.ticket.linkFailed }}</p>
       <div class="notice-actions">
-        <button type="button" class="button" @click="writes.retryLink(link.sessionId)">
+        <button type="button" class="button" @click="writes.retryLink(link)">
           {{ t.workflow.ticket.retryLink }}
         </button>
-        <button type="button" class="button quiet" @click="writes.discardLink(link.sessionId)">
+        <button type="button" class="button quiet" @click="writes.discardLink(link)">
           {{ t.workflow.ticketDetails.discardLink }}
         </button>
       </div>

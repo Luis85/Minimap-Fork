@@ -14,7 +14,7 @@ type Valid = (reference: Extract<Ref, { kind: 'review-line' }>) => Promise<boole
  */
 export type GlanceSource = () => Promise<NativeReply<string>>
 export type ContextFiles = Pick<EnvironmentFiles, 'readText'> &
-  Partial<Pick<EnvironmentFiles, 'list' | 'resolve' | 'update' | 'remove'>>
+  Partial<Pick<EnvironmentFiles, 'list' | 'resolve' | 'update' | 'remove' | 'checkReference' | 'dataFolder'>>
 
 const ignored = ['.git', 'node_modules']
 function collect(folder: EntryPath, items: FolderEntry[], folders: EntryPath[], value: EntryPath[]) {
@@ -65,8 +65,12 @@ export async function fileContent(
   return { value: lines.slice(ref.from - 1, ref.to).join('\n') }
 }
 
+/** Sie nennen nur, was der Nutzer meint; der Anbieter liest dafür nichts. */
+const stated: readonly Ref['kind'][] = ['quote', 'review-line', 'minimap-item', 'minimap-view']
+const isStated = ({ kind }: Ref): boolean => stated.includes(kind)
+
 async function permitted(provider: NativeAgentProvider, { references: refs, options }: NativeDraft) {
-  if (!refs.some((item) => item.kind !== 'quote' && item.kind !== 'review-line')) return true
+  if (refs.every(isStated)) return true
   const reply = await provider.capabilities()
   if ('reason' in reply) return false
   const features = reply.value.features
@@ -75,7 +79,7 @@ async function permitted(provider: NativeAgentProvider, { references: refs, opti
     if (item.kind === 'skill') return features.skills === 'confirmed'
     if (item.kind === 'attachment' || item.kind === 'glance')
       return features.attachments === 'confirmed' && (imageNameOf(item) === undefined || images === true)
-    return item.kind === 'quote' || item.kind === 'review-line' || features.references === 'confirmed'
+    return isStated(item) || features.references === 'confirmed'
   })
 }
 

@@ -1,7 +1,7 @@
-// Die Wahl des Besitzers je nativer Session (E329) in ihrer eigenen Datei: Die Verlaufsdatei bleibt für ältere Fassungen
-// lesbar, und keine Störung lockert die Wahl.
-import { expect, it, vi } from 'vitest'
-import { jsonNativeHistory } from '@src/main/adapters/app-data/native-history'
+// Die Wahl des Besitzers je nativer Session (E329): im alten Bestand in einer eigenen Datei, seit dem Umzug am Chat. Keine
+// Störung lockert sie.
+import { expect, it } from 'vitest'
+import { memoryHistory } from '@tests/fakes/native-history'
 import { APP_FILES, type AppData } from '@src/main/ports/app-data'
 import type { NativeEntry } from '@src/main/ports/native-history'
 import { nativeAppData } from '@tests/fakes/native-app-data'
@@ -27,50 +27,51 @@ function chat(turns: string[], ownerOptions?: NativeEntry['ownerOptions']): Nati
   const entry = { environment: '/repo', cwd: '/repo', kind: 'native', conversation: { snapshot, history } }
   return { ...entry, ...(ownerOptions && { ownerOptions }) } as unknown as NativeEntry
 }
-const fileOf = (data: Pick<AppData, 'read'>, file: (typeof APP_FILES)[keyof typeof APP_FILES]) => {
-  const read = data.read(file)
-  return read.ok ? read.value : undefined
+/** Der alte Bestand: der Verlauf, daneben die Wahl mit den letzten zwei Aufträgen, die sie kannte. */
+function older(turns: string[], stored?: { turn: string; after?: string | null }) {
+  const data = nativeAppData()
+  data.update(APP_FILES.nativeSessions, () => ({ format: 1, entries: [chat(turns)] }))
+  if (stored)
+    data.update(APP_FILES.nativeOwnerOptions, () => ({
+      format: 1,
+      sessions: { [sessionId]: { ...stored, options: approval } }
+    }))
+  return data
 }
 function loaded(data: Pick<AppData, 'read' | 'update'>) {
-  const read = jsonNativeHistory(data).load()
+  const read = memoryHistory(data).load()
   if ('reason' in read) throw new Error(read.reason)
   return read.value[0]?.ownerOptions
 }
 
-it('überlebt den Neustart und steht nicht in der Verlaufsdatei, die ältere Fassungen streng lesen', () => {
+it('steht seit dem Umzug am Chat und überlebt den Neustart', () => {
   const data = nativeAppData()
-  expect(jsonNativeHistory(data).replace([chat(['a'], approval)])).toEqual({ value: true })
-  expect(JSON.stringify(fileOf(data, APP_FILES.nativeSessions))).not.toContain('ownerOptions')
+  expect(memoryHistory(data).save(chat(['a'], approval))).toEqual({ value: true })
+  expect(loaded(data)).toEqual(approval)
+  expect(data.read(APP_FILES.nativeOwnerOptions)).toEqual({ ok: true, value: undefined })
+})
+
+it('zieht aus der eigenen Datei des alten Bestands mit um', () => {
+  const data = older(['a'], { turn: 'a', after: null })
+  expect(loaded(data)).toEqual(approval)
+  data.update(APP_FILES.nativeOwnerOptions, () => ({ format: 1, sessions: {} }))
   expect(loaded(data)).toEqual(approval)
 })
 
-it('gilt nicht mehr, wenn eine ältere Fassung danach weitergearbeitet hat', () => {
-  const data = nativeAppData()
-  jsonNativeHistory(data).replace([chat(['a'], approval)])
-  const older = chat(['a', 'b'])
-  data.update(APP_FILES.nativeSessions, () => ({ format: 1, entries: [older] }))
-  expect(loaded(data)).toBeUndefined()
-})
-
-it('gilt weiter, wenn Minimap zwischen beiden Dateien endete, bis eine ältere Fassung weiterarbeitet', () => {
-  const data = nativeAppData()
-  jsonNativeHistory(data).replace([chat(['a'], { ...approval, profile: 'workspace' })])
-  const broken = { ...data, update: vi.fn(data.update) }
-  broken.update.mockImplementation((file, change) =>
-    file === APP_FILES.nativeSessions ? { ok: false, reason: 'io' } : data.update(file, change)
-  )
-  expect(jsonNativeHistory(broken).replace([chat(['a', 'b'], approval)])).toEqual({ reason: 'storage' })
-  expect(loaded(data)).toEqual(approval)
-  data.update(APP_FILES.nativeSessions, () => ({ format: 1, entries: [chat(['a', 'c'])] }))
-  expect(loaded(data)).toBeUndefined()
+it.each([
+  ['danach arbeitete eine ältere Fassung weiter', ['a', 'b'], { turn: 'a', after: null }, undefined],
+  ['Minimap endete zwischen beiden Dateien', ['a'], { turn: 'b', after: 'a' }, approval],
+  ['nach diesem Abbruch arbeitete eine ältere Fassung weiter', ['a', 'c'], { turn: 'b', after: 'a' }, undefined],
+  ['es gibt die Datei nicht', ['a'], undefined, undefined]
+])('%s', (_case, turns, stored, expected) => {
+  expect(loaded(older(turns, stored))).toEqual(expected)
 })
 
 it.each([
   ['nicht zu lesen', undefined],
   ['in fremder Form', { format: 1, sessions: { [sessionId]: { profile: 'full' } } }]
 ])('ist die Datei %s, gilt „Nur lesen“ statt der Wahl des letzten Laufs', (_case, value) => {
-  const data = nativeAppData()
-  jsonNativeHistory(data).replace([chat(['a'], approval)])
+  const data = older(['a'], { turn: 'a' })
   const read: AppData['read'] = (file) =>
     file !== APP_FILES.nativeOwnerOptions
       ? data.read(file)
@@ -78,28 +79,4 @@ it.each([
         ? { ok: true, value }
         : { ok: false, reason: 'corrupt' }
   expect(loaded({ ...data, read })).toEqual({ ...approval, profile: 'read-only' })
-})
-
-it('ohne die Datei bleibt es bei der Wahl des letzten Laufs, und ein Chat ohne Wahl legt sie nicht an', () => {
-  const data = nativeAppData()
-  data.update(APP_FILES.nativeSessions, () => ({ format: 1, entries: [chat(['a'])] }))
-  const history = jsonNativeHistory(data)
-  const read = history.load()
-  expect('value' in read && read.value[0]?.ownerOptions).toBeUndefined()
-  if ('value' in read) history.replace(read.value)
-  expect(fileOf(data, APP_FILES.nativeOwnerOptions)).toBeUndefined()
-})
-
-it('schreibt die Datei nur bei neuer Wahl oder neuem Auftrag und nimmt gelöschte Chats heraus', () => {
-  const data = nativeAppData()
-  const update = vi.fn(data.update)
-  const history = jsonNativeHistory({ ...data, update })
-  const writes = () => update.mock.calls.filter(([file]) => file === APP_FILES.nativeOwnerOptions).length
-  history.load()
-  for (let time = 0; time < 3; time++) history.replace([chat(['a'], approval)])
-  expect(writes()).toBe(1)
-  history.replace([chat(['a', 'b'], approval)])
-  expect(writes()).toBe(2)
-  history.replace([])
-  expect(fileOf(data, APP_FILES.nativeOwnerOptions)).toEqual({ format: 1, sessions: {} })
 })

@@ -5,6 +5,7 @@
  */
 import {
   workflowsEffectPlan,
+  workflowsListRuns,
   workflowsRunBasis,
   workflowsStartableAgents,
   workflowsWatchRuns,
@@ -18,6 +19,7 @@ import { askOperation, askSnapshot } from './gate-answers'
 export function workflowRunLookUpRoutes(operations: AgentOperationParts) {
   const askRuns = askSnapshot(operations, workflowsWatchRuns)
   const askTriggers = askSnapshot(operations, workflowsWatchTriggers)
+  const askOlder = askOperation(operations, workflowsListRuns)
   const askAgents = askOperation(operations, workflowsStartableAgents)
   const askPlan = askOperation(operations, workflowsEffectPlan)
   const askBasis = askOperation(operations, workflowsRunBasis)
@@ -25,6 +27,14 @@ export function workflowRunLookUpRoutes(operations: AgentOperationParts) {
     list: async (_input: undefined, sender: WindowConnection) => {
       const { runs, background, problem } = await askRuns({}, sender)
       return problem ? { reason: problem } : { items: runs, ...(background.length && { background }) }
+    },
+    older: async (input: { after?: string | undefined }, sender: WindowConnection) => {
+      const answer = await askOlder(input, sender)
+      return 'reason' in answer ? { reason: runReasonOf(answer.reason) } : answer
+    },
+    one: async ({ runId }: { runId: string }, sender: WindowConnection) => {
+      const { runs, problem } = await askRuns({ run: runId }, sender)
+      return problem ? { reason: problem } : { item: runs[0] }
     },
     triggers: async (_input: undefined, sender: WindowConnection) => {
       const { actor, entries, problem } = await askTriggers({}, sender)

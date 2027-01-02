@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createEnvironmentOpener } from '@src/main/environment'
+import { absolutePath } from '@src/shared/brands'
 import { deferred } from '@tests/support/deferred'
 
 const environmentPages = vi.fn((): { environment: { path: string } }[] => [])
@@ -18,6 +19,7 @@ const dialog = { message: vi.fn(), chooseFolder: vi.fn() }
 let root: string
 let openWithoutWindow: ReturnType<typeof createEnvironmentOpener>['openWithoutWindow']
 let openEnvironments: ReturnType<typeof createEnvironmentOpener>['openEnvironments']
+let chosenEnvironments: typeof openEnvironments
 
 /** Ein Ordner unter `root`, schon aufgelöst. */
 function folder(name: string): string {
@@ -40,7 +42,7 @@ beforeEach(() => {
     closedWithoutWindow,
     worksIn
   } as unknown as Parameters<typeof createEnvironmentOpener>[0])
-  ;({ openWithoutWindow, openEnvironments } = opener)
+  ;({ openWithoutWindow, openEnvironments, chosenEnvironments } = opener)
 })
 afterEach(() => rmSync(root, { recursive: true, force: true }))
 
@@ -64,6 +66,27 @@ describe('ohne Fenster (agenten-zugriff/47)', () => {
     await openWithoutWindow(real)
     environmentPages.mockReturnValueOnce([{ environment: { path: real } }])
     expect(openEnvironments().filter((path) => path === real)).toEqual([real])
+  })
+
+  it('was nur ein Client-Token öffnete, wählte niemand, bis es ein Mensch öffnet (remote-control/369)', async () => {
+    const real = folder('token')
+    const link = join(root, 'verweis-token')
+    symlinkSync(real, link, 'junction')
+    // Zeigt der Pfad des Tokens inzwischen woandershin, zählt der Ordner, der wirklich offen ist.
+    await openWithoutWindow(link, () => true, 'client')
+    expect([openEnvironments().includes(absolutePath(real)), chosenEnvironments()]).toEqual([true, []])
+    environmentPages.mockReturnValue([{ environment: { path: real } }])
+    expect(chosenEnvironments()).toEqual([real])
+    environmentPages.mockReturnValue([])
+    openedWithoutWindow.mockClear()
+    await openWithoutWindow(real)
+    expect(chosenEnvironments()).toEqual([real])
+    expect(openedWithoutWindow).toHaveBeenCalledOnce()
+    // Fragt danach wieder das Token, bleibt er gewählt.
+    await openWithoutWindow(link, () => true, 'client')
+    await openWithoutWindow(real)
+    expect(chosenEnvironments()).toEqual([real])
+    expect(openedWithoutWindow).toHaveBeenCalledOnce()
   })
 
   it('kein Ordner, eine Datei, oder nicht mehr gewollt: nichts ist offen', async () => {

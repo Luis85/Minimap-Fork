@@ -5,7 +5,7 @@ import { useHarnessMessages } from '../../composables/use-harness-messages'
 import { currentLocale } from '../../composables/use-i18n'
 import { formatElapsed } from './run-time'
 import { formatUsd } from '../../costs/format'
-import { timings, metrics } from '../../../../shared/harness/metrics'
+import { timings, metrics, withIncoming } from '../../../../shared/harness/metrics'
 import type { Turn } from '../../../../shared/harness/turns'
 const props = defineProps<{ turn: Turn }>()
 const messages = useHarnessMessages()
@@ -67,7 +67,7 @@ function paint(ctx: CanvasRenderingContext2D) {
 }
 function tokenText(t: Turn) {
   if (t.inputTokens == null || t.outputTokens == null) return c.value.unknown
-  return (t.inputTokens + t.outputTokens).toLocaleString(currentLocale())
+  return withIncoming(t, (t.inputTokens + t.outputTokens).toLocaleString(currentLocale()), c.value.incomplete)!
 }
 watchPostEffect(() => {
   const ctx = canvas.value?.getContext('2d')

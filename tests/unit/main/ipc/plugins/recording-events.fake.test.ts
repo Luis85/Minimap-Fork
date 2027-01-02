@@ -142,7 +142,14 @@ describe('expectEvent und expectNoEvent', () => {
     expectTypeOf(expectEvent<'ticket.moved'>)
       .parameter(2)
       .toEqualTypeOf<
-        | { readonly environment?: string; readonly ticket?: string; readonly from?: string; readonly to?: string }
+        | {
+            readonly environment?: string
+            readonly ticket?: string
+            readonly from?: string
+            readonly to?: string
+            readonly feature?: string | undefined
+            readonly epic?: string | undefined
+          }
         | undefined
       >()
     expectTypeOf(() => expectEvent(events, 'ticket.moved')).returns.toEqualTypeOf<CoreEventOf<'ticket.moved'>[]>()

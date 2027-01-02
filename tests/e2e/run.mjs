@@ -15,6 +15,7 @@ import {
   onlyServeSpecs,
   outputName,
   reportName,
+  stageRuns,
   stageSpecs,
   timedShard
 } from '../../scripts/lib/e2e-plan.mjs'
@@ -37,7 +38,7 @@ import {
 const screenshots = process.argv.includes('--screenshots')
 // `--real-only`: nur die zweite Stufe, etwa beim Arbeiten an ihr.
 const realOnly = process.argv.includes('--real-only')
-// `--stage=<name>`: nur diese Stufe (fake, real, sprache, englisch, latenz; latenz nur so).
+// `--stage=<name>`: nur diese Stufe (fake, real, sprache, englisch, latenz, leistung; die letzten beiden nur so).
 const only = process.argv.find((arg) => arg.startsWith('--stage='))?.slice('--stage='.length)
 // `--skip-stage=<name>[,<name>]`: diese Stufen nicht, etwa wenn parallel.mjs die erste in Teilen fährt.
 const skipped = (
@@ -346,7 +347,7 @@ async function repeatFailures(stage, prepare, verdict, { trace, name, dir }) {
 
 /** Startet Playwright für eine Stufe; scheitert sie, mit MINIMAP_E2E_TRACE=wiederholung danach die Wiederholung. */
 async function runStage(stage, prepare) {
-  if ((only && only !== stage) || skipped.includes(stage) || (firstStageOnly && !only && stage !== 'fake')) return
+  if (!stageRuns(stage, { only, skipped, firstOnly: firstStageOnly })) return
   const name = part ?? shardParts?.[1]
   const traces = tracePasses(process.env.MINIMAP_E2E_TRACE)
   const args = [...(playwrightShard ? ['--shard', playwrightShard] : []), ...(stage === 'fake' ? (files ?? []) : [])]
@@ -431,11 +432,17 @@ if (!screenshots) await runStage('real', prepareReal)
 
 // Messung der Eingabe-Latenz (terminal/62), nur mit `--stage=latenz`: echte Plattform,
 // das nachgebaute `claude` gibt jede Taste zurück.
-if (only === 'latenz')
-  await runStage('latenz', (root, env) => {
-    env.MINIMAP_FAKE_CLAUDE_ECHO = '1'
-    return prepareReal(root, env)
-  })
+await runStage('latenz', (root, env) => {
+  env.MINIMAP_FAKE_CLAUDE_ECHO = '1'
+  return prepareReal(root, env)
+})
+
+// Messung der Leistung am Handy (remote-control/363), nur mit `--stage=leistung`: Plattform wie in der ersten Stufe,
+// das große Testprojekt legt die Messung selbst an (tests/e2e/messen/leistung-testprojekt.mjs).
+await runStage('leistung', async (root) => {
+  await seedFixtures(root)
+  return undefined
+})
 
 // Dritte Stufe: Sprache ohne MINIMAP_LANGUAGE, gewählt im Menü und nach dem Neustart noch da.
 // Vierte Stufe: Start mit MINIMAP_LANGUAGE=en. Beide mit nachgebauter Plattform.

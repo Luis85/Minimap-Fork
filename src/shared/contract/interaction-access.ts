@@ -12,6 +12,7 @@ import { counterSchema, interactionIdSchema, localIdSchema } from '../interactio
 import { NETWORK_FAILURES, NETWORK_METHODS, type NetworkAccessItem } from '../interactions/network-access'
 import { PROJECT_CONTENT_KINDS } from '../interactions/project-content'
 import { INTERACTION_REASONS } from '../interactions/reasons'
+import { PAGE_RETENTIONS } from '../interactions/retention'
 import { none, request, schemaOf } from './define'
 
 const state = v.object({
@@ -37,6 +38,8 @@ const fileItem = schemaOf<FileAccessItem>()(
   })
 )
 const fileRefused = v.object({ reason: v.picklist(INTERACTION_REASONS) })
+
+const count = v.pipe(v.number(), v.safeInteger(), v.minValue(0))
 
 const headerValue = v.exactOptional(v.pipe(v.string(), v.maxLength(200)))
 
@@ -65,6 +68,18 @@ export const interactionAccess = {
   choose: request('interaction-access.choose', {
     in: v.strictObject({ choice: v.picklist(ACTIVATION_CHOICES) }),
     out: v.union([state, refused])
+  }),
+  /**
+   * Wie lange Seiten aller Ordner bleiben (remote-control/256). Löschte die Wahl sofort etwas, gilt sie erst mit der
+   * Anzahl aus `confirm` in `confirmed`; bis dahin bleibt die alte.
+   */
+  keep: request('interaction-access.keep', {
+    in: v.strictObject({ retention: v.picklist(PAGE_RETENTIONS), confirmed: v.exactOptional(count) }),
+    out: v.union([
+      v.object({ value: v.picklist(PAGE_RETENTIONS) }),
+      v.object({ reason: v.literal('confirm'), count }),
+      v.object({ reason: v.literal('unsaved') })
+    ])
   }),
   /**
    * Die Dateien, die eine Custom-Seite als Kopie braucht, mit Zweck, Entscheidung und Zustand ihres Ziels (Q17,

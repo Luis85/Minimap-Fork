@@ -76,6 +76,8 @@ async function setup() {
     data: jsonWorkflows(memoryAppData().appData),
     create,
     remove: async () => false,
+    discard: async () => false,
+    furnish: async () => undefined,
     automatic,
     occupy,
     real: async (path) => slash(await realpath(path)),

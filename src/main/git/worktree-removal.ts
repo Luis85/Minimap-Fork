@@ -15,6 +15,7 @@ import type { Disposable } from '../ports/disposable'
 import type { NewWorktreeResult } from './new-worktree'
 import { createHalfCreated, discardIncomplete } from './incomplete-worktree'
 import { cleanUpWorktree, deleteBranchOf, type CleanUpSources } from './worktree-cleanup'
+import { discardOfRun } from './run-worktree'
 import { createTimedOut, retryRemoval } from './timed-out-removal'
 import { deletePlanned, type BranchPlan } from './squash-branch'
 import { guardOf, usedIn, type WorktreeActivity, type RemovalGuard } from './worktree-holds'
@@ -134,6 +135,20 @@ export function createWorktreeRemoval(
       changed(root)
       return true
     },
+    /** Verwirft den Worktree, den nur ein Lauf benutzte (`run-worktree.ts`); `false`, solange ihn etwas hält. */
+    async discardOfRun(
+      root: string,
+      tree: { path: string; branch: string },
+      commit: string,
+      activity: Omit<WorktreeActivity, 'end'>
+    ) {
+      const guard = guardOf(root, { ...activity, end: async () => 'failed' }, sources.platform, [])
+      const result = await reserved(root, tree.path, 'running', () =>
+        discardOfRun(root, { ...tree, commit }, sources, memory, guard)
+      )
+      if (result.ok) changed(root)
+      return result.ok
+    },
     async cleanUp(
       environmentPath: string,
       path: string,
@@ -153,7 +168,10 @@ export function createWorktreeRemoval(
         ...(await cleanUpOrRetry(environmentPath, path, guard))
       }
       if (keptBranch)
-        kept.set(environmentPath, (kept.get(environmentPath) ?? new Map()).set(keptBranch.branch, keptBranch))
+        kept.set(
+          environmentPath,
+          (kept.get(environmentPath) ?? new Map<string, BranchPlan>()).set(keptBranch.branch, keptBranch)
+        )
       if (result.ok || result.reason === 'branch-kept' || result.reason === 'timeout') changed(environmentPath)
       return result
     },

@@ -35,7 +35,7 @@ export function useNativeReview(references: () => Reference[], services: ReviewS
   }
 
   async function leaveReview(line?: Reference) {
-    if (line && !addReference(references(), line)) {
+    if (line && !addReference(references(), line, 'reselect')) {
       referenceFull.value = true
       return
     }

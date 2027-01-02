@@ -29,8 +29,10 @@ import { fakeViewWindows } from '@tests/fakes/views'
 import { fakeWindowCapture } from '@tests/fakes/window-capture'
 import { owner, U } from '@tests/support/agent-api-example'
 import { decisionExamples } from '@tests/support/decision-examples'
+import { feedbackExamples } from '@tests/support/feedback-examples'
 import { skillExamples } from '@tests/support/skill-examples'
 import { firstOf } from '@tests/support/stream-reader'
+import { noChats } from '@tests/fakes/own-chat'
 
 const TICKET = '.scratch/alpha/issues/01-a.md'
 const ranking = { top: 95, second: null, keyed: false }
@@ -161,6 +163,9 @@ const INPUTS: Readonly<Record<string, object>> = {
   'workflows.watch-runs': {},
   'workflows.watch-triggers': {},
   'workflows.watch-stack': {},
+  'workflows.list-runs': {},
+  'workflows.show-run': { run: 'lauf' },
+  'workflows.list-triggers': {},
   'workflows.startable-agents': {},
   'workflows.effect-plan': { id: 'review', version: '1', file: 'Review.bpmn' },
   'workflows.run-basis': { runId: 'lauf', head: 'a'.repeat(40) },
@@ -168,6 +173,11 @@ const INPUTS: Readonly<Record<string, object>> = {
   'workflows.revoke': { file: 'Review.bpmn' },
   'workflows.save-secret': { name: 'registry', value: 'geheim' },
   'workflows.activate': { plan: { id: 'review', version: '1', file: 'Review.bpmn', permissions: [] }, values: {} },
+  'workflows.request-grant': { id: 'review', version: '1', file: 'Review.bpmn', reason: 'Prüft den Fix.' },
+  'workflows.list-grant-requests': {},
+  'workflows.withdraw-grant-request': { request: 'bitte' },
+  'workflows.pending-grant-requests': {},
+  'workflows.decide-grant-request': { request: 'bitte', seen: 'a', decision: 'decline' },
   'workflows.start': { id: 'review', version: '1', file: 'Review.bpmn', values: { go: true } },
   'workflows.repeat': {
     path: '.scratch/a/issues/01-a.md',
@@ -217,7 +227,20 @@ const INPUTS: Readonly<Record<string, object>> = {
   'autopilots.list': {},
   'autopilots.propose': { name: 'A', template: 't', trigger: { event: 'pull-requests.opened' } },
   'autopilots.withdraw': { proposal: 'p-1' },
+  'chat.rename': { name: 'Projektleitung' },
+  'chat.branch': { task: 'Export bauen' },
+  'chat.subscribe': { file: 'plan.md' },
+  'chat.subscriptions': {},
+  'chat.unsubscribe': {},
+  'chat.schedule': { minutes: 30, reason: 'Nachsehen' },
+  'chat.scheduled': {},
+  'chat.unschedule': {},
+  'chat.request-pages': {},
+  'chat.links': {},
   'core.status': {},
+  'core.start-recording': {},
+  'core.stop-recording': {},
+  'core.recording': {},
   'board.open-import-source': { source: '/quelle' },
   'board.survey-import': { source: '/quelle', fields: defaultImportFields },
   'board.preview-import': { source: '/quelle', mapping: MAPPING },
@@ -253,9 +276,66 @@ const INPUTS: Readonly<Record<string, object>> = {
   'remote.screen': { session: 's1' },
   'remote.input': { session: 's1', kind: 'prompt', prompt: 'Test', sequence: 1 },
   'remote.projects': {},
+  'remote.grants': { project: '72735b70-acda-4680-820c-de02ba3f46b4' },
+  'remote.decide-grant': {
+    ...{ project: '72735b70-acda-4680-820c-de02ba3f46b4', request: 'bitte', seen: 'a' },
+    ...{ decision: 'decline', confirmed: true }
+  },
+  'remote.arrange-pull': {
+    project: '5b0c7c1e-0a44-4a5e-9f0c-0d6a5a3f1b21',
+    pull: '0b7a1f52-6f0c-4b7e-9a55-3f1d2c4e5a60',
+    spot: { how: 'top' }
+  },
+  'remote.change-pull-check': {
+    project: '5b0c7c1e-0a44-4a5e-9f0c-0d6a5a3f1b21',
+    order: {
+      pull: '0b7a1f52-6f0c-4b7e-9a55-3f1d2c4e5a60',
+      change: { kind: 'remove', name: 'lint', revision: 'r1' },
+      confirmed: true
+    }
+  },
+  'remote.link-pull-tickets': {
+    project: '5b0c7c1e-0a44-4a5e-9f0c-0d6a5a3f1b21',
+    order: { pull: '0b7a1f52-6f0c-4b7e-9a55-3f1d2c4e5a60', link: ['.scratch/a/issues/01-a.md'], unlink: [] }
+  },
+  'remote.rank-backlog': {
+    project: '5b0c7c1e-0a44-4a5e-9f0c-0d6a5a3f1b21',
+    kind: 'epic',
+    id: 'bau',
+    spot: { how: 'top' },
+    revision: 'r1'
+  },
+  'remote.report-view': { shown: true, step: 1 },
+  'remote.mark-read': { session: 's1', sequence: 1 },
+  'remote.answer-question': { session: 's1', question: 'q1', answer: { version: 1, eventId: 'e1', action: 'decline' } },
+  'remote.assign-agent': { session: 's1', more: [], agent: 'agent:design' },
+  'remote.routines': { project: '5b0c7c1e-0a44-4a5e-9f0c-0d6a5a3f1b21', action: { kind: 'list' } },
+  'remote.checks': { project: '72735b70-acda-4680-820c-de02ba3f46b4' },
+  'remote.check-content': { project: '72735b70-acda-4680-820c-de02ba3f46b4', name: 'lint' },
+  'remote.check-document': {
+    ...{ project: '72735b70-acda-4680-820c-de02ba3f46b4', name: 'dod' },
+    commit: 'a'.repeat(40)
+  },
+  'remote.order-check': {
+    project: '72735b70-acda-4680-820c-de02ba3f46b4',
+    name: 'lint',
+    version: '1',
+    order: 'run',
+    confirmed: true
+  },
+  'remote.save-check-group': { project: '72735b70-acda-4680-820c-de02ba3f46b4', title: 'Kriterien', required: true },
+  'remote.access-requests': { project: '72735b70-acda-4680-820c-de02ba3f46b4' },
+  'remote.decide-access': {
+    project: '72735b70-acda-4680-820c-de02ba3f46b4',
+    holder: { kind: 'client', clientId: 'codex-1' },
+    since: 1,
+    decision: 'decline',
+    confirmed: true
+  },
   'devices.revoke-all': {},
   'devices.accept-certificate': { fingerprint: 'AB:'.repeat(31) + 'AB' },
   'devices.activity': { id: '0b7a1f52-6f0c-4b7e-9a55-3f1d2c4e5a60' },
+  ...feedbackExamples,
   'events.subscribe': {},
   'project-kit.status': {},
   'project-kit.preview': { action: 'write' },
@@ -273,6 +353,7 @@ function kernelGate(): AgentApiGate {
     core: windowlessCore(),
     catalog: noCatalog,
     autopilots: oneProposal('p-1'),
+    chats: noChats,
     views,
     capture: fakeWindowCapture().capture,
     words: () => ({ page: de.sidebar.pageContext, status: de.status }),
@@ -293,7 +374,7 @@ async function reasonFor(gate: AgentApiGate, operation: string, input: object): 
 }
 
 describe('Was das Tor dem Fenster (owner) verwehrt', () => {
-  it('sind vom Kern die acht Operationen aus E268 und die reinen Geräteoperationen', async () => {
+  it('sind vom Kern die acht Operationen aus E268, die zwei Bitten um eine Freigabe (checks/11), die zum eigenen Chat und die reinen Geräteoperationen', async () => {
     expect(Object.keys(INPUTS).toSorted()).toEqual(KERNEL_OPERATIONS.map(({ id }) => id).toSorted())
     const gate = kernelGate()
     const refused: string[] = []
@@ -310,11 +391,41 @@ describe('Was das Tor dem Fenster (owner) verwehrt', () => {
       'open.ticket',
       'go.back',
       'view.highlight',
+      'workflows.request-grant',
+      'workflows.withdraw-grant-request',
       'autopilots.propose',
       'autopilots.withdraw',
+      'chat.rename',
+      'chat.branch',
+      'chat.subscribe',
+      'chat.subscriptions',
+      'chat.unsubscribe',
+      'chat.schedule',
+      'chat.scheduled',
+      'chat.unschedule',
+      'chat.request-pages',
+      'chat.links',
       'remote.screen',
       'remote.input',
-      'remote.projects'
+      'remote.projects',
+      'remote.grants',
+      'remote.decide-grant',
+      'remote.arrange-pull',
+      'remote.change-pull-check',
+      'remote.link-pull-tickets',
+      'remote.rank-backlog',
+      'remote.report-view',
+      'remote.mark-read',
+      'remote.answer-question',
+      'remote.assign-agent',
+      'remote.routines',
+      'remote.checks',
+      'remote.check-content',
+      'remote.check-document',
+      'remote.order-check',
+      'remote.save-check-group',
+      'remote.access-requests',
+      'remote.decide-access'
     ])
   })
 

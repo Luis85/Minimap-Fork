@@ -16,6 +16,8 @@ type Step = NativePlan['steps'][number]
 type Turn = InferOutput<typeof conversation>['history'][number]
 type Settings = NativeDraft['options']
 
+const pendingDraftStarts = new WeakMap<NativePlan, Pick<NativePlan, 'commandId' | 'goal'>>()
+
 export function canImplement(plan: NativePlan, options: Settings | undefined, data: NativeCapabilities | undefined) {
   if (!data || options?.profile !== 'approval' || planRunning(plan) || !validSteps(plan)) return false
   return (
@@ -53,11 +55,14 @@ export function beginPlan(
 }
 
 export function rejectPlan(plan: NativePlan | undefined, commandId: string) {
-  if (plan?.commandId === commandId && planRunning(plan)) plan.phase = 'unconfirmed'
+  if (plan?.commandId !== commandId) return
+  pendingDraftStarts.delete(plan)
+  if (planRunning(plan)) plan.phase = 'unconfirmed'
 }
 
 export function setPlanStep(plan: NativePlan, index: number, step: Step) {
   if (planRunning(plan) || index > plan.steps.length || index >= maxPlanSteps) return
+  pendingDraftStarts.delete(plan)
   plan.steps[index] = step
   if (plan.phase === 'reported') plan.phase = 'review'
 }
@@ -101,10 +106,32 @@ function onLine(plan: NativePlan, line: string, steps: Step[]) {
   if (step) step.done = true
 }
 
-// Fortschritt stammt nur aus der Antwort auf die ausdrücklich gesendete Plan-ID.
-// Werkzeugausgaben, Nutzereingaben und spätere Aufträge können keine Schritte abhaken.
+/** Die Anzeige bleibt bis zur Bestätigung vorsichtig. Die Sicherung darf deshalb
+ * den gewählten Entwurf nicht schon nach 180 ms als endgültig unbestätigt ersetzen. */
+export function pendingPlanStart(plan: NativePlan) {
+  const pending = pendingDraftStarts.get(plan)
+  return (
+    plan.phase === 'unconfirmed' &&
+    pending?.commandId === plan.commandId &&
+    pending.goal === plan.goal &&
+    !plan.steps.length
+  )
+}
+
+function confirmDraftStart(plan: NativePlan, turn: Turn | undefined) {
+  const samePlan = pendingPlanStart(plan)
+  // Ein älterer Stand gleicher Sequenz kennt die vorläufige Startzeile noch nicht.
+  if (samePlan && (!turn || (turn.prompt === plan.goal && !turn.events.length))) return false
+  pendingDraftStarts.delete(plan)
+  const start = turn?.events[0]
+  return samePlan && turn?.prompt === plan.goal && start?.kind === 'started' && start.config.profile === 'read-only'
+}
+
+/** Fortschritt gehört nur zur Antwort auf die gesendete Plan-ID. Eine leere Verlaufszeile kann
+ *  ihren Start nachliefern, solange derselbe Planentwurf unverändert geblieben ist. */
 export function planMonitor(draft: Draft) {
-  let run: string | undefined
+  let monitored: NativePlan | undefined
+  let run: { id: string; plan: NativePlan; commandId: string } | undefined
   let rest = ''
   let code = false
   let partial = false
@@ -116,8 +143,8 @@ export function planMonitor(draft: Draft) {
   }
   function append(event: NativeEvent) {
     const plan = draft.plan
-    if (!plan || !planRunning(plan) || !run) return
-    if ('runId' in event && event.runId !== run) return
+    if (!run || plan !== run.plan || plan.commandId !== run.commandId || !planRunning(plan)) return
+    if ('runId' in event && event.runId !== run.id) return
     if (event.kind === 'text-delta') {
       const lines = (rest + event.text).split('\n')
       rest = (lines.pop() ?? '').slice(0, maxStepLength + 50)
@@ -135,17 +162,22 @@ export function planMonitor(draft: Draft) {
   function reset(history: Turn[]) {
     run = undefined
     const plan = draft.plan
-    if (!plan || !planRunning(plan)) return
+    if (monitored && monitored !== plan) pendingDraftStarts.delete(monitored)
+    monitored = plan
+    if (!plan) return
     const turn = history.find((turn) => turn.commandId === plan.commandId)
-    if (!turn) {
+    if (!planRunning(plan)) {
+      if (!confirmDraftStart(plan, turn)) return
+      plan.phase = 'drafting'
+    }
+    const start = turn?.events.find((event) => event.kind === 'started')
+    if (!turn || !start) {
+      if (turn?.events.length === 0 && plan.phase === 'drafting' && !plan.steps.length && turn.prompt === plan.goal)
+        pendingDraftStarts.set(plan, { commandId: plan.commandId, goal: plan.goal })
       plan.phase = 'unconfirmed'
       return
     }
-    run = turn.events.find((event) => event.kind === 'started')?.runId
-    if (!run) {
-      plan.phase = 'unconfirmed'
-      return
-    }
+    run = { id: start.runId, plan, commandId: plan.commandId }
     rest = ''
     code = false
     partial = false

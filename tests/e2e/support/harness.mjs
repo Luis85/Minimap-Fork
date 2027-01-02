@@ -11,7 +11,7 @@ import { join, resolve } from 'node:path'
 import { answerQuitQuestion } from './quit-question.mjs'
 import { impactClosing, impactLaunched, impactTestEnded, impactTestStarted } from './impact.mjs'
 import { forwardLogs } from './forward-logs.mjs'
-import { definedEnvironment, hasEnded, killHard, killTree } from './app-process.mjs'
+import { launchOptions, hasEnded, killHard, killTree } from './app-process.mjs'
 import { reportIntervention, runningCase } from './interventions.mjs'
 import { explainLaunchFailure, profileOwners } from './profile-holder.mjs'
 import * as caseErrors from './logged-errors.mjs'
@@ -19,11 +19,12 @@ import { caseErrorOutcome } from '../../../scripts/lib/e2e-log-errors.mjs'
 import { resetProfile } from '../../../scripts/lib/e2e-profile.mjs'
 import { freeProfile, launchWithin, startWithRetry, withExtraTime } from '../../../scripts/lib/e2e-start.mjs'
 import { saveTexts, watchTexts } from './seen-texts.mjs'
+import { Key } from './key-names.mjs'
 import { selector } from './selector.mjs'
 import { beginCaseTrace, finishCaseTrace, startTracing, suspendCaseTrace } from './trace.mjs'
 import { fixWindowSize } from './window-size.mjs'
 
-export { expect }
+export { expect, Key }
 
 const root = process.env.MINIMAP_E2E_ROOT
 if (!root) throw new Error('Starte die Suite mit npm run test:e2e.')
@@ -129,16 +130,7 @@ async function startOnce(env, args) {
     process.env.MINIMAP_E2E_OUT ?? resolve(import.meta.dirname, `../../../${real ? 'out-e2e-real' : 'out-e2e'}`)
   const entry = join(out, 'main', 'index.js')
   session.launchedAt = Date.now()
-  // MINIMAP_E2E_SCALE: eine andere Skalierung des Bildschirms, etwa 1.5 für die Aufnahmen (design-studio/14).
-  const options = {
-    args: [
-      entry,
-      `--user-data-dir=${profile}`,
-      `--force-device-scale-factor=${process.env.MINIMAP_E2E_SCALE ?? '1'}`,
-      ...args
-    ],
-    env: { ...definedEnvironment(), ...env }
-  }
+  const options = launchOptions(entry, e2eRoot, env, args)
   const app = await launchWithin((timeout) => _electron.launch({ ...options, timeout }), 30_000).catch(async (error) =>
     Promise.reject(await explainLaunchFailure(error, profile))
   )
@@ -156,7 +148,11 @@ async function startOnce(env, args) {
   // Ein neuer Windows-Renderer brauchte unter Last bis zu 60 s (performance/06).
   const first = await app.firstWindow({ timeout: process.platform === 'win32' ? 60_000 : 30_000 })
   session.current = first
-  if (!background) await first.bringToFront()
+  if (!background)
+    await first.bringToFront().catch((error) => {
+      // Öffnet die App ihre Projekte selbst wieder, weicht die Startseite sofort (remote-control/121).
+      if (!first.isClosed()) throw error
+    })
   return app
 }
 
@@ -192,10 +188,11 @@ async function shutdown() {
     () => true,
     () => false
   )
-  const inTime = await Promise.race([closed, new Promise((done) => setTimeout(() => done(false), 15_000))])
+  const shutdownMs = process.spawnargs.some((arg) => arg.includes('--measure-update-processes')) ? 25_000 : 15_000
+  const inTime = await Promise.race([closed, new Promise((done) => setTimeout(() => done(false), shutdownMs))])
   if (inTime || hasEnded(process)) return
   // Nur im Protokoll: Mit Tray und laufender Shell geschieht das auch im gewollten Ablauf (Journey „Fenster schließen“).
-  console.warn('[harness] Die App endete nicht binnen 15 s und wird hart beendet.')
+  console.warn('[harness] Die App endete nicht rechtzeitig und wird hart beendet.')
   await freeProfile(hardEnd(() => app))
 }
 
@@ -274,15 +271,23 @@ export const launchedAt = () => session.launchedAt
 
 /**
  * Beendet die App und startet sie mit demselben Profil neu (früher `reloadSession`), mit `args` als Schaltern;
- * `whileClosed` läuft, solange die App zu ist. `afterCrash`: Der Fall ließ den Hauptprozess abstürzen; `afterExit`: Die App
- * muss von selbst enden, sonst scheitert der Fall.
- * @param {{ afterCrash?: boolean, afterExit?: boolean, env?: Record<string, string>, args?: string[], whileClosed?: () => Promise<void> }} [options]
+ * `whileClosed` läuft, solange die App zu ist. Bei `afterCrash` ließ der Fall den Hauptprozess abstürzen.
+ * `'abrupt'` verlangt dafür einen Fehlercode oder ein Signal. Bei `afterExit` muss die App von selbst enden,
+ * bei `'clean'` mit Exitcode 0 und ohne Signal.
+ * @param {{ afterCrash?: boolean | 'abrupt', afterExit?: boolean | 'clean', env?: Record<string, string>, args?: string[], whileClosed?: () => Promise<void> }} [options]
  */
 export async function restartApp({ afterCrash = false, afterExit = false, env = {}, args = [], whileClosed } = {}) {
   if (afterCrash) await withTime(crashTime, endCrashedApp)
-  if (afterExit) {
-    const process = electronApp().process()
-    await waitUntil(() => hasEnded(process), { timeout: 20_000, timeoutMsg: 'Die App endete nicht von selbst.' })
+  if (afterExit || afterCrash === 'abrupt') {
+    // Nach dem Beenden hat Playwright die Verbindung zur App unter Umständen schon abgebaut.
+    const { child } = session
+    if (!child) throw new Error('Der gestartete App-Prozess fehlt.')
+    await waitUntil(() => hasEnded(child), { timeout: 20_000, timeoutMsg: 'Die App endete nicht von selbst.' })
+    if (afterCrash === 'abrupt') expect(child.exitCode).not.toBe(0)
+    if (afterExit === 'clean') {
+      expect(child.exitCode).toBe(0)
+      expect(child.signalCode).toBeNull()
+    }
   }
   await shutdown().then(whileClosed)
   await withTime(startTime, (keepTime) => launch(keepTime, env, args))
@@ -390,28 +395,6 @@ export async function waitUntil(
 
 export const pause = (ms) => new Promise((done) => setTimeout(done, ms))
 
-/** Tastennamen für `keys` (Playwright-Namen). */
-export const Key = Object.freeze({
-  Alt: 'Alt',
-  ArrowDown: 'ArrowDown',
-  ArrowLeft: 'ArrowLeft',
-  ArrowRight: 'ArrowRight',
-  ArrowUp: 'ArrowUp',
-  Backspace: 'Backspace',
-  Ctrl: 'Control',
-  Control: 'Control',
-  Delete: 'Delete',
-  End: 'End',
-  Enter: 'Enter',
-  Escape: 'Escape',
-  Home: 'Home',
-  Meta: 'Meta',
-  PageDown: 'PageDown',
-  PageUp: 'PageUp',
-  Shift: 'Shift',
-  Space: 'Space',
-  Tab: 'Tab'
-})
 const namedKeys = new Set(Object.values(Key))
 const modifiers = new Set(['Alt', 'Control', 'Meta', 'Shift'])
 

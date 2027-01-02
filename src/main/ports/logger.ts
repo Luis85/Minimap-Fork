@@ -13,3 +13,12 @@ export interface Logger {
   /** Nur mit `MINIMAP_LOG_LEVEL=debug`; auch hier nie Inhalte von Nutzern. */
   debug(operation: string, details: Record<string, unknown>): void
 }
+
+/**
+ * Das Protokoll mit der Messung des Hauptthreads, wie es die Ablagen bekommen. `during` führt eine Arbeit als benannten
+ * Vorgang aus: So steht sie in der Aufzeichnung der Leistung und in den Meldungen des Wächters. Ohne ihn, etwa im
+ * Autopiloten auf der Befehlszeile, bleibt das Protokoll.
+ */
+export interface WatchedLogger extends Logger {
+  during?<T>(name: string, run: () => T): T
+}

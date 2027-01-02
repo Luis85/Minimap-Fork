@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "{{ordner:Projekt Übersicht}}": {
+    "kind": "session",
+    "id": "00000000-0000-4000-8000-000000000011",
+    "reading": false
+  },
+  "{{ordner:werkzeug}}": {
+    "kind": "shell",
+    "shell": "test"
+  }
+}

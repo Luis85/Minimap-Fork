@@ -1,0 +1,4 @@
+title: Ticket- und ADR-Nummern eindeutig
+run: .minimap/checks/nummern-kollision.mjs
+timeout: 3m
+on: [opened, commit-pushed, ready-for-review]

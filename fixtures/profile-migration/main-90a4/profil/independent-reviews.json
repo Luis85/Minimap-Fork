@@ -1,0 +1,41 @@
+{
+  "version": 1,
+  "{{ordner:Projekt Übersicht}}": true,
+  "[\"{{ordner:Projekt Übersicht}}\",\".scratch/übersicht/issues/01.md\"]": {
+    "head": "abc",
+    "revision": "r1",
+    "report": {
+      "sessionId": "00000000-0000-4000-8000-000000000012",
+      "revision": "r1",
+      "verdict": {
+        "date": "2026-12-20",
+        "verdict": "accept",
+        "reason": "gut"
+      },
+      "observations": [
+        "geht"
+      ],
+      "unchecked": []
+    },
+    "at": 1797757200000
+  },
+  "{{ordner:werkzeug}}": true,
+  "[\"{{ordner:werkzeug}}\",\".scratch/übersicht/issues/01.md\"]": {
+    "head": "abc",
+    "revision": "r1",
+    "report": {
+      "sessionId": "00000000-0000-4000-8000-000000000012",
+      "revision": "r1",
+      "verdict": {
+        "date": "2026-12-20",
+        "verdict": "accept",
+        "reason": "gut"
+      },
+      "observations": [
+        "geht"
+      ],
+      "unchecked": []
+    },
+    "at": 1797757200000
+  }
+}

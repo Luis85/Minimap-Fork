@@ -4,13 +4,14 @@
  * Q75, Q92; die Gruppe gibt es nur, solange die Erweiterung läuft, `settings/settings-sections.ts`): Wie für alle
  * Ordner, Ein oder Aus, mit dem Zustand als Wort. Gesperrt, wenn dieser Build keinen Lauf vorbereitet; nimmt die CLI
  * den Server nicht an, bleibt nur „Aus“ wählbar (Store `interaction-access`). Die Wahl gilt ab dem nächsten Lauf und
- * ändert keine Konfiguration von Claude.
+ * ändert keine Konfiguration von Claude. Darunter, wie lange die Seiten aller Ordner bleiben (remote-control/256).
  */
 import { onBeforeUnmount, onMounted } from 'vue'
 import { ACTIVATION_CHOICES, type ActivationChoice } from '../../../../shared/interactions/activation'
 import { useMessages } from '../../composables/use-i18n'
 import { useInteractionAccessStore } from '../../stores/interaction-access'
 import SettingsRow from '../settings/SettingsRow.vue'
+import PageRetentionSetting from './PageRetentionSetting.vue'
 
 const t = useMessages()
 const access = useInteractionAccessStore()
@@ -44,4 +45,5 @@ onBeforeUnmount(() => stop?.())
     </select>
     <span role="status" :data-state="access.status.word">{{ t.interactionAccess.state[access.status.word] }}</span>
   </SettingsRow>
+  <PageRetentionSetting />
 </template>

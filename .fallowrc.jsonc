@@ -34,6 +34,8 @@
     // an index.html hängt. Das Beispiel ist ein solcher Einstieg; die Clickdummys unter .scratch/ liest fallow nicht.
     // Code-Dokumentation: build.mjs gibt TypeDoc die CSS-Datei als Pfad (customCss).
     "scripts/code-doku/theme.css",
+    // Startet über scripts/quality/schwer.mjs als Argument; das erkennt fallow nicht als Nutzung.
+    "scripts/lint-liste/befehl.ts",
     "scripts/clickdummy/serve.mjs",
     "scripts/clickdummy/build.mjs",
     "scripts/clickdummy/vite.config.ts",
@@ -92,7 +94,10 @@
         "@mdit/plugin-tex",
         "katex",
         "ignore",
-        "pele"
+        "pele",
+        // Nur im Bündel der Handyseite (remote-control/132).
+        "@nuxt/ui",
+        "@iconify-json/lucide"
       ]
     }
   ],
@@ -172,7 +177,7 @@
       // Ein Weg zu Git (architecture/134, Plan E6): Die rohen Ports `GitCli` (mit `GitBarCli`) und `GitWriteCommands`
       // kennen nur `src/main/git`, die Adapter, andere Ports und die Erweiterung Git. Jeder andere Verbraucher nimmt
       // den Port `Git` (`src/main/ports/git.ts`).
-      { "name": "git-ports", "patterns": ["src/main/ports/git-cli.ts", "src/main/ports/git-write.ts"] },
+      { "name": "git-ports", "patterns": ["src/main/ports/{git-cli,git-write,file-publish}.ts"] },
       { "name": "ports", "patterns": ["src/main/ports/**"] },
       { "name": "adapters", "patterns": ["src/main/adapters/**"] },
       // Nur der fachliche Zusammenbau darf an die internen Dateien der festen Erweiterung Git.
@@ -205,6 +210,26 @@
       // Der Erweiterungs-Host-Prozess (architecture/115, ADR 0024): ein utilityProcess, der nur shared kennt und
       // den nichts importiert; mit dem Kern spricht er über den MessagePort.
       { "name": "extension-host", "patterns": ["src/extension-host/**"] },
+      // Rahmen der Handyseite (remote-control/77, ADR 0060): Regionen, Kopf, Inhalt und Fuß, Maße und Tastatur. Er kennt
+      // keinen Bereich; was die Regionen zeigen, sagt PhoneApp.vue über das Ansichtsregister.
+      {
+        "name": "phone-frame",
+        "patterns": [
+          "src/renderer/src/phone/components/frame/**",
+          "src/renderer/src/phone/frame/**",
+          "src/renderer/src/phone/composables/use-edge-swipe.ts",
+          "src/renderer/src/phone/composables/use-kept-scroll.ts",
+          "src/renderer/src/phone/composables/use-reading.ts",
+          "src/renderer/src/phone/composables/use-cross-fade.ts",
+          "src/renderer/src/phone/composables/use-steady-scroll.ts",
+          "src/renderer/src/phone/composables/use-visible-area.ts",
+          "src/renderer/src/phone/composables/use-remote-text.ts",
+          "src/renderer/src/phone/composables/use-title-line.ts",
+          "src/renderer/src/phone/composables/use-way-back.ts"
+        ]
+      },
+      // Der Zugang zum Rechner: nur Adressen, Kopfzeilen und Schemas, nichts von der Oberfläche der Seite.
+      { "name": "phone-api", "patterns": ["src/renderer/src/phone/api/**"] },
       // Die Handyseite von Remote Control (remote-control/03): eigener Einstieg im Browser des Handys. Sie nutzt Komponenten,
       // Sprache und reine Module der Oberfläche, aber weder Stores noch den API-Zugang; niemand importiert sie.
       { "name": "renderer-phone", "patterns": ["src/renderer/src/phone/**"] },
@@ -329,8 +354,21 @@
       { "from": "extension-host", "allow": ["shared"] },
       { "from": "extension-package", "allow": ["shared"] },
       {
+        "from": "phone-frame",
+        "allow": ["renderer-components", "renderer-composables", "renderer-language", "shared"]
+      },
+      { "from": "phone-api", "allow": ["shared"] },
+      {
         "from": "renderer-phone",
-        "allow": ["renderer-components", "renderer-composables", "renderer-language", "renderer", "shared"]
+        "allow": [
+          "phone-frame",
+          "phone-api",
+          "renderer-components",
+          "renderer-composables",
+          "renderer-language",
+          "renderer",
+          "shared"
+        ]
       },
       {
         "from": "renderer-entry",
@@ -528,6 +566,8 @@
         "from": "test-renderer",
         "allow": [
           "renderer-phone",
+          "phone-frame",
+          "phone-api",
           "renderer-shell",
           "renderer-app",
           "renderer-stores",
@@ -549,7 +589,9 @@
   },
   // Programme des Systems, kein npm-Paket: xvfb-run startet den Rauchtest des Linux-Pakets ohne Anzeige;
   // claude ist die Claude-Code-CLI, die scripts/fixtures/record-claude-cli.mjs aufzeichnet.
-  "ignoreBinaries": ["xvfb-run", "claude"],
+  // systemd-run prüft und setzt unter Linux die optionale Speichergrenze für lokale Prüfläufe.
+  // flock (util-linux) sperrt die lokale Warteschlange für schwere Prüfungen.
+  "ignoreBinaries": ["xvfb-run", "claude", "systemd-run", "flock"],
   // fallow beachtet .gitignore selbst (out, out-e2e, out-e2e-real, dist, artifacts/e2e); eigene Einträge dafür
   // meldet es als überflüssig. Ergänzt wird nur, was Git nicht ausschließt.
   "ignorePatterns": [
@@ -557,6 +599,8 @@
     ".scratch/**",
     // Werkzeug der Agenten (Skills, Einstellungen, Worktrees), kein App-Code.
     ".claude/**",
+    // Checks des Teams für dieses Projekt, kein App-Code.
+    ".minimap/checks/**",
     // Doku und GitHub-Pages-Seite sind kein App-Code.
     "docs/**",
     // Stylesheets der HTML-Fixtures (fixtures/design-studio/kundenportal): Die Seiten laden sie per <link>,

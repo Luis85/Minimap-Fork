@@ -1,0 +1,33 @@
+{
+  "version": 1,
+  "[\"{{ordner:Projekt Übersicht}}\",\"00000000-0000-4000-8000-000000000601\"]": {
+    "body": "halb geschrieben",
+    "to": [
+      "agent:pruefer"
+    ],
+    "kind": "message",
+    "expectsResponse": true,
+    "title": "Entwurf ä",
+    "mode": "addressed"
+  },
+  "[\"{{ordner:Projekt Übersicht}}\",\"new\"]": {
+    "body": "neuer Chat",
+    "to": [
+      "agent:pruefer"
+    ],
+    "kind": "message",
+    "expectsResponse": true,
+    "title": "Entwurf ä",
+    "mode": "addressed"
+  },
+  "[\"{{ordner:werkzeug}}\",\"00000000-0000-4000-8000-000000000604\"]": {
+    "body": "drüben",
+    "to": [
+      "agent:pruefer"
+    ],
+    "kind": "message",
+    "expectsResponse": true,
+    "title": "Entwurf ä",
+    "mode": "addressed"
+  }
+}

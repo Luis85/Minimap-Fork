@@ -212,3 +212,36 @@ describe('fremde Angaben in den Blöcken der Plattformen (KIT-27)', () => {
     expect(await readFile(path, 'utf8')).toBe(text)
   })
 })
+
+/** Mehrere Worktrees mit je einer eigenen Fassung derselben Akte; die Reihenfolge ist die des Lesens. */
+async function copies(...branches: string[]) {
+  const paths = branches.map((branch) => absolutePath(join(folder, branch)))
+  for (const [at, path] of paths.entries()) {
+    const records = join(path, '.minimap', 'pull-requests')
+    await mkdir(records, { recursive: true })
+    await writeFile(
+      join(records, 'umbau.md'),
+      `---\nschema_version: 3\nid: umbau\ntitle: Stand ${branches[at]}\nbranch: eigen\n---\nText\n`
+    )
+  }
+  const git = fakeGit()
+  git.nativeFolders.list = async () => ({ value: paths.map((path) => ({ key: path, path, busy: false })) })
+  git.workflow.listWorktrees = async () => ({
+    value: paths.map((path, at) => `worktree ${path}\nHEAD a\nbranch refs/heads/${branches[at]}\n\n`).join('')
+  })
+  return scan(environmentFiles, absolutePath(folder), git)
+}
+
+// So lag die Akte zu #369 vor (remote-control/264): Vier Kopien werden zugleich gelesen, die des Branches erst danach.
+it.each([
+  ['zuletzt', ['a', 'b', 'c', 'd', 'eigen']],
+  ['zuerst', ['eigen', 'a', 'b', 'c', 'd']]
+])('nimmt die Akte aus dem Worktree ihres Branches, auch wenn andere Kopien abweichen: %s', async (_when, order) => {
+  const { records, conflicts } = await copies(...order)
+  expect(records.get('umbau')?.item.title).toBe('Stand eigen')
+  expect([...conflicts]).toEqual([])
+})
+
+it('nennt es Konflikt, wenn nur fremde Kopien da sind und sie voneinander abweichen', async () => {
+  expect([...(await copies('a', 'b')).conflicts]).toEqual(['umbau'])
+})

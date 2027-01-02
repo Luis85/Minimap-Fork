@@ -1,14 +1,50 @@
+import { routines } from './remote-routines'
+import { remoteAbout } from './remote-about'
+import { remoteAgents } from './remote-agents'
+import { remoteAsks } from './remote-asks'
+import { remoteImages } from './remote-images'
+import { remoteMentions } from './remote-mentions'
+import { remoteChecks } from './remote-checks'
+import { remoteChats } from './remote-chats'
+import { remoteActivity } from './remote-activity'
+import { remoteEnding } from './remote-ending'
+import { remoteGroups } from './remote-groups'
+import { remoteOwners } from './remote-owners'
+import { remoteLinks } from './remote-links'
+import { remotePages } from './remote-pages'
+import { remoteProjects } from './remote-projects'
+import { remotePulls } from './remote-pulls'
+import { remoteQuestions } from './remote-questions'
+import { remoteRefused } from './remote-refused'
+import { remoteInbox } from './remote-inbox'
+import { remoteUpdateText } from './remote-update'
+import { remoteTarget } from './remote-target'
+import { remoteTree } from './remote-tree'
+import { remoteWork } from './remote-work'
+import { remoteVerdict } from './remote-verdict'
+import { remoteStarting } from './remote-start'
+import { remoteLapsed } from './remote-lapsed'
+import { remoteLoading } from './remote-loading'
+import { remoteWaiting } from './remote-waiting'
+import { remoteWake } from './remote-wake'
+import { remoteMenu } from './remote-menu'
 import { sessionStart } from './session-start'
 
 export const remote = {
   tool: 'Tool',
-  notification: 'A session needs your attention.',
+  branch: 'Start a branch',
+  events: 'Let this chat wake itself',
+  pages: 'Publish reports',
+  links: 'Change a link',
+  notification: 'Minimap needs your attention.',
   notifications: 'Notify me',
+  whileOpen: 'While the page is open',
+  sight: { title: 'View', tell: 'Share the open session' },
+  notAllowed: 'Not allowed in the browser',
   reconnecting: 'Reconnecting',
   installHelp:
     'Open the browser menu and choose Install or Add to Home Screen. Some browsers require a trusted certificate. Pair again if the installed app uses separate storage.',
   install: 'Install',
-  stale: 'The session changed or access was denied. Check the latest state.',
   keyWarning: 'Send this key to the running terminal?',
   keys: 'Keyboard',
   interrupt: 'Ctrl+C',
@@ -20,9 +56,11 @@ export const remote = {
   question: 'Question',
   file: 'File change',
   command: 'Command',
-  confirm: 'Allow this action on the PC?',
+  confirmAll: 'Allow everything else in this chat?',
   reply: 'Reply',
-  deny: 'Deny',
+  ownAnswer: 'Your own answer',
+  recommended: 'Recommended',
+  deny: 'Decline',
   approve: 'Approve once',
   held: {
     'credential-file': (count: number, names: string) =>
@@ -37,25 +75,7 @@ export const remote = {
   unknown: 'Firewall status unknown.',
   blocked: 'Windows reports an inbound block for this app. Your phone may not connect.',
   checked: 'HTTPS works on this PC. Phone access still needs a check.',
-  lastSeen: 'Last seen',
-  lastAction: 'Last successful action',
-  recentActions: 'Recent actions',
-  activitySession: 'Session',
-  multipleActivitySessions: 'Multiple sessions',
-  noActivitySession: 'No session',
-  activityCount: (count: number) => `${count} times`,
-  activityResult: { ok: 'Completed', expired: 'Expired', denied: 'Rejected', failed: 'Failed' },
-  activityOperation: {
-    'sessions.send': 'Send prompt',
-    'sessions.steer': 'Steer run',
-    'sessions.interrupt': 'Interrupt run',
-    'sessions.answer': 'Answer request',
-    'sessions.start': 'Start session',
-    'remote.input': 'Terminal input'
-  },
-  never: 'Never',
-  activityWriteFailed: 'Activity is not being recorded. You can still send prompts.',
-  activityUnavailable: 'Activity unavailable',
+  ...remoteActivity,
   expires: 'Expires',
   limit: 'Remove a device before pairing another.',
   allow: 'Allow approvals and terminal input',
@@ -64,8 +84,9 @@ export const remote = {
   remove: 'Revoke',
   devices: 'Paired devices',
   add: 'Pair another device',
+  addFirst: 'Pair a device',
   title: 'Remote Control',
-  trust: 'Notifications unavailable. Installation may require a trusted certificate.',
+  trust: 'Unavailable. This may require a trusted certificate.',
   test: 'Connection test',
   scan: 'Scan on the same Wi-Fi and send a test message. This test has no access to projects or agents.',
   connected: 'Phone connected. Send a test message from your phone.',
@@ -74,15 +95,19 @@ export const remote = {
   on: 'Sharing',
   paired: 'Device paired',
   forget: 'Forget all and stop',
-  expired: 'Restart sharing to get another QR code.',
   unsaved: 'Browser storage unavailable. Pair again on your next visit.',
   intro:
-    'Allow this phone to view all live sessions on this computer and the pull requests of open projects, and to message sessions in open projects, including later ones. Sharing stays on until you stop it or quit Minimap.',
+    'Allow this phone to view all live sessions on this computer and the pull requests of open projects, and to message chats in open projects, including later ones. In idea chats, the agent changes files in its own worktree without asking.',
+  /** Ohne den Haken `autoStart`. */
+  ends: 'Sharing stays on until you stop it or quit Minimap.',
   start: 'Enable Remote Control',
   stop: 'Stop Remote Control',
-  noSessions: 'No live sessions',
+  autoStart: 'Enable when Minimap starts',
   gone: 'This session is no longer available.',
   followUp: 'Send follow-up',
+  afterwards: 'Draft for later',
+  waiting: remoteWaiting,
+  lapsed: remoteLapsed,
   instructions: 'Scan on the same Wi-Fi. Each code pairs one device.',
   certificate: 'Could not set up HTTPS. Check ~/.minimap-remote.',
   'certificate-changed': 'Certificate changed: Remote Control starts only after you confirm it.',
@@ -98,6 +123,13 @@ export const remote = {
   'removal-unsaved': 'Disconnected, but not saved: after Minimap restarts, the pairing applies again.',
   'right-unsaved': 'Permission revoked, but not saved: after Minimap restarts, it applies again.',
   'right-not-granted': 'Permission not granted: it could not be saved.',
+  /** Chats mit einer Erlaubnis, deren Gerät sie nicht mehr geben dürfte (`RemoteLeft`). */
+  left: {
+    title: 'Permissions still in effect',
+    removed: 'Removed device',
+    takeBack: 'Revoke',
+    takeBackFrom: (chat: string): string => `Revoke permissions: ${chat}`
+  },
   notice: {
     unpaired: (device: string): string => `Device ${device} is not valid: entered outside Minimap.`,
     removed: (device: string): string => `Device ${device} is not valid: already removed.`,
@@ -111,24 +143,36 @@ export const remote = {
   firewall:
     'Check that both devices use the same Wi-Fi and that the PC firewall allows this app to receive TCP connections on port 47831 from your local network.',
   unavailable: 'Remote Control is unavailable.',
+  pairTitle: 'Connect to your computer',
   code: 'Access code',
-  connect: 'Connect',
+  codeMissing: (digits: number): string => (digits === 1 ? 'One digit left' : `${digits} digits left`),
+  codeNotFound: 'There is no six-digit code in it.',
   openInSafari: 'Open in Safari',
   connectHere: 'Connect here',
   send: 'Send',
-  placeholder: sessionStart.placeholder,
+  placeholder: 'Message',
   denied: 'Check the access code.',
   offline: 'Disconnected. Check the PC and network.',
   refused: 'Send not confirmed. Check the chat before retrying.',
-  orderExpired: 'The queued request expired.',
-  orderPending: 'Waiting for delivery.',
-  inputRefused: {
-    busy: 'Busy right now.',
-    closed: 'Project not open.',
-    unsuited: 'The session does not accept this right now.',
-    command: 'This session reads the first character as a command. Start the prompt with a word.'
-  },
-  recent: 'Recent messages · long texts shortened',
+  inputRefused: remoteRefused,
+  working: 'Working',
+  sending: 'Sending',
+  images: remoteImages,
+  waits: remoteLoading,
+  mentions: remoteMentions,
+  /** Projekte wählen und am Rechner öffnen (remote-control/83). */
+  projects: remoteProjects,
+  save: 'Save',
+  rename: 'Rename',
+  chatName: 'Chat name',
+  chats: remoteChats,
+  groups: remoteGroups,
+  owners: remoteOwners,
+  /** Unten kam etwas dazu, während man weiter oben liest. */
+  newBelow: 'New message',
+  copyAnswer: 'Copy answer',
+  copyText: 'Copy text',
+  ending: remoteEnding,
   you: 'You',
   agent: 'Agent',
   empty: 'Waiting for the first message',
@@ -137,6 +181,9 @@ export const remote = {
   // Nur auf der Handyseite (src/renderer/src/phone/).
   asOf: (time: string): string => `As of ${time}`,
   disconnected: 'Connection lost',
+  cut: 'Offline',
+  since: (time: string): string => `Since ${time}`,
+  byTerminal: 'Turned on at the terminal',
   back: 'Back',
   cancel: 'Cancel',
   /** Wo eine Session läuft (`RemoteRow.place`). */
@@ -149,40 +196,131 @@ export const remote = {
     desktop: 'In the Claude desktop app'
   },
   project: 'Project',
-  allProjects: 'All projects',
+  all: 'All',
+  elsewhere: (count: number): string => (count === 1 ? '1 more needs you' : `${count} more need you`),
+  asks: (kind: string, subject: string): string => `${kind}: ${subject}`,
+  toRequest: 'View request',
+  next: (title: string): string => `Next: ${title}`,
   closedProject: 'Project not open',
   readOnly: 'Read only',
+  unseen: 'Unread',
+  unseenBelow: 'Unread branches',
   earlier: 'Load older',
   checkThere: 'Check the session on the PC',
   noRight: 'Device not enabled',
   toDevice: 'View permissions',
-  tabs: { sessions: 'Sessions', pulls: 'Pull requests', device: 'Device' },
+  tabs: { home: 'Projects', chats: 'Chats', inbox: 'Inbox', pulls: 'Backlog', device: 'Settings' },
+  inbox: remoteInbox,
+  agents: remoteAgents,
+  routines,
+  about: remoteAbout,
+  menu: remoteMenu,
   connection: 'Connection',
   computer: 'Computer',
   isConnected: 'Connected',
+  version: 'Version',
+  update: remoteUpdateText,
+  verdict: remoteVerdict,
+  wake: remoteWake,
+  reports: remotePages,
+  linked: remoteLinks,
+  signOut: 'Sign out',
+  confirmSignOut: 'Sign this device out?',
+  thisDevice: 'This device',
   marker: 'ID',
-  rights: 'Permissions of this device',
   allowed: 'Allowed',
   off: 'Off',
   right: {
-    read: 'Read sessions',
+    read: 'Read',
     send: 'Send tasks',
     control: 'Approvals and terminal input',
     start: 'Start sessions'
   },
+  branchOff: 'Branch off',
+  /** Zum Vorlesen, was die beiden Knöpfe unterscheidet: Der eine sendet sofort, der andere wählt nur die Stelle. */
+  branchHere: 'Branch off from this answer',
+  tree: remoteTree,
+  target: remoteTarget,
+  /** Freigaben (remote-control/235). */
+  approval: remoteAsks,
+  /** Fragen der Agenten in eigenen Ansichten (remote-control/431). */
+  questions: remoteQuestions,
+  work: remoteWork,
+  /** Neben „Einmal erlauben“: mehr erlauben oder den Lauf anhalten. */
+  otherWays: 'More options',
   interruptRun: 'Interrupt',
+  /** Aus einer Idee wird ein Draft-PR (remote-control/20). */
+  idea: {
+    one: 'Idea',
+    welcome: 'What should we build?',
+    noWriting: 'No provider may write here',
+    /** Gespräch und Entwurf (remote-control/21). */
+    view: 'View',
+    talk: 'Conversation',
+    draft: 'Draft',
+    show: 'View draft',
+    noDraft: 'No draft yet',
+    complete: 'Draft complete',
+    outcome: 'Outcome',
+    decisions: 'Decisions',
+    open: 'Open questions',
+    tickets: 'Tickets',
+    left: (count: number): string => (count === 1 ? 'Last question' : `${count} questions left`),
+    /** Der Draft-PR (remote-control/22). */
+    public: 'public',
+    private: 'private',
+    publish: 'Create draft PR',
+    publishing: 'Saving to GitHub …',
+    /** Die Nachricht des Commits; `name`: wie das Vorhaben heißt. */
+    commit: (name: string): string => `Plan and tickets: ${name}`,
+    /** Warum kein Draft-PR entstand oder er nicht den letzten Stand hat (`PublishReason`). */
+    problem: {
+      gone: 'Idea not available right now.',
+      busy: 'The agent is still working.',
+      'no-remote': 'Project has no repository on GitHub.',
+      'signed-out': 'Not signed in to GitHub on the computer.',
+      rights: 'No write access to the repository.',
+      policy: 'The project requires Git hooks or signatures. Commit on the computer.',
+      branch: 'The worktree has a different branch checked out.',
+      foreign: 'The branch contains more than plan and tickets. Check on the computer.',
+      empty: 'No draft yet.',
+      changed: 'Repository or visibility has changed.',
+      closed: 'Pull request closed.',
+      handed: 'The pull request is with Autopilot.',
+      commit: 'Commit failed.',
+      push: 'Push failed.',
+      github: 'GitHub is not responding.',
+      unconfirmed: 'Unconfirmed.'
+    }
+  },
   newSession: 'New session',
+  newChat: 'New chat',
+  newChatIn: (project: string): string => `New chat in ${project}`,
+  newIdea: 'New idea',
+  /** Überschrift über den Vorgaben dieses Geräts. */
+  newChats: 'New chats',
   prompt: sessionStart.prompt,
   folder: 'Working folder',
-  folders: { main: sessionStart.mainFolder, worktree: 'New worktree', pull: 'Pull request worktree' },
+  folders: {
+    main: sessionStart.mainFolder,
+    worktree: 'New worktree',
+    idea: 'Idea with draft PR'
+  },
+  /** Im Arbeitsordner arbeitet schon jemand. */
+  sharedFolder: (folder: string): string => `${folder} · shared`,
+  /** Steht vor dem Senden da, wenn der neue Chat dort begänne. */
+  crowded: 'Someone is already working in the main folder.',
   provider: 'Provider',
   providerState: { 'signed-out': 'not signed in', unavailable: 'unavailable' },
   noProvider: 'No provider enabled',
   noProject: 'No project open',
   loading: 'Loading …',
+  notLoaded: 'Not loaded',
+  more: 'More',
+  less: 'Less',
   unread: 'Options could not be read',
   retry: 'Try again',
-  starting: sessionStart.starting,
+  startSteps: remoteStarting,
   startProblem: {
     right: 'Device not enabled.',
     closed: 'Project not open.',
@@ -196,58 +334,48 @@ export const remote = {
     empty: `${sessionStart.reasons.empty}.`,
     'too-large': `${sessionStart.reasons['too-large']}.`,
     'no-history': `${sessionStart.reasons['no-history']}.`,
-    'no-pull': 'Pull request no longer available.',
-    'no-worktree': 'Pull request without a worktree.',
+    'no-pull': 'This work is no longer available.',
+    'no-worktree': 'There is no worktree for this work.',
+    handed: 'Autopilot has moved on.',
+    diverged: 'The worktree cannot be brought up to date with GitHub.',
+    'no-item': 'An attached item is no longer there.',
+    github: 'GitHub is not responding.',
+    begun: 'The first attempt already started a chat. Your new input was not sent.',
+    slow: 'One step did not respond in time.',
+    cancelled: 'The start was cancelled.',
+    occupied: remoteStarting.busy,
     unconfirmed: 'Start unconfirmed.'
   },
+  /** Was von einem gemerkten Start fehlt (remote-control/449). */
+  startLapse: {
+    part: (was: string, now: string): string => `“${was}” is no longer available. “${now}” applies now.`,
+    project: (now: string): string => `The project you chose is no longer open. “${now}” applies now.`,
+    accept: 'Accept',
+    attached: 'The attachments did not survive the reload. Attach them again.'
+  },
   worktreeKept: (branch: string): string => `Created and still there: ${branch}`,
-  pulls: {
-    one: 'Pull request',
-    sessions: 'Running sessions',
-    start: 'Session for this PR',
-    noWorktree: 'No worktree',
-    unlinked: 'Session started but not linked to the pull request.',
-    readRight: 'Read sessions and pull requests',
-    empty: 'No pull requests in the open projects',
-    unread: 'Pull requests could not be read',
-    gone: 'This pull request is no longer available.',
-    neverSynced: 'Not synced yet',
-    ci: { passed: 'CI passed', failed: 'CI failed', pending: 'CI running' },
-    blocked: 'Blocked',
-    blockedBy: (refs: string): string => `Blocked by ${refs}`,
-    check: {
-      passed: 'Passed',
-      failed: 'Failed',
-      running: 'Running',
-      skipped: 'Skipped',
-      cancelled: 'Cancelled',
-      unknown: 'Unknown'
-    },
-    tickets: 'Tickets',
-    ticketUnread: 'Not readable',
-    details: 'Details',
-    branch: 'Branch',
-    commits: (count: number, more: boolean): string =>
-      count === 1 ? '1 commit' : `${count}${more ? '+' : ''} commits`,
-    files: (count: number): string => (count === 1 ? '1 file' : `${count} files`),
-    cut: 'Shortened',
-    gap: { none: 'No diff', cut: 'Diff shortened', large: 'Diff too large', same: 'No changed lines' },
-    newest: (shown: number, total: number): string => `Latest ${shown} of ${total}`,
-    first: (shown: number, total: number): string => `First ${shown} of ${total}`,
-    noChecks: 'No checks',
-    noComments: 'No comments',
-    noDiff: 'No diff available',
-    notRead: 'Nothing read from the platform',
+  /** Die Übergabe eines Draft-PRs an den Autopiloten (remote-control/23). */
+  autopilot: {
+    give: 'Hand to Autopilot',
+    takeBack: 'Take back',
+    resume: 'Continue with Autopilot',
+    state: { queued: 'Waiting for Autopilot', running: 'Autopilot is working', question: 'Autopilot needs you' },
+    tickets: (count: number): string => (count === 1 ? '1 ticket' : `${count} tickets`),
+    unanswered: (count: number): string => (count === 1 ? '1 open question' : `${count} open questions`),
+    /** Warum Übergabe oder Zurücknehmen nicht ging (`HandoverRefusal`). */
     problem: {
-      offline: 'Platform not reachable',
-      'signed-out': 'Not signed in',
-      unavailable: 'Unavailable',
-      stale: 'Out of date',
-      differs: 'The platform has a different version',
-      missing: 'Branch not found on the PC',
-      conflict: 'Conflicting records on the PC',
-      busy: 'Another action is running',
-      unsupported: 'Repository not supported'
+      busy: 'The agent is still working.',
+      missing: 'This work is no longer available.',
+      open: 'Questions open or no tickets.',
+      started: 'A computer has already started.',
+      fork: 'The branch is in a fork.',
+      unpushed: 'Not everything in the worktree is pushed yet.',
+      'signed-out': 'Not signed in to GitHub on the computer.',
+      rights: 'No write access to the repository.',
+      github: 'GitHub is not responding.',
+      uncertain: 'Unconfirmed.'
     }
-  }
+  },
+  checks: remoteChecks,
+  pulls: remotePulls
 }

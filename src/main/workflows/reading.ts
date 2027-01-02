@@ -5,6 +5,7 @@
 import type { AbsolutePath } from '../../shared/brands'
 import { processLanguage } from '../../shared/i18n/current'
 import { agentView } from '../ports/data-folder'
+import type { ContributedWorkflows } from '../ports/contributed-workflows'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { SharedService } from '../ports/environment-services'
 import type { WorkflowReading } from '../ports/workflow-reading'
@@ -13,11 +14,11 @@ import { createWorkflowExport, inspectTransfer } from './packages'
 import { createProjectSkills } from './skills'
 
 export const createWorkflowReadings =
-  ({ files }: { files: EnvironmentFiles }) =>
+  ({ files, contributed }: { files: EnvironmentFiles; contributed?: ContributedWorkflows | undefined }) =>
   (environment: AbsolutePath): SharedService<WorkflowReading> => ({
     for(caller) {
       const seen = agentView(files, caller)
-      const library = createWorkflowLibrary(seen, environment)
+      const library = createWorkflowLibrary(seen, environment, contributed)
       const skills = createProjectSkills(seen, environment)
       return {
         list: library.list,

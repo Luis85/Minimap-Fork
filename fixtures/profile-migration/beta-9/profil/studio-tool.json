@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "00000000-0000-4000-8000-000000000001": {
+    "key": "a1",
+    "environment": "{{ordner:Projekt Übersicht}}",
+    "root": "{{ordner:Projekt Übersicht}}"
+  },
+  "00000000-0000-4000-8000-000000000012": {
+    "key": "b2",
+    "environment": "{{ordner:werkzeug}}",
+    "root": "{{ordner:werkzeug}}"
+  }
+}

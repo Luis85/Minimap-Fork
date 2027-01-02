@@ -10,6 +10,7 @@ import { sessionIdSchema, type SessionId } from '../../shared/brands'
 import type { SessionEndReason, SessionRecord } from '../../shared/sessions/session-record'
 import { asObject } from '../../shared/util/as-object'
 import { runningElsewhere, turnOwners } from './session-owners'
+import { startedRecord, type SessionStart } from './session-start'
 import { mergeRows, savedIds, storedRows } from './stored-rows'
 import type { SessionFile } from '../ports/session-file'
 import type { Session } from '../../shared/session'
@@ -17,15 +18,6 @@ import { absolutePathSchema, type AbsolutePath } from '../../shared/brands'
 import { createStateSource } from '../page/state-source'
 import type { Logger } from '../ports/logger'
 
-type Start = Pick<SessionRecord, 'kind' | 'place' | 'holder'> & {
-  handle?: SessionId
-  provider: string
-  account?: string | undefined
-  terminalId?: string | undefined
-  title?: string | undefined
-  createdAt?: number | undefined
-  origin?: SessionRecord['origin'] | undefined
-}
 type Change = Partial<
   Pick<
     SessionRecord,
@@ -38,6 +30,7 @@ type Change = Partial<
     | 'observers'
     | 'backend'
     | 'origin'
+    | 'own'
     | 'place'
     | 'holder'
   >
@@ -203,34 +196,17 @@ export function createSessionRegister(file: SessionFile, log: Pick<Logger, 'erro
       return publish(refreshed, true)
     return found
   }
-  function start(input: Start) {
+  function start(input: SessionStart) {
     const id = input.handle ?? v.parse(sessionIdSchema, randomUUID())
     const found = get(id)
-    if (found) return unread.has(found.id) ? found : decorated(found)
+    if (found) {
+      if (unread.has(found.id)) return found
+      // Die Liste des Anbieters war schneller als der Start, oder die Zeile ist älter als das Feld.
+      return decorated((input.own && change(id, { own: true })) || found)
+    }
     const writer = pendingWriters.get(id) ?? null
     pendingWriters.delete(id)
-    const { provider, account, terminalId, kind, place, holder } = input
-    return publish(
-      {
-        id,
-        kind,
-        place,
-        holder,
-        backend: { provider, handles: [id], ...(account && { account }), ...(terminalId && { terminalId }) },
-        origin: input.origin ?? {},
-        title: input.title ?? '',
-        createdAt: Math.trunc(input.createdAt ?? now()),
-        updatedAt: 0,
-        seq: 0,
-        lifecycle: 'starting',
-        activity: 'unknown',
-        source: kind === 'native' ? 'harness' : 'provider-poll',
-        fence: writer?.fence ?? 0,
-        writer,
-        observers: []
-      },
-      true
-    )
+    return publish(startedRecord(input, { id, writer, at: now() }), true)
   }
   function moved(id: SessionId, handle: SessionId) {
     const row = get(id)
@@ -248,16 +224,25 @@ export function createSessionRegister(file: SessionFile, log: Pick<Logger, 'erro
       ...(get(id)?.observers.length && { observers: [] })
     })
   }
-  /** Der Nutzer hat die Session gelöscht: Auch ihre unlesbare Zeile geht, sonst ging sie nie. */
-  function forget(id: SessionId) {
+  /**
+   * Der Nutzer hat die Session gelöscht: Ihre Zeilen gehen, auch unlesbare, die sonst nie gingen. `false`: Sie stehen noch in
+   * der Datei; der nächste Aufruf versucht es wieder.
+   */
+  function forget(id: SessionId): boolean {
     const row = get(id)
-    if (!row || !unread.delete(row.id)) return
-    evict(row)
-    for (const handle of row.backend.handles) deleted.add(handle)
-    // Auch Kennungen aus weiteren Zeilen und Nachfolger, die der Anbieter nannte.
-    for (const [handle, owner] of handles) if (owner === row.id && handles.delete(handle)) deleted.add(handle)
-    compact = true
-    schedule()
+    if (row) {
+      unread.delete(row.id)
+      dirty.delete(row.id)
+      evict(row)
+      for (const handle of row.backend.handles) deleted.add(handle)
+      // Auch Kennungen aus weiteren Zeilen und Nachfolger, die der Anbieter nannte.
+      for (const [handle, owner] of handles) if (owner === row.id && handles.delete(handle)) deleted.add(handle)
+    }
+    if (deleted.size) {
+      compact = true
+      flush()
+    }
+    return writable && !deleted.has(row?.id ?? id)
   }
   function activity(id: SessionId, value: SessionRecord['activity']) {
     return change(id, { activity: value }, false)
@@ -272,9 +257,10 @@ export function createSessionRegister(file: SessionFile, log: Pick<Logger, 'erro
     if (!cwd.success) return row
     linkPredecessor(row)
     if (isUnread(row.id)) return { ...row, status: undefined, unclear: true }
-    // Alte Verläufe bleiben beim Anbieter lesbar. Eine Liste allein soll sie nicht erneut anmelden.
-    if (row.status === 'ended' && row.lastActivity <= oldest && !get(row.id) && !pendingWriters.has(row.id)) return row
     const kind = row.kind ?? 'terminal'
+    // Alte fremde Verläufe bleiben beim Anbieter lesbar. Eine Liste allein soll sie nicht erneut anmelden.
+    const old = kind !== 'native' && row.status === 'ended' && row.lastActivity <= oldest
+    if (old && !get(row.id) && !pendingWriters.has(row.id)) return row
     const before = start({
       kind,
       provider: row.providerId ?? DEFAULT_PROVIDER_ID,
@@ -286,6 +272,8 @@ export function createSessionRegister(file: SessionFile, log: Pick<Logger, 'erro
         ...(row.worktree && { worktree: v.parse(absolutePathSchema, row.worktree) })
       },
       holder: kind === 'native' ? 'core' : 'external',
+      // Native Chats führt nur Minimap; jede andere, die hier zuerst auftaucht, hat jemand anderes gestartet.
+      own: kind === 'native',
       title: row.title,
       createdAt: row.lastActivity
     })
@@ -359,7 +347,8 @@ export function createSessionRegister(file: SessionFile, log: Pick<Logger, 'erro
     const row = start({
       ...entry,
       place: { environment: entry.environment, cwd: v.parse(absolutePathSchema, entry.cwd) },
-      holder: 'core'
+      holder: 'core',
+      ...(entry.kind === 'terminal' && { own: true })
     })
     change(row.id, {
       holder: 'core',
@@ -390,7 +379,8 @@ export function createSessionRegister(file: SessionFile, log: Pick<Logger, 'erro
       kind: 'terminal',
       place: { environment: root.output, cwd: cwd.output },
       holder: 'external',
-      origin: { source: 'app' }
+      origin: { source: 'app' },
+      own: true
     })
     change(id, { lifecycle: 'live', activity: 'running', reason: undefined })
   }

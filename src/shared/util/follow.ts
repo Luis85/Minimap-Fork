@@ -165,6 +165,8 @@ export function follow<T>(options: FollowOptions<T>): Follower {
 const POLL_QUIET_MS = 5_000
 /** So lange ohne Änderung, bis `poll` im längsten Abstand nachsieht. */
 const POLL_RESTING_MS = 30_000
+/** Der Abstand, solange niemand eine Änderung schnell braucht (`rests`). */
+const POLL_ASLEEP_MS = 30_000
 
 /**
  * Der Abstand bis zum nächsten Nachsehen: der Grundabstand `ms`, solange sich
@@ -195,6 +197,8 @@ interface PollOptions<S> {
   unchanged?(): void
   /** Der Grundabstand, siehe `pollDelay`. */
   ms: number
+  /** Gerade braucht niemand eine Änderung schnell: Es sieht nur alle `POLL_ASLEEP_MS` nach. */
+  rests?(): boolean
   /** Ein Wurf aus `look` oder `apply`; danach wird weiter nachgesehen. */
   failed(error: unknown): void
 }
@@ -206,7 +210,7 @@ interface Poller {
 }
 
 /** Sieht gleich nach, dann wiederholt, bis `close`. Gleich bleibt still. */
-export function poll<S>({ look, same = Object.is, apply, unchanged, ms, failed }: PollOptions<S>): Poller {
+export function poll<S>({ look, same = Object.is, apply, unchanged, rests, ms, failed }: PollOptions<S>): Poller {
   let closed = false
   let running = false
   /** `now` während des Nachsehens: gleich danach noch einmal. */
@@ -249,7 +253,10 @@ export function poll<S>({ look, same = Object.is, apply, unchanged, ms, failed }
     if (again) {
       again = false
       void check()
-    } else timer = setTimeout(() => void check(), pollDelay(ms, Date.now() - changedAt))
+    } else {
+      const delay = rests?.() ? POLL_ASLEEP_MS : pollDelay(ms, Date.now() - changedAt)
+      timer = setTimeout(() => void check(), delay)
+    }
   }
   void check()
 

@@ -1,0 +1,374 @@
+{
+  "version": 1,
+  "format": 2,
+  "environments": {
+    "{{ordner:Projekt Übersicht}}": {
+      "interactions": {
+        "seite-1": {
+          "revisions": [
+            {
+              "interaction": {
+                "id": "seite-1",
+                "owner": {
+                  "environmentId": "{{ordner:Projekt Übersicht}}",
+                  "principal": "claude:1",
+                  "sessionId": "00000000-0000-4000-8000-000000000011"
+                },
+                "purpose": "decision",
+                "mode": "blocking",
+                "level": "quick",
+                "version": 1,
+                "revision": 1,
+                "state": "pending",
+                "acknowledged": 0,
+                "title": "Übernehmen?",
+                "content": {
+                  "type": "choice",
+                  "question": "Übernehmen?",
+                  "options": [
+                    {
+                      "id": "ja",
+                      "label": "Ja"
+                    },
+                    {
+                      "id": "nein",
+                      "label": "Nein"
+                    }
+                  ]
+                },
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "optionId": {
+                      "enum": [
+                        "ja",
+                        "nein"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "optionId"
+                  ]
+                },
+                "events": []
+              },
+              "view": {
+                "branches": {
+                  "active": {},
+                  "inactive": {}
+                }
+              },
+              "savedAt": 1797757200000
+            },
+            {
+              "interaction": {
+                "id": "seite-1",
+                "owner": {
+                  "environmentId": "{{ordner:Projekt Übersicht}}",
+                  "principal": "claude:1",
+                  "sessionId": "00000000-0000-4000-8000-000000000011"
+                },
+                "purpose": "decision",
+                "mode": "blocking",
+                "level": "quick",
+                "version": 1,
+                "revision": 2,
+                "state": "answered",
+                "acknowledged": 0,
+                "title": "Übernehmen?",
+                "content": {
+                  "type": "choice",
+                  "question": "Übernehmen?",
+                  "options": [
+                    {
+                      "id": "ja",
+                      "label": "Ja"
+                    },
+                    {
+                      "id": "nein",
+                      "label": "Nein"
+                    }
+                  ]
+                },
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "optionId": {
+                      "enum": [
+                        "ja",
+                        "nein"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "optionId"
+                  ]
+                },
+                "events": [
+                  {
+                    "contract": 1,
+                    "interactionId": "seite-1",
+                    "version": 1,
+                    "sequence": 1,
+                    "eventId": "antwort-1",
+                    "kind": "answer",
+                    "payload": {
+                      "optionId": "ja"
+                    }
+                  }
+                ]
+              },
+              "view": {
+                "branches": {
+                  "active": {},
+                  "inactive": {}
+                }
+              },
+              "savedAt": 1797757200000
+            }
+          ],
+          "versions": [
+            {
+              "version": 1,
+              "title": "Übernehmen?",
+              "savedAt": 1797757200000,
+              "content": {
+                "type": "choice",
+                "question": "Übernehmen?",
+                "options": [
+                  {
+                    "id": "ja",
+                    "label": "Ja"
+                  },
+                  {
+                    "id": "nein",
+                    "label": "Nein"
+                  }
+                ]
+              },
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "optionId": {
+                    "enum": [
+                      "ja",
+                      "nein"
+                    ]
+                  }
+                },
+                "required": [
+                  "optionId"
+                ]
+              }
+            }
+          ],
+          "outbox": [
+            {
+              "interactionId": "seite-1",
+              "eventId": "antwort-1",
+              "sequence": 1,
+              "recipient": "claude:1",
+              "state": "stored",
+              "attempts": 0,
+              "storedAt": 1797757200000
+            }
+          ]
+        },
+        "seite-3": {
+          "revisions": [
+            {
+              "interaction": {
+                "id": "seite-3",
+                "owner": {
+                  "environmentId": "{{ordner:Projekt Übersicht}}",
+                  "principal": "claude:1",
+                  "sessionId": "00000000-0000-4000-8000-000000000011"
+                },
+                "purpose": "decision",
+                "mode": "blocking",
+                "level": "quick",
+                "version": 1,
+                "revision": 1,
+                "state": "pending",
+                "acknowledged": 0,
+                "title": "Übernehmen?",
+                "content": {
+                  "type": "choice",
+                  "question": "Übernehmen?",
+                  "options": [
+                    {
+                      "id": "ja",
+                      "label": "Ja"
+                    },
+                    {
+                      "id": "nein",
+                      "label": "Nein"
+                    }
+                  ]
+                },
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "optionId": {
+                      "enum": [
+                        "ja",
+                        "nein"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "optionId"
+                  ]
+                },
+                "events": []
+              },
+              "view": {
+                "branches": {
+                  "active": {},
+                  "inactive": {}
+                }
+              },
+              "savedAt": 1797757200000
+            }
+          ],
+          "versions": [
+            {
+              "version": 1,
+              "content": {
+                "type": "choice",
+                "question": "Übernehmen?",
+                "options": [
+                  {
+                    "id": "ja",
+                    "label": "Ja"
+                  },
+                  {
+                    "id": "nein",
+                    "label": "Nein"
+                  }
+                ]
+              },
+              "title": "Übernehmen?",
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "optionId": {
+                    "enum": [
+                      "ja",
+                      "nein"
+                    ]
+                  }
+                },
+                "required": [
+                  "optionId"
+                ]
+              },
+              "savedAt": 1797757200000
+            }
+          ],
+          "outbox": []
+        }
+      },
+      "quarantine": []
+    },
+    "{{ordner:werkzeug}}": {
+      "interactions": {
+        "seite-2": {
+          "revisions": [
+            {
+              "interaction": {
+                "id": "seite-2",
+                "owner": {
+                  "environmentId": "{{ordner:werkzeug}}",
+                  "principal": "claude:1",
+                  "sessionId": "00000000-0000-4000-8000-000000000011"
+                },
+                "purpose": "decision",
+                "mode": "blocking",
+                "level": "quick",
+                "version": 1,
+                "revision": 1,
+                "state": "pending",
+                "acknowledged": 0,
+                "title": "Übernehmen?",
+                "content": {
+                  "type": "choice",
+                  "question": "Übernehmen?",
+                  "options": [
+                    {
+                      "id": "ja",
+                      "label": "Ja"
+                    },
+                    {
+                      "id": "nein",
+                      "label": "Nein"
+                    }
+                  ]
+                },
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "optionId": {
+                      "enum": [
+                        "ja",
+                        "nein"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "optionId"
+                  ]
+                },
+                "events": []
+              },
+              "view": {
+                "branches": {
+                  "active": {},
+                  "inactive": {}
+                }
+              },
+              "savedAt": 1797757200000
+            }
+          ],
+          "versions": [
+            {
+              "version": 1,
+              "content": {
+                "type": "choice",
+                "question": "Übernehmen?",
+                "options": [
+                  {
+                    "id": "ja",
+                    "label": "Ja"
+                  },
+                  {
+                    "id": "nein",
+                    "label": "Nein"
+                  }
+                ]
+              },
+              "title": "Übernehmen?",
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "optionId": {
+                    "enum": [
+                      "ja",
+                      "nein"
+                    ]
+                  }
+                },
+                "required": [
+                  "optionId"
+                ]
+              },
+              "savedAt": 1797757200000
+            }
+          ],
+          "outbox": []
+        }
+      },
+      "quarantine": []
+    }
+  }
+}

@@ -34,6 +34,11 @@ interface QuestionParts {
   /** Strg+C, das nicht als Signal kam. */
   interrupt(): void
   words: Words
+  /**
+   * Liest, solange keine Frage steht, ab `rest`: getippte Befehle (remote-control/146) oder das Menü (482). `end` meldet das
+   * Ende der Eingabe. Ohne ihn liest dann niemand.
+   */
+  idle?: ((end: () => void) => Disposable) | undefined
 }
 
 type AccessEvent = Extract<CoreEvent, { event: `access-${string}` }>
@@ -88,15 +93,25 @@ function answerOf(text: string, asked: AskedAccess, { question }: Words['serve']
   return [...termsOf(asked), 'decline' as const].find((answer) => question.answers[answer] === typed)
 }
 
-export function createServeQuestions({ input, say, send, interrupt, words }: QuestionParts) {
+export function createServeQuestions({ input, say, send, interrupt, words, idle }: QuestionParts) {
   const { question } = words.serve
   let waiting: AskedAccess[] = []
   let current: Shown | undefined
   let over = false
+  /** Liest zwischen den Fragen; `undefined`, solange eine steht. */
+  let resting: Disposable | undefined
+  let rests = false
+
+  function rest(): void {
+    if (rests && idle && !resting && !over && !current) resting = idle(ended)
+  }
 
   function next(): void {
     const asked = over || current ? undefined : waiting.shift()
-    if (!asked) return
+    if (!asked) return rest()
+    // Erst dann fragen: Zwei Leser nähmen einander die Zeilen weg.
+    resting?.dispose()
+    resting = undefined
     current = { asked, visible: false, sent: false, closed: false }
     void show(current)
   }
@@ -165,9 +180,15 @@ export function createServeQuestions({ input, say, send, interrupt, words }: Que
       } else if (event.event === 'access-closed') closed(event.request)
       else if (current?.sent && current.asked.request === event.request) answered(current, event.outcome)
     },
+    /** Ab jetzt nimmt `idle` Zeilen, wann immer keine Frage steht. */
+    rest(): void {
+      rests = true
+      rest()
+    },
     /** Der Kern ist zu Ende: Niemand liest mehr, sonst endete die CLI nicht. */
     dispose(): void {
       over = true
+      resting?.dispose()
       current?.reading?.dispose()
     }
   }

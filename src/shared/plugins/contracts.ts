@@ -5,6 +5,7 @@
  */
 import { azureDevOpsWithContract } from './azure-devops/contract'
 import { canvasWithContract } from './canvas/contract'
+import { checksWithContract } from './checks/contract'
 import { diagramsWithContract } from './diagrams/contract'
 import { designStudioWithContract } from './design-studio/contract'
 import { extensionDevelopmentWithContract } from './extension-development/contract'
@@ -30,6 +31,7 @@ export const corePluginsWithContract = [
   inboxWithContract,
   canvasWithContract,
   diagramsWithContract,
+  checksWithContract,
   worktreesWithContract,
   interactionsWithContract,
   pullRequestsWithContract,

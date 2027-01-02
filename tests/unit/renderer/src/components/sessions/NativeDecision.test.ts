@@ -6,7 +6,7 @@ import { mountWithApp } from '@tests/unit/mount'
 import { nativeSnapshot } from '@src/shared/sessions/native-session'
 import NativeDecision from '@src/renderer/src/components/sessions/NativeDecision.vue'
 
-function setup(profile: string) {
+function setup(profile: string, shell = profile === 'approval') {
   const snapshot = parse(nativeSnapshot, {
     phase: 'active',
     providerId: 'codex',
@@ -16,7 +16,7 @@ function setup(profile: string) {
     sequence: 1,
     lastRun: null,
     runId: 'run',
-    config: { cwd: 'C:/code', model: 'm', effort: null, profile, ...(profile === 'approval' ? { shell: true } : {}) },
+    config: { cwd: 'C:/code', model: 'm', effort: null, profile, ...(shell && { shell }) },
     pending: [{ requestId: 'req', actionId: 'action', kind: 'command', subject: 'git status' }]
   })
   const view = mountWithApp(NativeDecision, { props: { snapshot } })
@@ -149,24 +149,61 @@ function fileRequest(view: ReturnType<typeof setup>) {
     })
   })
 }
-it('bietet bei Dateiänderungen „Für diese Session erlauben“ nach „Einmal erlauben“ als normalen Knopf an', async () => {
+/** Was am Pfeil neben „Einmal erlauben“ steht; öffnet das Menü. */
+async function wider({ wrapper }: ReturnType<typeof setup>) {
+  await wrapper.get('button[aria-label="Weitere Freigaben"]').trigger('click')
+  const items = wrapper.findAll('[role=menuitem]')
+  return { names: items.map((item) => item.text()), choose: (at: number) => items[at]!.trigger('click') }
+}
+it('bietet bei Dateiänderungen „Für diese Session erlauben“ am Pfeil neben „Einmal erlauben“ an', async () => {
   const view = setup('approval')
   await fileRequest(view)
   const { wrapper, api } = view
-  const buttons = wrapper.findAll('.actions button')
-  expect(buttons.map((button) => button.text())).toEqual(['Ablehnen', 'Einmal erlauben', 'Für diese Session erlauben'])
-  expect(wrapper.findAll('button.primary')).toHaveLength(1)
-  expect(wrapper.text()).toContain('„Für diese Session erlauben“ für alle Dateiänderungen')
+  expect(wrapper.findAll('.actions button').map((button) => button.text())).toEqual(['Ablehnen', 'Einmal erlauben', ''])
+  const { names, choose } = await wider(view)
+  expect(names).toEqual(['Für diese Session erlauben', 'Alles erlauben'])
+  expect(wrapper.text()).toContain(
+    '„Für diese Session erlauben“ für alle Dateiänderungen außer an Dateien mit Zugangsdaten'
+  )
   expect(wrapper.text()).not.toContain('gilt nur für die angezeigte Aktion.')
-  await buttons[2]!.trigger('click')
-  await buttons[1]!.trigger('click')
+  await choose(0)
+  await wrapper.get('button.primary').trigger('click')
   expect(api.native.answer).toHaveBeenCalledOnce()
   expect(api.native.answer).toHaveBeenCalledWith(
     expect.objectContaining({ requestId: 'edit', subject: 'src/a.ts', decision: 'approve-session' })
   )
 })
-it('bietet die Erlaubnis für die Session nie für Befehle, Fragen oder ohne Freigabeprofil an', async () => {
-  expect(setup('approval').wrapper.text()).not.toContain('Für diese Session erlauben')
+it('erlaubt einen Befehl für die Session und nennt die Reichweite, nur mit Befehlen im Lauf', async () => {
+  const view = setup('approval')
+  const { wrapper, api } = view
+  expect(wrapper.text()).toContain('gilt für genau diesen Befehl')
+  await (await wider(view)).choose(0)
+  expect(api.native.answer).toHaveBeenCalledWith(
+    expect.objectContaining({ subject: 'git status', decision: 'approve-session' })
+  )
+  expect(setup('approval', false).wrapper.text()).not.toContain('Für diese Session erlauben')
+})
+it('„Alles erlauben“ geht einmal an den Hauptprozess; danach ist die Karte wieder bedienbar', async () => {
+  const view = setup('approval')
+  view.api.answer(native.allowAll, () => ({ value: true }))
+  await (await wider(view)).choose(1)
+  await flushPromises()
+  expect(view.api.native.allowAll).toHaveBeenCalledExactlyOnceWith({
+    sessionId: '75cc9116-cc41-48df-a12e-8daf5cd164a1',
+    on: true
+  })
+  expect(view.api.native.answer).not.toHaveBeenCalled()
+  expect(view.wrapper.get('button.primary').attributes('disabled')).toBeUndefined()
+})
+it('scheitert „Alles erlauben“ am Ordner, nennt die Karte es und bleibt bedienbar', async () => {
+  const view = setup('approval')
+  view.api.answer(native.allowAll, () => ({ reason: 'folder-busy' }))
+  await (await wider(view)).choose(1)
+  await flushPromises()
+  expect(view.wrapper.get('[role=status]').text()).toContain('Arbeitsordner')
+  expect(view.wrapper.get('button.primary').attributes('disabled')).toBeUndefined()
+})
+it('bietet die Erlaubnis für die Session nie für Fragen oder ohne Freigabeprofil an', async () => {
   const reading = setup('read-only')
   await fileRequest(reading)
   expect(reading.wrapper.text()).not.toContain('Für diese Session erlauben')
@@ -218,10 +255,11 @@ it('bietet „Für diese Session erlauben“ je Werkzeug an und nennt seinen Nam
   const view = setup('approval')
   await toolRequest(view, 'docs__search')
   const { wrapper, api } = view
-  const buttons = wrapper.findAll('.actions button')
-  expect(buttons.map((button) => button.text())).toEqual(['Ablehnen', 'Einmal erlauben', 'Für diese Session erlauben'])
+  expect(wrapper.findAll('.actions button').map((button) => button.text())).toEqual(['Ablehnen', 'Einmal erlauben', ''])
+  const { names, choose } = await wider(view)
+  expect(names).toEqual(['Für diese Session erlauben', 'Alles erlauben'])
   expect(wrapper.text()).toContain('„Für diese Session erlauben“ für alle Aufrufe von docs__search')
-  await buttons[2]!.trigger('click')
+  await choose(0)
   expect(api.native.answer).toHaveBeenCalledWith(
     expect.objectContaining({ requestId: 'tool', decision: 'approve-session' })
   )
@@ -229,10 +267,7 @@ it('bietet „Für diese Session erlauben“ je Werkzeug an und nennt seinen Nam
 it('bietet ohne Werkzeugnamen und im Profil „nur lesen“ keine Erlaubnis für die Session an', async () => {
   const unnamed = setup('approval')
   await toolRequest(unnamed)
-  expect(unnamed.wrapper.findAll('.actions button').map((button) => button.text())).toEqual([
-    'Ablehnen',
-    'Einmal erlauben'
-  ])
+  expect((await wider(unnamed)).names).toEqual(['Alles erlauben'])
   const reading = setup('read-only')
   await reading.wrapper.setProps({
     snapshot: parse(nativeSnapshot, {
@@ -241,4 +276,47 @@ it('bietet ohne Werkzeugnamen und im Profil „nur lesen“ keine Erlaubnis für
     })
   })
   expect(reading.wrapper.text()).not.toContain('Für diese Session erlauben')
+  expect(reading.wrapper.find('button[aria-label="Weitere Freigaben"]').exists()).toBe(false)
+})
+
+it('zeigt die Aufgabe eines Zweigs, auch wo der Anbieter nie fragt; eine Erlaubnis für die Session gibt es nicht', async () => {
+  const { wrapper, api } = setup('workspace')
+  const snapshot = parse(nativeSnapshot, {
+    ...wrapper.props('snapshot'),
+    pending: [{ requestId: 'zweig', actionId: 'zweig', kind: 'branch', subject: 'Schreibe die Tests' }]
+  })
+  await wrapper.setProps({ snapshot })
+  expect(wrapper.text()).toContain('Zweig beginnen?')
+  expect(wrapper.get('pre').text()).toBe('Schreibe die Tests')
+  expect(wrapper.text()).not.toContain('C:/code')
+  await wrapper.get('button.primary').trigger('click')
+  expect(api.native.answer).toHaveBeenCalledWith(expect.objectContaining({ requestId: 'zweig', decision: 'approve' }))
+})
+it('fragt nach dem Wecken durch Ereignisse und sagt, dass das Ja für die ganze Session gilt', async () => {
+  const { wrapper, api } = setup('read-only')
+  const pending = [{ requestId: 'req', actionId: 'action', kind: 'events', subject: 'ticket.moved' }]
+  await wrapper.setProps({ snapshot: parse(nativeSnapshot, { ...wrapper.props('snapshot'), pending }) })
+  expect(wrapper.text()).toContain('Sich selbst wecken lassen?')
+  expect(wrapper.text()).not.toContain('Einmal erlauben')
+  // „Alles erlauben“ beantwortet diese Frage nicht.
+  expect(wrapper.find('.split-button .menu-arrow, .split-button button:nth-of-type(2)').exists()).toBe(false)
+  await wrapper.get('button.primary').trigger('click')
+  expect(api.native.answer).toHaveBeenCalledWith(expect.objectContaining({ decision: 'approve' }))
+})
+
+it('nennt bei vielen Verknüpfungen die Zahl und die ersten zehn, der Rest klappt auf (remote-control/536)', async () => {
+  const { wrapper } = setup('read-only')
+  const ask = async (count: number) => {
+    const lines = Array.from({ length: count }, (_, at) => `Ticket chat/${at + 10}`)
+    const subject = [`${count} Verknüpfungen lösen?`, ...lines].join('\n')
+    const pending = [{ requestId: `req-${count}`, actionId: 'action', kind: 'links', subject }]
+    await wrapper.setProps({ snapshot: parse(nativeSnapshot, { ...wrapper.props('snapshot'), pending }) })
+  }
+  await ask(10)
+  expect(wrapper.find('.listed details').exists()).toBe(false)
+  await ask(12)
+  expect(wrapper.get('.listed p').text()).toBe('12 Verknüpfungen lösen?')
+  expect(wrapper.get('.listed > .lines').text().split('\n')).toHaveLength(10)
+  expect(wrapper.get('.listed summary').text()).toBe('2 weitere')
+  expect(wrapper.get('.listed details .lines').text()).toBe('Ticket chat/20\nTicket chat/21')
 })

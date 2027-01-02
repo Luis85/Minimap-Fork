@@ -1,4 +1,4 @@
-import { jsonNativeHistory } from '@src/main/adapters/app-data/native-history'
+import { memoryHistory } from '@tests/fakes/native-history'
 import { describe, expect, it, vi } from 'vitest'
 import { absolutePath } from '@src/shared/brands'
 import { native } from '@src/shared/contract/native'
@@ -49,7 +49,7 @@ function boot(data: ReturnType<typeof nativeAppData>, contexts: ReturnType<typeo
   const codex = withAttachments(fakeNativeProvider('complete'))
   const claude = withAttachments(fakeNativeProvider('complete', 'claude'))
   const sessions = createNativeSessions(
-    jsonNativeHistory(data),
+    memoryHistory(data),
     codex,
     fakeNativeFolders(),
     undefined,

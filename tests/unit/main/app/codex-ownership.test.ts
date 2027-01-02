@@ -1,4 +1,4 @@
-import { jsonNativeHistory } from '@src/main/adapters/app-data/native-history'
+import { memoryHistory } from '@tests/fakes/native-history'
 import { it, expect, vi } from 'vitest'
 import { open, config, bound, setup } from '../adapters/codex/test-server'
 import { testNativeSessions as createNativeSessions } from '@tests/fakes/native-registry'
@@ -8,7 +8,7 @@ import { fakeNativeFolders } from '@tests/fakes/native-folders'
 it('behält beim Fensterwechsel den Lauf und nach Neustart den Verlauf bis zur bestätigten Freigabe', async () => {
   const data = nativeAppData()
   const first = setup(true)
-  const original = createNativeSessions(jsonNativeHistory(data), first.provider, fakeNativeFolders())
+  const original = createNativeSessions(memoryHistory(data), first.provider, fakeNativeFolders())
   const opened = await original.open(open.cwd)
   if ('reason' in opened) throw Error(opened.reason)
   const { sessionId } = opened.value.snapshot
@@ -33,7 +33,7 @@ it('behält beim Fensterwechsel den Lauf und nach Neustart den Verlauf bis zur b
   original.dispose()
   const second = setup(true)
   second.runtime.claim = async () => false
-  const restarted = createNativeSessions(jsonNativeHistory(data), second.provider, fakeNativeFolders())
+  const restarted = createNativeSessions(memoryHistory(data), second.provider, fakeNativeFolders())
   const read = restarted.find(open.cwd, sessionId)
   if ('reason' in read) throw Error(read.reason)
   expect(read.value.snapshot.phase).toBe('ended')

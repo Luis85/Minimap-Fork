@@ -7,6 +7,8 @@
 // Clickdummy-Werkbank aus .scratch/<bereich>/prototype/ (user-interface/17).
 
 const DOCS = [/^docs\//, /^\.scratch\//, /^\.claude\//, /^[^/]+\.md$/, /^\.minimap\/pull-requests\/[^/]+\.md$/]
+/** Checks des Teams, samt Skripten: Kein Werkzeug von Minimap prüft sie, darum brauchen sie keine Suite für Code. */
+const TEAM_CHECKS = /^\.minimap\/checks\//
 const SOURCES = /\.([cm]?[jt]s|vue|json)$/
 const DEPENDENCIES = new Set(['package.json', 'package-lock.json', '.nvmrc'])
 
@@ -14,7 +16,9 @@ const DEPENDENCIES = new Set(['package.json', 'package-lock.json', '.nvmrc'])
 export function ciScope(files) {
   if (files.length === 0) return { code: true, dependencies: true }
   return {
-    code: files.some((file) => SOURCES.test(file) || !DOCS.some((pattern) => pattern.test(file))),
+    code: files.some(
+      (file) => !TEAM_CHECKS.test(file) && (SOURCES.test(file) || !DOCS.some((pattern) => pattern.test(file)))
+    ),
     dependencies: files.some((file) => DEPENDENCIES.has(file))
   }
 }
@@ -35,7 +39,7 @@ export function scopeOutput(text) {
  * Label `alle-systeme`.
  */
 const PLATFORM = [
-  /^electron-builder\.yml$/,
+  /^electron-builder(?:\.local)?\.yml$/,
   /^native\//,
   /^scripts\/(native|package)\//,
   /^src\/main\/adapters\/(node-pty|platform)\//,

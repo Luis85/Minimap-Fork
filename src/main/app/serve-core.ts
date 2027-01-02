@@ -15,6 +15,9 @@
  * - **Niemand mehr da** (die Eingabe endet mit CLI und Terminal, oder SIGHUP): Er endet, sobald ihn nichts mehr hält
  *   (E263), und sieht dafür regelmäßig nach.
  *
+ * Mit `--remote` ist er erst bereit, wenn auch die Freigabe steht; ohne sie nennt er den Grund und endet
+ * (`serve-start.ts`, remote-control/85).
+ *
  * Offene Anfragen auf eine Stufe nennt er der CLI ab „bereit“, und nur eine Zeile von ihr beantwortet sie
  * (agenten-zugriff/46); ohne CLI bleiben sie offen, für das Fenster.
  *
@@ -32,6 +35,8 @@ import {
   CORE_STOP_LINE,
   coreEventLine,
   readAccessAnswer,
+  readPerformanceOrder,
+  readServedOrder,
   type AccessAnswer,
   type CoreEvent
 } from '../../shared/agent-api/core-events'
@@ -42,8 +47,10 @@ import type { AppShell } from '../ports/app-shell'
 import type { CoreChannel } from '../ports/core-channel'
 import type { Disposable } from '../ports/disposable'
 import type { AppParts } from './app-parts'
-import { foldersFrom } from './serve-folders'
+import { foldersFrom, remoteFrom, type RemoteChoice } from './serve-folders'
 import { compose } from './compose'
+import { fromSession } from './own-command'
+import { remoteTerminal, type RemoteTerminal } from './serve-remote'
 import type { RunningCore } from './serve-run'
 
 /** So oft sieht der Kern ohne CLI nach, ob ihn noch etwas hält. */
@@ -70,15 +77,22 @@ function presses(): () => boolean {
   }
 }
 
-/** Startargumente der CLI im Paket und im Testbau gleich auswerten. */
+/**
+ * Startargumente der CLI im Paket und im Testbau gleich auswerten. Wer das Programm der App selbst startet, umgeht die
+ * Prüfung der CLI; darum sieht auch der Kern nach dem Token einer Session. Das hält einen irrenden Agenten auf, keinen
+ * Angreifer: Der nimmt es aus der Umgebung (ADR 0063).
+ */
 export function serveProgram(
   parts: AppParts,
   shell: AppShell<AppIpcEvent>,
   channel: CoreChannel,
-  args: readonly string[]
+  args: readonly string[],
+  env: Parameters<typeof fromSession>[0]
 ) {
   const service = parts.platform.id === 'linux' && args.includes(SERVICE_ARGUMENT)
-  return serveCore(parts, shell, channel, foldersFrom(args), service ? process : undefined)
+  const asked = remoteFrom(args)
+  const remote = asked && fromSession(env) ? { ...asked, refused: 'session-token' as const } : asked
+  return serveCore(parts, shell, channel, foldersFrom(args), service ? process : undefined, remote)
 }
 
 export function serveCore(
@@ -86,10 +100,14 @@ export function serveCore(
   shell: AppShell<AppIpcEvent>,
   channel: CoreChannel,
   folders: readonly string[] = [],
-  service?: Pick<NodeJS.EventEmitter, 'prependListener' | 'off'>
+  service?: Pick<NodeJS.EventEmitter, 'prependListener' | 'off'>,
+  remote?: RemoteChoice
 ): Disposable {
   let door: AgentDoorState = { state: 'opening' }
+  let doorSettled: (open: boolean) => void = () => {}
+  const doorOpen = new Promise<boolean>((resolve) => (doorSettled = resolve))
   let core: RunningCore | undefined
+  let devices: RemoteTerminal | undefined
   /** Was schon vor „bereit“ verlangt wurde: eine Bitte, oder sie wurde durchgesetzt. */
   let early: 'asked' | 'forced' | undefined
   /** Niemand hält den Kern mehr offen: Er endet, sobald ihn nichts mehr hält. */
@@ -191,7 +209,10 @@ export function serveCore(
     // Erst, was ohne Warten feststeht, dann der vorhandene Stand der Sessions. Nur wenn auch der nichts nennt, liest die
     // Prüfung alles neu: Beendet wird nie auf einem alten Stand.
     const { held } = running
-    const holds = held.now() ?? (await held.by({ fresh: false })) ?? (await heldBy(running))
+    // Eine ungeprüfte Eingabe im Tray bekommt hier ihre stille Prüfung, auch ohne weiteren Stoppbefehl.
+    const reason = held.now()
+    const holds =
+      (reason === 'not-checked' ? undefined : reason) ?? (await held.by({ fresh: false })) ?? (await heldBy(running))
     if (ending || serviceStopping) return
     if (holds) again = setTimeout(() => void leaveWhenFree(running), END_AGAIN_MS)
     else end(running)
@@ -204,12 +225,18 @@ export function serveCore(
   }
 
   /** Bereit: Ab jetzt nennt der Kern der CLI auch die offenen Anfragen auf eine Stufe. */
-  function opened({ serverOn, waiting, requests }: RunningCore): void {
-    say({ event: 'ready', server: serverOn ? 'on' : 'off', ...(waiting && { waiting }) })
+  function opened({ serverOn, waiting, requests, share, sharesWithApp, files }: RunningCore): void {
+    say({
+      ...{ event: 'ready', server: serverOn ? 'on' : 'off', files },
+      ...(waiting && { waiting }),
+      ...(!share && sharesWithApp && { shares: 'app' })
+    })
     requests.watch({
       asked: (asked) => say({ event: 'access-asked', ...asked }),
       closed: (request) => say({ event: 'access-closed', request })
     })
+    devices = share && remoteTerminal(share, say)
+    if (alone) devices?.end()
   }
 
   /** Der Start ist durch, und die Tür ist offen oder bleibt zu: Das hört die CLI einmal; dann gilt, was vorher kam. */
@@ -218,11 +245,15 @@ export function serveCore(
     if (!running || announced) return
     announced = true
     if (door.state === 'closed') say({ event: 'closed', reason: door.reason })
+    else if (running.notShared) say({ event: 'remote-closed', reason: running.notShared })
     else opened(running)
     if (serviceStopping) return void finishService(running)
     if (early === 'forced') return end(running)
+    // Ohne Freigabe hat der Kern noch nichts begonnen: Es genügt, was ohne Warten feststeht. Der Status fremder Sessions
+    // hielte ihn sonst offen, obwohl der Befehl schon gescheitert ist.
+    if (running.notShared && !running.held.now()) return end(running)
     if (early) void ask()
-    if (door.state === 'closed') leaving = true
+    if (door.state === 'closed' || running.notShared) leaving = true
     if (leaving) void leaveWhenFree(running)
   }
 
@@ -232,14 +263,28 @@ export function serveCore(
     say({ event: 'access-answered', request: answer.request, outcome })
   }
 
+  /** Vor „bereit“ gibt es kein Menü, das darum bitten könnte. */
+  function turnPerformanceLog(on: boolean): void {
+    const running = started()
+    if (!running) return
+    running.performanceLog.turn(on)
+    say({ event: 'performance-log', on })
+  }
+
   channel.onLine((line) => {
     if (line === SERVICE_STOP_LINE) return stopService()
     if (line === CORE_STOP_LINE) return press()
     const answer = readAccessAnswer(line)
-    if (answer) answered(answer)
+    if (answer) return answered(answer)
+    const measure = readPerformanceOrder(line)
+    if (measure !== undefined) return turnPerformanceLog(measure)
+    const order = readServedOrder(line)
+    if (order) devices?.order(order)
   })
   channel.onEnd(() => {
     alone = true
+    core?.performanceLog.turn(false)
+    devices?.end()
     leave()
   })
   let disposed = false
@@ -251,6 +296,7 @@ export function serveCore(
   })
   const app = compose(parts, shell, {
     folders,
+    remote: remote && { ...remote, doorOpen },
     quitAsked({ quiet, visible }) {
       if (started() && (quiet || visible)) return false
       // Erst nach dem Ereignis: Ein `app.quit()` noch darin überginge Electron, sobald es angehalten ist.
@@ -277,6 +323,7 @@ export function serveCore(
     isReady: () => announced,
     doorChanged(state) {
       door = state
+      if (state.state !== 'opening') doorSettled(state.state === 'open')
       settle()
     },
     ready(running) {

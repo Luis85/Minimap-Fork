@@ -10,13 +10,25 @@ name: Electron E2E
 #   (`teil: nacht`) Plattform-Suite, PTY und Paket unter Windows und macOS, die Probe „Entfernen“ und Node 26, und die Mutationstests (testarchitektur/106);
 # - von Hand Linux, mit `systeme: alle` alles außer Screenshots, Zeiten und
 #   Mutationstests, die es mit `mutation: <Minuten>` gibt;
-# - bei einem bereiten Pull Request mit dem Label `alle-systeme` macOS, Windows, der Rauchtest und die Plattform-Jobs. Ohne das Label
+# - bei einem bereiten Pull Request mit dem Label `alle-systeme` macOS, Windows, der Rauchtest, die Update-Proben und die Plattform-Jobs. Ohne das Label
 #   startet ein Pull Request hier keinen Job.
 # Vor einem Beta-Release ruft pakete.yml nicht diesen Workflow, sondern electron-e2e-plattform.yml je System selbst auf
 # (release-workflow/07): Jedes Paket wartet nur auf den Strang seines Systems.
 # Reihenfolge je System (electron-e2e-plattform.yml): Testbuild, Fake-Stufe in drei Teilen, dann weitere Stufen,
 # Screenshots und Paket. Windows wartet nicht auf macOS, und ein roter Teil hält nur die Folgejobs seines Systems an.
 on:
+  # pakete.yml wählt release für Linux und Windows. Die Prüfungen aus checks.yml laufen dort bereits.
+  workflow_call:
+    inputs:
+      systeme:
+        type: string
+        default: alle
+      mutation:
+        type: string
+        default: '0'
+      trace:
+        type: string
+        default: wiederholung
   pull_request:
     branches: [main]
     # `labeled`: Das Label `alle-systeme` startet macOS und Windows, ohne auf einen neuen Push zu warten.
@@ -28,9 +40,9 @@ on:
   workflow_dispatch:
     inputs:
       systeme:
-        description: linux oder alle (dann auch macOS, Windows und der Rauchtest im Browser)
+        description: linux, alle (auch macOS, Windows, Rauchtest im Browser) oder leistung (nur die Messung am Handy, dreimal)
         type: choice
-        options: [linux, alle]
+        options: [linux, alle, leistung]
         default: linux
       # Playwright-Trace je Fall (testarchitektur/73): `wiederholung` wie nachts und im Pull Request (erster Durchgang ohne,
       # rote Fälle einzeln mit Trace), `an` schon im ersten Durchgang, `aus` nie, etwa zum Messen der Mehrzeit.
@@ -93,7 +105,7 @@ jobs:
   linux:
     name: Linux
     needs: schnellpruefung
-    if: github.event_name != 'pull_request'
+    if: github.event_name != 'pull_request' && inputs.systeme != 'leistung'
     uses: ./.github/workflows/electron-e2e-plattform.yml
     with:
       platform: linux
@@ -103,12 +115,47 @@ jobs:
       package-timeout: 20
       trace: ${{ inputs.trace || 'wiederholung' }}
 
+  # Die Leistung am Handy (remote-control/363), nur von Hand: dreimal nacheinander auf demselben Läufer, damit die Streuung
+  # zu sehen ist. Zeiten machen den Job nicht rot, nur ein Weg, der nicht ankommt.
+  leistung:
+    name: Leistung messen
+    needs: schnellpruefung
+    if: github.event_name == 'workflow_dispatch' && inputs.systeme == 'leistung'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      TZ: Etc/UTC
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup
+      - run: npm run build:e2e
+      - name: Erlaube User-Namespaces für die Sandbox
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - name: Miss dreimal
+        shell: bash
+        run: |
+          mkdir -p artifacts/leistung
+          for lauf in 1 2 3; do
+            MINIMAP_LEISTUNG_OUT="$PWD/artifacts/leistung/lauf-$lauf" node tests/e2e/run.mjs --stage=leistung
+            cat "artifacts/leistung/lauf-$lauf.md" >> "$GITHUB_STEP_SUMMARY"
+          done
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: leistung
+          path: |
+            artifacts/leistung/
+            artifacts/e2e/
+          if-no-files-found: ignore
+
   windows:
     name: Windows
     needs: schnellpruefung
     if: >-
       github.event_name == 'schedule' ||
-      (github.event_name == 'workflow_dispatch' && inputs.systeme == 'alle') ||
+      (github.event_name == 'workflow_dispatch' && (inputs.systeme == 'alle' || inputs.systeme == 'release')) ||
       (github.event_name == 'pull_request' && !github.event.pull_request.draft && (
         (github.event.action == 'labeled' && github.event.label.name == 'alle-systeme') ||
         (github.event.action != 'labeled' && contains(github.event.pull_request.labels.*.name, 'alle-systeme'))))
@@ -224,42 +271,51 @@ jobs:
           path: reports/mutation/stand.json
           key: mutation-${{ github.run_id }}-${{ github.run_attempt }}
 
-  # Zeiten je Spec-Datei nachziehen (testarchitektur/70): Nachts, nach dem grünen Linux-Strang, bildet der Job aus den Berichten
-  # der drei Teile (`fake-<i>-result.json` in ihren Diagnose-Artefakten) neue Zeiten, je Datei der Median aus alter Zeit
-  # und neuer Messung. Verschiebt sich ein Teil der CI um mehr als 10 % (SHIFT_LIMIT in scripts/lib/e2e-plan.mjs),
-  # meldet er das als GitHub-Issue mit dem Label `e2e-zeiten` (ein offenes bekommt einen Kommentar); übernommen werden
-  # die Zeiten lokal mit `npm run e2e:zeiten -- <lauf-id>`. Kein Pull Request und kein Schreibrecht auf Branches. Ohne
-  # Verschiebung bleibt der Job grün und still: Ein roter Job würde „Nachtlauf melden“ als Fall auslösen.
-  timings:
-    name: E2E-Zeiten nachziehen
-    needs: linux
-    if: github.event_name == 'schedule'
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
+  update:
+    name: Update (${{ matrix.os }})
+    needs: schnellpruefung
+    if: >-
+      github.event_name == 'schedule' ||
+      (github.event_name == 'workflow_dispatch' && (inputs.systeme == 'alle' || inputs.systeme == 'release')) ||
+      (github.event_name == 'pull_request' && !github.event.pull_request.draft && (
+        (github.event.action == 'labeled' && github.event.label.name == 'alle-systeme') ||
+        (github.event.action != 'labeled' && contains(github.event.pull_request.labels.*.name, 'alle-systeme'))))
     permissions:
-      actions: read
       contents: read
-      issues: write
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
           persist-credentials: false
-      # Kein npm ci: Beide Skripte brauchen nur Node und `gh`.
-      - uses: actions/setup-node@v7
+      - uses: ./.github/actions/setup
         with:
-          node-version-file: .nvmrc
-      # Nur die drei Teile, nicht `-stages`: Deren Berichte gehören zu anderen Stufen.
-      - uses: actions/download-artifact@v7
+          job-object: ${{ runner.os == 'Windows' && 'true' || 'false' }}
+      - if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y fuse3 libfuse2t64
+          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - run: npm run build
+      - run: npm run build:inbox
+      - run: npm run build:cli
+      - run: node scripts/package/licenses.mjs
+      - if: runner.os == 'Linux'
+        run: xvfb-run -a node tests/e2e/updates/run.mjs
+      - if: runner.os == 'Windows'
+        run: node tests/e2e/updates/run.mjs
+      - name: Sichere die bereinigten Protokolle und Signale der fehlgeschlagenen Update-Probe
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
-          pattern: electron-e2e-diagnostics-linux-[0-9]
-          path: ${{ runner.temp }}/e2e-zeiten
-      - id: timings
-        run: node scripts/measure/e2e-timings.mjs "$RUNNER_TEMP/e2e-zeiten" --write --top=0
-      - name: Melde die neuen Zeiten als Issue
-        if: steps.timings.outputs.propose == 'true'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          BISHER: ${{ steps.timings.outputs.before }}
-          NEU: ${{ steps.timings.outputs.after }}
-          SHIFT: ${{ steps.timings.outputs.shift }}
-        run: node scripts/nachtlauf/zeiten-melden.mjs --run="$GITHUB_RUN_ID" --before="$BISHER" --after="$NEU" --shift="$SHIFT"
+          name: update-evidence-${{ matrix.os }}-${{ github.run_attempt }}
+          path: |
+            ${{ runner.temp }}/update-evidence/signals.json
+            ${{ runner.temp }}/update-evidence/main.log
+            ${{ runner.temp }}/update-evidence/main.previous.log
+          if-no-files-found: warn
+          retention-days: 7

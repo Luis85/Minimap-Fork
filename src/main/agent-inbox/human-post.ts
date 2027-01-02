@@ -17,7 +17,11 @@ type Context = {
   writer: Pick<InboxThreadWriter, 'create' | 'send'>
   coordinator: Pick<InboxCoordinator, 'resolve' | 'publish'> | undefined
   live: () => boolean
+  /** Nur beim Anlegen. Mitlesende sind keine Empfänger eines Auftrags. */
+  initial?: { primary?: string; listeners?: string[] }
   inboxProfile?: InboxProfile | undefined
+  /** Die Nachricht steht im Chat, mit ihrer Kennung; auch bei einer Wiederholung mit demselben Schlüssel. */
+  posted?: (messageId: string) => void
 }
 const unavailable = { reason: 'unavailable' } as const
 
@@ -82,6 +86,13 @@ function refusal(receipt: { reason: string }): ChatWriteResult {
   return unavailable
 }
 
+/** Eine Unterhaltung im ersten Format kennt keine Veröffentlichung; ihre Datei entsteht direkt. */
+async function sendPlain({ writer, posted }: Context, root: AbsolutePath, input: SendChatMessage) {
+  const sent = await writer.send(root, input)
+  if ('ok' in sent) posted?.(sent.id)
+  return sent
+}
+
 /** Absender, Zielstamm und Antwortkette stammen aus dem bestätigten Fenster und dem Lesemodell. */
 export async function postFromInbox(parts: Context, input: Input): Promise<ChatWriteResult> {
   const { context, writer, coordinator, snapshot, live } = parts
@@ -92,14 +103,19 @@ export async function postFromInbox(parts: Context, input: Input): Promise<ChatW
   if (current?.reason) return { reason: current.reason }
   const binding = await coordinator.resolve(context)
   if ('reason' in binding || !live()) return unavailable
-  if ('threadId' in input && current?.thread.schemaVersion !== 2) return writer.send(binding.value.root, input)
-  const permitted = () => input.to.every((id) => canReceive(snapshot, id, binding.value.id, parts.inboxProfile))
+  if ('threadId' in input && current?.thread.schemaVersion !== 2) return sendPlain(parts, binding.value.root, input)
+  const initial = 'threadId' in input ? undefined : parts.initial
+  const permitted = () =>
+    [...input.to, ...(initial?.listeners ?? [])].every((id) =>
+      canReceive(snapshot, id, binding.value.id, parts.inboxProfile)
+    )
   if (!permitted()) return { reason: 'invalid-recipients' }
   const receipt = await coordinator.publish(
     context,
-    commandFor(binding.value.id, input, current?.parent),
+    { ...commandFor(binding.value.id, input, current?.parent), ...initial },
     async () => live() && permitted()
   )
   if ('reason' in receipt) return refusal(receipt)
+  parts.posted?.(receipt.messageId)
   return { ok: true, id: 'threadId' in input ? receipt.messageId : receipt.threadId }
 }

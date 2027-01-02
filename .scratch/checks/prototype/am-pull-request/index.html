@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Checks am Pull Request</title>
+<style>
+  :root { color-scheme: light dark; --bg: #fff; --soft: #f6f8fb; --line: #d5dce6; --text: #1a1f27; --muted: #53647d; --accent: #355484; --on: #fff; --red: #b3372f; --green: #2f7a56; --amber: #8a5a14; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #111419; --soft: #1a1f27; --line: #2b333e; --text: #ebeff5; --muted: #a4afbf; --accent: #b7ceff; --on: #17233a; --red: #ff9b92; --green: #83d6af; --amber: #f0bf78; } }
+  * { box-sizing: border-box; }
+  body { margin: 0 auto; max-width: 480px; padding: 16px 16px 40px; font: 16px/1.45 system-ui, sans-serif; background: var(--bg); color: var(--text); }
+  h1 { font-size: 20px; margin: 0; } h2 { font-size: 17px; margin: 26px 0 2px; }
+  p { margin: 4px 0; } .muted, small { color: var(--muted); } small { display: block; font-size: 14px; }
+  button { font: inherit; color: inherit; background: none; border: 1px solid var(--line); border-radius: 8px; min-height: 44px; padding: 8px 14px; cursor: pointer; }
+  button.main { background: var(--accent); color: var(--on); border-color: var(--accent); }
+  button.danger { color: var(--red); }
+  main:focus { outline: none; }
+  :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .row { width: 100%; display: flex; justify-content: space-between; gap: 12px; align-items: baseline; text-align: left; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; padding: 11px 0; }
+  .row > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+  .passed { color: var(--green); } .failed { color: var(--red); } .waits { color: var(--amber); }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 0; }
+  .chips button { border-radius: 22px; } [aria-pressed='true'], [aria-checked='true'] { background: var(--accent); color: var(--on); border-color: var(--accent); }
+  label { display: block; margin-top: 18px; font-weight: 600; } label small { font-weight: 400; }
+  input[type="text"], textarea { font-weight: 400; width: 100%; font: inherit; font-weight: 400; color: inherit; background: var(--soft); border: 1px solid var(--line); border-radius: 8px; padding: 11px; margin-top: 6px; }
+  .tick { display: flex; gap: 10px; align-items: center; min-height: 44px; font-weight: 400; } .tick input { width: 22px; height: 22px; }
+  .actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 22px; }
+  code { font-family: ui-monospace, monospace; font-size: 14px; overflow-wrap: anywhere; } [hidden] { display: none !important; }
+  dl { margin: 14px 0; } dt { color: var(--muted); font-size: 14px; margin-top: 10px; } dd { margin: 0; overflow-wrap: anywhere; }
+  .error { color: var(--red); }
+</style>
+</head>
+<body>
+<p class="muted">Clickdummy mit erfundenen Daten</p>
+<main id="app" tabindex="-1"></main>
+<script>
+  const KINDS = { command: ['Befehl', 'Befehl', 'npm run e2e:handy'], confirm: ['Sichtprüfung', 'Was soll ein Mensch ansehen?', 'Sieht die Liste am Handy richtig aus?'], remote: ['Läuft woanders', 'Name des Checks in der CI', 'E2E (Linux) / Electron (1/3)'] }
+  const project = [
+    { title: 'Lint', kind: 'command', value: 'npm run lint', category: 'Qualität', labels: ['schnell'], required: true, state: 'passed' },
+    { title: 'Unit-Tests', kind: 'command', value: 'npm test', category: 'Test', labels: [], required: true, state: 'passed', touches: true },
+    { title: 'E2E unter Windows', kind: 'remote', value: 'E2E (Windows)', category: 'Test', labels: ['langsam'], required: false, state: 'running' }
+  ]
+  let own = [{ title: 'Export von Hand ansehen', kind: 'confirm', value: 'Öffnet sich die CSV-Datei mit richtigen Umlauten?', category: 'Sichtprüfung', labels: ['export'], required: true, state: 'yours', touches: true }]
+  const STATE = { passed: ['Bestanden', 'passed'], failed: ['Durchgefallen', 'failed'], running: ['Läuft', ''], yours: ['Wartet auf deine Prüfung', 'waits'], approval: ['Wartet auf Freigabe', 'waits'], absent: ['Nicht gefunden', 'waits'] }
+  let closed = false, filter = '', draft, message = ''
+  const app = document.getElementById('app')
+  const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c])
+  const facts = (c) => [c.touches && 'Betrifft diese Änderung', c.kind === 'remote' && 'Läuft woanders', c.category, ...c.labels].filter(Boolean).join(' · ')
+  const row = (c, from, i) => `<button class="row" data-open="${from}:${i}"><span>${esc(c.title)}${c.required ? ' · Pflicht' : ''}<small>${esc(facts(c))}</small></span><span class="${STATE[c.state][1]}">${STATE[c.state][0]}</span></button>`
+  const fits = (c) => !filter || c.category === filter || c.labels.includes(filter)
+  const rows = (list, from) => list.map((c, i) => [c, i]).filter(([c]) => fits(c)).sort(([a], [b]) => !!b.touches - !!a.touches).map(([c, i]) => row(c, from, i)).join('') || '<p class="muted">Keine passenden Checks.</p>'
+  function show(html, focus = true) { app.innerHTML = html; if (focus) { app.focus({ preventScroll: true }); scrollTo(0, 0) } }
+  function list(focus) {
+    const all = [...own, ...project], words = [...new Set(all.flatMap((c) => [c.category, ...c.labels]).filter(Boolean))]
+    const must = all.filter((c) => c.required)
+    show(`<h1>CSV-Export · #123</h1><p role="status">${esc(message) || (closed ? 'Gemergt. Checks lassen sich nur noch ansehen.' : `${must.filter((c) => c.state === 'passed').length} von ${must.length} Pflicht-Checks bestanden`)}</p>
+      <div class="chips" role="group" aria-label="Filtern">${['', ...words].map((w) => `<button aria-pressed="${filter === w}" data-filter="${esc(w)}">${esc(w) || 'Alle'}</button>`).join('')}</div>
+      <h2>Nur an diesem Pull Request</h2>${own.length ? rows(own, 'own') : '<p class="muted">Noch keine eigenen Checks.</p>'}
+      ${closed ? '' : '<div class="actions"><button class="main" data-new>Check hinzufügen</button></div>'}
+      <h2>Vom Projekt</h2><p class="muted">Gelten in jedem Pull Request. Ändern geht nur unter Einstellungen.</p>${rows(project, 'project')}
+      <div class="actions"><button data-closed>${closed ? 'Wieder als offen zeigen' : 'Als gemergt zeigen'}</button></div>`, focus)
+    message = ''
+  }
+  function detail(from, i) {
+    const c = (from === 'own' ? own : project)[i], mine = from === 'own' && !closed
+    show(`<button data-back>Zurück</button><h1 style="margin-top:14px">${esc(c.title)}</h1><p class="${STATE[c.state][1]}">${STATE[c.state][0]}</p>
+      <dl><dt>${KINDS[c.kind][1]}</dt><dd>${c.kind === 'command' ? `<code>${esc(c.value)}</code>` : esc(c.value)}</dd><dt>Pflicht vor dem Merge</dt><dd>${c.required ? 'Ja' : 'Nein'}</dd><dt>Einordnung</dt><dd>${esc([c.category, ...c.labels].filter(Boolean).join(' · ') || 'Keine')}</dd></dl>
+      ${from === 'project' ? '<p class="muted">Dieser Check kommt vom Projekt und lässt sich hier nicht ändern.</p>' : ''}
+      ${mine ? `<div class="actions"><button class="main" data-edit="${i}">Ändern</button><button class="danger" data-remove="${i}">Löschen</button></div>` : ''}`)
+  }
+  function form(i) {
+    const c = draft
+    show(`<button data-back>Zurück</button><h1 style="margin-top:14px">${i === undefined ? 'Check hinzufügen' : 'Check ändern'}</h1><p class="muted">Gilt nur an #123.</p>
+      <div class="chips" role="radiogroup" aria-label="Art">${Object.entries(KINDS).map(([k, [w]]) => `<button role="radio" aria-checked="${c.kind === k}" data-kind="${k}">${w}</button>`).join('')}</div>
+      <form><label>Titel<input type="text" name="title" value="${esc(c.title)}" /></label>
+      <label>${KINDS[c.kind][1]}<input type="text" name="value" value="${esc(c.value)}" placeholder="${esc(KINDS[c.kind][2])}" /></label>
+      <label>Kategorie<input type="text" name="category" value="${esc(c.category)}" placeholder="Test" /></label>
+      <label>Labels<small>Mit Komma getrennt</small><input type="text" name="labels" value="${esc(c.labels.join(', '))}" /></label>
+      <label class="tick"><input type="checkbox" name="required" ${c.required ? 'checked' : ''} />Pflicht vor dem Merge</label>
+      <p class="muted">Speichern legt einen Commit im Branch an und pusht ihn. Die CI beginnt damit von vorn.</p>
+      <p class="error" role="alert"></p>
+      <div class="actions"><button class="main" type="submit">Speichern</button><button type="button" data-back>Abbrechen</button></div></form>`)
+    const el = app.querySelector('form')
+    const read = () => { const d = new FormData(el); Object.assign(draft, { title: d.get('title').trim(), value: d.get('value').trim(), category: d.get('category').trim(), labels: d.get('labels').split(',').map((s) => s.trim()).filter(Boolean), required: d.has('required') }) }
+    app.querySelectorAll('[data-kind]').forEach((b) => (b.onclick = () => { read(); draft.kind = b.dataset.kind; form(i) }))
+    el.onsubmit = (e) => {
+      e.preventDefault(); read()
+      if (!draft.title || !draft.value) return void (app.querySelector('.error').textContent = `Es fehlt noch: ${!draft.title ? 'Titel' : KINDS[draft.kind][1]}`)
+      if (project.some((p) => p.title === draft.title)) return void (app.querySelector('.error').textContent = 'So heißt schon ein Check des Projekts.')
+      draft.state = { command: 'approval', confirm: 'yours', remote: 'absent' }[draft.kind]
+      if (i === undefined) own.push(draft); else own[i] = draft
+      message = `„${draft.title}“ gespeichert.`; list()
+    }
+  }
+  app.onclick = (e) => {
+    const b = e.target.closest('button'); if (!b) return
+    const d = b.dataset
+    if ('back' in d) list()
+    else if (d.open) { const [from, i] = d.open.split(':'); detail(from, +i) }
+    else if ('filter' in d) { filter = d.filter; list(false) }
+    else if ('new' in d) { draft = { title: '', kind: 'command', value: '', category: '', labels: [], required: false }; form() }
+    else if ('edit' in d) { draft = structuredClone(own[+d.edit]); form(+d.edit) }
+    else if ('remove' in d) show(`<h1>„${esc(own[+d.remove].title)}“ löschen?</h1><p>Der Check verschwindet aus diesem Pull Request. Seine früheren Läufe bleiben.</p><div class="actions"><button class="danger" data-gone="${d.remove}">Löschen</button><button data-back>Behalten</button></div>`)
+    else if ('gone' in d) { message = `„${own[+d.gone].title}“ gelöscht.`; own.splice(+d.gone, 1); list() }
+    else if ('closed' in d) { closed = !closed; list() }
+  }
+  list()
+</script>
+</body>
+</html>

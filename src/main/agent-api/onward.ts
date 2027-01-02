@@ -7,12 +7,16 @@ import type { Caller } from '../../shared/agent-api/caller'
 import type { AgentApiAnswer } from '../../shared/agent-api/mcp-face'
 import type { RefusalDetail } from '../../shared/agent-api/refusal-detail'
 import type { AbsolutePath } from '../../shared/brands'
+import type { StartProgress } from '../../shared/remote/start-steps'
 import type { StreamElement } from './operation-stream'
 
 /** Womit ein Weiterruf früher enden kann als seine Anfrage. */
 export interface OnwardOptions {
   deviceCurrent?: (() => boolean) | undefined
-  deviceExpired?: () => void
+  /** Erfährt die Schritte eines Starts, den ein Gerät beginnt. */
+  onProgress?: ((progress: StartProgress) => void) | undefined
+  /** Das Gerät will diesen Start nicht mehr; anders als `signal` nimmt es ihm kein Recht. */
+  cancelled?: AbortSignal | undefined
   signal?: AbortSignal | undefined
 }
 

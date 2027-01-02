@@ -56,6 +56,12 @@ export const workflowMonitor = {
   },
   title: 'Laufmonitor',
   history: 'Läufe',
+  older: {
+    show: 'Frühere Läufe',
+    more: 'Weitere laden',
+    none: 'Keine früheren Läufe in den letzten 90 Tagen.',
+    failed: 'Frühere Läufe nicht lesbar.'
+  },
   metrics: {
     title: 'Kennzahlen',
     step: 'Schritt',
@@ -187,7 +193,7 @@ export const workflowMonitor = {
     'worktree-changed': 'Im Worktree des Pull Requests liegen fremde Änderungen.',
     'branch-in-main': 'Der Branch des Pull Requests ist im Haupt-Checkout ausgecheckt.',
     'linked-checkout': 'Der geöffnete Ordner ist selbst ein Worktree. Autopiloten brauchen den Hauptordner des Repos.',
-    'worktree-missing': 'Der Worktree des Pull Requests ist nicht verfügbar.',
+    'worktree-missing': 'Der Worktree des Laufs ist nicht verfügbar.',
     'git-config':
       'Die Git-Einstellungen des Projekts starten eigene Programme, etwa Hooks. Damit läuft kein Autopilot.',
     'branch-behind': 'Der Branch liegt in deinem Worktree hinter GitHub zurück.',

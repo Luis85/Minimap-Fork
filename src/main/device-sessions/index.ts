@@ -1,31 +1,16 @@
-/** Sitzungen und Arbeitsordner des Kerns für gekoppelte Geräte. */
-import type { CommandReceipt } from '../ports/remote-control'
-import type { NativeSessions } from '../sessions'
-import type { ContextGate } from '../work-contexts'
-import type { RemoteSources as ShareSources } from '../remote-control'
-import type { NativeItem, RemoteSources } from './sources'
-import { directory } from './directory'
-
+/** Sitzungen und Arbeitsordner des Kerns für gekoppelte Geräte: was ein Handy sieht und was der Rechner von ihm annimmt. */
+export { answerDelivery } from './answer-delivery'
+export { createChatReads } from './chat-reads'
+export type { AskForPages } from './agent-pages'
+export type { LinkOwnChat } from './chat-links'
+export { forgetMessages } from './forget-messages'
+export { offerToAgents } from './agent-ways'
+export { askingChats, wakingChats } from './going-on'
+export { serveShare } from './serve-share'
+export { shareSources } from './share-sources'
+export { startOwner } from './start-owner'
+export type { AgentBranches, RemoteSources } from './sources'
+export { openToAgents } from './wake-feed'
+export type { AgentWakes } from './wake-subscribe'
 export { chatWorktrees } from './worktrees'
-export type { RemoteSources } from './sources'
-
-/** Die Fachdienste bleiben auf der Seite des Kerns. Erst das Token öffnet eine Sitzung am Tor. */
-export function shareSources(sessions: NativeSessions, sources: RemoteSources, context?: ContextGate): ShareSources {
-  // Alle Kopplungen und Neuverbindungen desselben Profils teilen die laufende Übergabe.
-  const receipts = new Map<string, CommandReceipt>()
-  const steering = new WeakSet<NativeItem>()
-  const { host, devices, certificate, log } = sources
-  return {
-    host,
-    devices,
-    certificate,
-    log,
-    gate: {
-      connect: (stopped) => ({
-        ...directory(sessions, sources, () => !stopped.aborted, steering, context, stopped),
-        receipts
-      }),
-      keepWatching: () => sources.list.keepWatching()
-    }
-  }
-}
+export { createRoutines } from './routines'

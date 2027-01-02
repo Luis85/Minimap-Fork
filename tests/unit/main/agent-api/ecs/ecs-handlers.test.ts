@@ -25,6 +25,7 @@ import { noCatalog } from '@tests/fakes/agent-catalog'
 import { agentId, clientId, codex, ownAgent, U } from '@tests/support/agent-api-example'
 import { memoryAppData } from '@tests/fakes/app-data'
 import { noProposals } from '@tests/fakes/autopilot-proposals'
+import { noChats } from '@tests/fakes/own-chat'
 import { noEcsModel } from '@tests/fakes/ecs-model'
 import { windowlessCore } from '@tests/fakes/core-status'
 import { recordingEvents } from '@tests/fakes/event-sink'
@@ -55,6 +56,7 @@ function setup(ecsModel?: AgentApiHandlerParts['ecsModel']) {
     capture: fakeWindowCapture().capture,
     ecsModel: ecsModel ?? (() => model),
     autopilots: noProposals,
+    chats: noChats,
     core: windowlessCore(),
     services: noServices,
     catalog: noCatalog

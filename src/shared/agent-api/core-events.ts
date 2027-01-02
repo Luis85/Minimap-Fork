@@ -11,8 +11,9 @@
  */
 import * as v from 'valibot'
 import { ACCESS_DURATIONS, GRANT_LEVELS } from './access'
+import { servedNews, servedOrder, type ServedOrder } from './core-remote'
 import { AGENT_DOOR_CLOSED_REASONS } from './door-state'
-import { CORE_HELD_REASONS, NOT_CHECKED_CAUSES } from './own-commands'
+import { CORE_HELD_REASONS, NOT_CHECKED_CAUSES, REMOTE_SERVE_REASONS } from './own-commands'
 
 /** Die Kennung einer offenen Anfrage; der Kern vergibt jede nur einmal. */
 const request = v.pipe(v.number(), v.integer(), v.minValue(1))
@@ -20,13 +21,32 @@ const request = v.pipe(v.number(), v.integer(), v.minValue(1))
 /** Warum eine Antwort der CLI nichts erteilte. Die Anfrage ist dann weiter offen, unter derselben Kennung. */
 const NOT_GRANTED = ['not-recorded', 'access-higher', 'access-off'] as const
 
+const path = v.pipe(v.string(), v.maxLength(4_096))
+
 const coreEventSchema = v.variant('event', [
-  /** Die Tür ist offen und der Start durch. `server`: der Schalter `mcpServerMinimap`; aus antwortet sie `server-disabled`. */
-  v.object({ event: v.literal('ready'), server: v.picklist(['on', 'off']), waiting: v.optional(v.boolean()) }),
+  /**
+   * Die Tür ist offen und der Start durch. `server`: der Schalter `mcpServerMinimap`; aus antwortet sie `server-disabled`.
+   * `shares`: Remote Control beginnt ohne `--remote`, weil der Nutzer es mit der App einschaltet (remote-control/369).
+   * `files`: wo sein Protokoll, sein Leistungsprotokoll und das Journal der Ereignisse (ein Ordner) liegen. Deren Inhalt
+   * kommt nie über diese Leitung (remote-control/482, 516).
+   */
+  v.object({
+    event: v.literal('ready'),
+    server: v.picklist(['on', 'off']),
+    waiting: v.optional(v.boolean()),
+    shares: v.optional(v.literal('app')),
+    files: v.optional(v.object({ log: path, events: path, performance: path }))
+  }),
+  /** Ob das Leistungsprotokoll jetzt mitschreibt, auf jeden Auftrag dazu (remote-control/516). */
+  v.object({ event: v.literal('performance-log'), on: v.boolean() }),
   /** Die Unit wird angehalten. Die CLI nennt einmal die betroffene Arbeit. */
   v.object({ event: v.literal('service-ending'), reason: v.optional(v.picklist(CORE_HELD_REASONS)) }),
   /** Die Tür ging nicht auf; der Kern endet. */
   v.object({ event: v.literal('closed'), reason: v.picklist(AGENT_DOOR_CLOSED_REASONS) }),
+  /** `--remote`: Es gibt keine Freigabe; der Kern endet (remote-control/85). */
+  v.object({ event: v.literal('remote-closed'), reason: v.picklist(REMOTE_SERVE_REASONS) }),
+  /** `--remote`: der Stand der Geräte, nach „bereit“, nach jeder Änderung und auf jeden Auftrag (remote-control/146). */
+  servedNews,
   /** Auf `stop` hin: `reason` hält den Kern, er läuft weiter. `cause`: woran es bei `not-checked` liegt, wenn das feststeht. */
   v.object({
     event: v.literal('busy'),
@@ -93,6 +113,25 @@ export const accessAnswerLine = (access: AccessAnswer): string => JSON.stringify
 /** Die Antwort einer Zeile an den Kern; jede andere und jede zu lange ist `undefined`. */
 export const readAccessAnswer = (line: string): AccessAnswer | undefined =>
   line.length > CORE_LINE_MAX ? undefined : readLine(accessAnswerSchema, line)?.access
+
+const performanceOrderSchema = v.strictObject({ performance: v.picklist(['on', 'off']) })
+
+/** Schaltet das Leistungsprotokoll ein oder aus (remote-control/516). */
+export const performanceOrderLine = (on: boolean): string => JSON.stringify({ performance: on ? 'on' : 'off' })
+
+/** `true`: ein, `false`: aus; `undefined`: Die Zeile ist kein solcher Auftrag. */
+export function readPerformanceOrder(line: string): boolean | undefined {
+  const order = line.length > CORE_LINE_MAX ? undefined : readLine(performanceOrderSchema, line)
+  return order && order.performance === 'on'
+}
+
+const servedOrderSchema = v.strictObject({ remote: servedOrder })
+
+/** Ein Auftrag zu den Geräten des Servers, getippt am Terminal (remote-control/146). */
+export const servedOrderLine = (remote: ServedOrder): string => JSON.stringify({ remote })
+
+export const readServedOrder = (line: string): ServedOrder | undefined =>
+  line.length > CORE_LINE_MAX ? undefined : readLine(servedOrderSchema, line)?.remote
 
 function readLine<S extends v.GenericSchema>(schema: S, line: string): v.InferOutput<S> | undefined {
   try {

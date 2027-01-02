@@ -6,7 +6,7 @@ import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createAppData } from '@src/main/adapters/app-data'
 import { jsonWorkflows } from '@src/main/adapters/app-data/workflow-profile'
-import { autopilotOnPulls, awaitsPulls } from '@src/main/workflows'
+import { autopilotOnPulls, awaitedBranches, awaitsPulls } from '@src/main/workflows'
 import { absolutePath } from '@src/shared/brands'
 import { failingAppData } from '@tests/fakes/app-data'
 import { environment, harness, ok } from './trigger-harness'
@@ -51,6 +51,16 @@ describe('Bedarf an Ereignissen', () => {
     const sequence = run?.checkpoints.at(-1)?.sequence ?? 0
     ok(await context.monitor.control({ kind: 'cancel', runId: run?.runId ?? '', sequence }))
     expect(awaits()).toBe(false)
+  })
+
+  it('nennt den Branch einer aktiven Aktivierung und schaltet eine ohne Branch nicht ein (remote-control/236)', async () => {
+    const pushed = { kind: 'event', event: 'pull-requests.branch-pushed' }
+    const named = harness(directory, { ...pushed, where: { branch: 'main' } })
+    ok(await named.activate())
+    expect(awaitedBranches(profile(), environment)).toEqual(['main'])
+    ok(await named.monitor.triggers.deactivate('file'))
+    expect(awaitedBranches(profile(), environment)).toEqual([])
+    expect(await harness(directory, pushed).activate()).toEqual({ reason: 'invalidDefinition' })
   })
 
   it('ist unbekannt, wenn die Ablage nicht lesbar ist', () => {

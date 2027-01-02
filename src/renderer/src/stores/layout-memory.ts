@@ -7,7 +7,7 @@ import { api } from '../app/api'
 import { followOnce } from '../composables/use-followers'
 import { resolveWith, storedHas, type Resolve } from '../frame/layout-memory'
 import { isFreshWindow, toStoredTabs, type RememberedFacts } from '../frame/tab-memory'
-import { useWorkspaceSessionList } from '../composables/use-workspace-restore'
+import { useUnreadableChats, useWorkspaceSessionList } from '../composables/use-workspace-restore'
 import { reportError } from '../errors/report-error'
 import { useShellsStore } from './shells'
 import { isReadOnly } from './terminals'
@@ -65,6 +65,7 @@ export const useLayoutMemoryStore = defineStore('layoutMemory', () => {
   const view = useViewStore()
   const viewTabs = useViewTabsStore()
   const viewPanes = useViewPanesStore()
+  const hasUnreadable = useUnreadableChats()
   const sessionList = useWorkspaceSessionList()
   const shells = useShellsStore()
   let owner: LayoutOwner | undefined
@@ -91,7 +92,11 @@ export const useLayoutMemoryStore = defineStore('layoutMemory', () => {
     const [list, kept, saved] = await references(remembered, signal)
     if (signal.aborted) return undefined
     const facts: RememberedFacts = {
-      resolve: resolveWith(list ?? [], isReadOnly, { missing: new Set(found.missing), ...(kept && { shells: kept }) }),
+      resolve: resolveWith(list ?? [], isReadOnly, {
+        missing: new Set(found.missing),
+        keepUnknown: hasUnreadable(),
+        ...(kept && { shells: kept })
+      }),
       saved: (id) => saved.find(([one]) => one === id)?.[1],
       keepUnresolved: list === undefined
     }

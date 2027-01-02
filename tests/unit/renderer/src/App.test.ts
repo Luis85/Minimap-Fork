@@ -3,6 +3,7 @@ import { defineComponent, h } from 'vue'
 import { afterAll, afterEach, describe, expect, it, vi } from 'vitest'
 import { mountWithApp, type MountOptions } from '../../mount'
 import type { ClaudeStatus } from '@src/shared/claude-check'
+import { contract } from '@src/shared/contract'
 import type { Environment } from '@src/shared/environment'
 import { fakeApi } from '@tests/unit/api-module'
 import { de } from '@src/shared/i18n/de'
@@ -14,6 +15,7 @@ import { useDialogsStore } from '@src/renderer/src/stores/dialogs'
 // Fall mit Mod+K und lief unter Last in die Frist von `vi.waitFor`; so zählt sie zum Import der Datei (infrastructure/24).
 import '@src/renderer/src/components/search/AppSearch.vue'
 import '@src/renderer/src/components/dialogs/KeyOverviewDialog.vue'
+import '@src/renderer/src/components/dialogs/FeedbackDialog.vue'
 
 /** Die Umgebungsansicht ist groß und hat eigene Tests: Hier genügt, dass sie erscheint. */
 const EnvironmentView = defineComponent({
@@ -175,16 +177,22 @@ describe('App', () => {
     expect(loading.wrapper.find('.startup-checklist').exists()).toBe(true)
     expect(bar().find('.folder-switcher').exists()).toBe(false)
     await flushPromises()
+    await vi.dynamicImportSettled()
+    expect(bar().find('.remote-toggle').exists()).toBe(false)
     release(folder)
     await flushPromises()
     await vi.dynamicImportSettled()
     expect(bar().get('.folder-switcher .name').text()).toBe('Nordlicht')
+    expect(bar().findAll('.remote-toggle')).toHaveLength(1)
     loading.wrapper.unmount()
 
     const start = await mountApp(null, ok)
     expect(start.wrapper.findComponent(StartPage).exists()).toBe(true)
     expect(start.wrapper.get('header.title-bar').find('.main').exists()).toBe(false)
     expect(start.wrapper.find('header.title-bar button[aria-haspopup="menu"]').exists()).toBe(true)
+    // Remote Control gilt für den ganzen Rechner und geht darum auch ohne Projekt (remote-control/82).
+    await vi.dynamicImportSettled()
+    expect(start.wrapper.findAll('header.title-bar .remote-toggle')).toHaveLength(1)
   })
 
   it.each([
@@ -298,6 +306,72 @@ describe('App', () => {
     await vi.waitFor(() => expect(wrapper.find('dialog.app-search').exists()).toBe(true), 10_000)
   }, 15_000)
 
+  it.each([
+    ['auf der Startseite', null, 'main.start'],
+    ['in einer Umgebung', folder, '.environment-view']
+  ])(
+    'öffnet „Feedback geben …“ %s einmal und kann es erneut öffnen (release/08)',
+    async (_where, environment, view) => {
+      const { wrapper, api } = await mountApp(environment, ok, { attach: true })
+      let registration = 0
+      api.answer(contract.feedback.open, () => ({
+        value: { registration: ++registration, version: '1.2.3', drafts: [] }
+      }))
+      api.answer(contract.feedback.close, () => true)
+      expect(wrapper.find(view).exists()).toBe(true)
+
+      const selector = 'dialog.feedback'
+      const requestFeedback = () => api.emit('app.commandRequested', 'give-feedback')
+      requestFeedback()
+      requestFeedback()
+      await vi.dynamicImportSettled()
+      await flushPromises()
+      expect(wrapper.get(`${selector} h1`).text()).toBe(de.feedback.heading)
+
+      requestFeedback()
+      await flushPromises()
+      expect(wrapper.findAll(selector)).toHaveLength(1)
+      expect(api.feedback.open).toHaveBeenCalledOnce()
+      expect(api.feedback.close).not.toHaveBeenCalled()
+
+      await wrapper.get(`${selector} button.close`).trigger('click')
+      await flushPromises()
+      expect(wrapper.find(selector).exists()).toBe(false)
+      expect(api.feedback.close).toHaveBeenCalledExactlyOnceWith({ registration: 1 })
+
+      requestFeedback()
+      await vi.dynamicImportSettled()
+      await flushPromises()
+      expect(wrapper.findAll(selector)).toHaveLength(1)
+      expect(api.feedback.open).toHaveBeenCalledTimes(2)
+    }
+  )
+
+  it('ersetzt eine offene App-Suche bei „Feedback geben …“ nicht (release/08)', async () => {
+    const { wrapper, api, pinia } = await mountApp(null, ok, { attach: true })
+    expect(useDialogsStore(pinia).openAppSearch()).toBe(true)
+    await vi.dynamicImportSettled()
+    expect(wrapper.find('dialog.app-search').exists()).toBe(true)
+
+    api.emit('app.commandRequested', 'give-feedback')
+    await vi.dynamicImportSettled()
+    expect(wrapper.find('dialog.app-search').exists()).toBe(true)
+    expect(api.feedback.open).not.toHaveBeenCalled()
+  })
+
+  it('öffnet „Feedback geben …“ nicht über der Fehlerbehebung für Claude Code (release/08)', async () => {
+    const { wrapper, api } = await mountApp(null, missing, { attach: true })
+    await wrapper.get('button.claude-warning').trigger('click')
+    await vi.dynamicImportSettled()
+    expect(wrapper.find('dialog.claude-troubleshoot').exists()).toBe(true)
+
+    api.emit('app.commandRequested', 'give-feedback')
+    await vi.dynamicImportSettled()
+    expect(wrapper.find('dialog.claude-troubleshoot').exists()).toBe(true)
+    expect(wrapper.find('dialog.feedback').exists()).toBe(false)
+    expect(api.feedback.open).not.toHaveBeenCalled()
+  })
+
   it('hört auf Hinweise des Hauptprozesses von Anfang an', async () => {
     const { api } = await mountApp(null, ok)
     expect(api.app.onNotice).toHaveBeenCalledTimes(1)
@@ -339,15 +413,18 @@ describe('App', () => {
       'Sandbox · BWird verschoben …'
     ])
     expect(dialog.get('[role="status"]').element.tagName).toBe('DIV')
-    const cancel = dialog.get('button')
-    await cancel.trigger('click')
-    expect(api.sandbox.stopMoving).toHaveBeenCalledOnce()
-    expect(cancel.attributes('disabled')).toBeDefined()
     await dialog.trigger('cancel')
     expect(wrapper.find('dialog.sandbox-moving').exists()).toBe(true)
     api.emit('sandbox.movingChanged', ['Sandbox · B'])
     await flushPromises()
     expect(wrapper.findAll('dialog.sandbox-moving li')).toHaveLength(1)
+    api.sandbox.stopMoving.mockRejectedValueOnce(new Error('offline'))
+    await dialog.get('button').trigger('click')
+    await flushPromises()
+    expect(wrapper.find('dialog.sandbox-moving').exists()).toBe(true)
+    await wrapper.get('dialog.sandbox-moving button').trigger('click')
+    expect(api.sandbox.stopMoving).toHaveBeenCalledTimes(2)
+    expect(wrapper.find('dialog.sandbox-moving').exists()).toBe(false)
     api.emit('sandbox.movingChanged', [])
     await flushPromises()
     expect(wrapper.find('dialog.sandbox-moving').exists()).toBe(false)

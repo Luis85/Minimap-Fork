@@ -56,6 +56,7 @@ import { agentCatalog } from './agent-catalog'
 import { agentCli } from './agent-cli'
 import { agentReasons } from './agent-reasons'
 import { agentMessages } from './agent-messages'
+import { feedback } from './feedback'
 import { costs } from './costs'
 import { tabs } from './tabs'
 import { whiteboard } from './whiteboard'
@@ -64,6 +65,7 @@ import { coreMessages } from '../../plugins/messages'
 import { messagesOf } from '../../plugins/registry'
 
 export const en: Messages = {
+  feedback,
   nativeChanges,
   nativeTeam,
   nativeMail,
@@ -92,9 +94,24 @@ export const en: Messages = {
     file: 'Allow file change?',
     question: 'Question',
     tool: 'Run tool?',
+    branch: 'Start a branch?',
+    events: 'Let this chat wake itself?',
+    pages: 'Let chats publish reports?',
+    links: 'Change a link?',
+    allow: 'Allow',
     approve: 'Allow once',
     session: 'Allow for this session',
-    granted: { file: 'Edits allowed', tool: (name: string) => `${name} allowed` },
+    all: 'Allow everything',
+    more: 'More approvals',
+    further: (count: number) => `${count} more`,
+    askAgain: 'Ask again',
+    granted: {
+      all: 'Everything allowed',
+      file: 'Edits allowed',
+      tool: (name: string) => `${name} allowed`,
+      command: (command: string) => `“${command}” allowed`,
+      commands: (count: number) => `${count} commands allowed`
+    },
     deny: 'Decline',
     reply: 'Reply',
     waiting: 'Waiting for confirmation…',

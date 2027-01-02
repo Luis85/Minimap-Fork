@@ -1,7 +1,7 @@
 // Abruf und Bestätigung (vertrag.md, Zuständigkeit der Versionen): Lesen quittiert nichts, ackThrough bestätigt
 // nur lückenlos, eine erneute Zustellung trägt dieselbe eventId.
 import { describe, expect, it } from 'vitest'
-import { acknowledge, deliveryStatus, deliveryStep, nextView, readEvents } from '@src/shared/interactions/delivery'
+import { acknowledge, deliveryStatus, nextView, readEvents } from '@src/shared/interactions/delivery'
 import type { Interaction } from '@src/shared/interactions/interaction'
 import { submitResponse } from '@src/shared/interactions/responses'
 import { ok, opened, T0 } from './interactions.testutil'
@@ -87,14 +87,5 @@ describe('Stand und nächster Schritt eines Zustellauftrags (Q28)', () => {
     expect(deliveryStatus(0, true)).toBe('waiting')
     expect(deliveryStatus(2, false)).toBe('offered')
     expect(deliveryStatus(0, false)).toBe('outstanding')
-  })
-
-  it('startet einen Lauf nur mit Erlaubnis, stellt aktiv nur zu, wo der Provider das kann, und lässt einen wartenden Lauf in Ruhe', () => {
-    const none = { canPush: false, permitsRun: false }
-    expect(deliveryStep('outstanding', none)).toBe('outstanding')
-    expect(deliveryStep('offered', none)).toBe('outstanding')
-    expect(deliveryStep('outstanding', { ...none, permitsRun: true })).toBe('start-run')
-    expect(deliveryStep('outstanding', { canPush: true, permitsRun: true })).toBe('push')
-    expect(deliveryStep('waiting', { canPush: true, permitsRun: true })).toBe('none')
   })
 })

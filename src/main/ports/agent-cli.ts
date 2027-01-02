@@ -113,7 +113,11 @@ export interface AgentCliOptions {
   /** Hält stdin nach der ersten Eingabe offen. Eine Zeile enthält ihr Zeilenende, null schließt.
    * true heißt zur Übertragung angenommen, nicht von der CLI bestätigt. */
   onInput?: (write: (line: string | null) => boolean) => void
-  deadline: number
+  /**
+   * Dann endet der Aufruf. `none` nur, wo der Aufrufer selbst merkt, dass sich nichts mehr rührt (`quiet.ts` bei Claude,
+   * remote-control/445): Danach beendet ihn nur noch `signal`. Ein Startweg, der das nicht kennt, lehnt ihn ab.
+   */
+  deadline: number | 'none'
   signal: AbortSignal
 }
 

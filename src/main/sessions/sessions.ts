@@ -2,8 +2,6 @@ import { sessionListDelivery } from './session-list-delivery'
 import type { SessionSources } from './session-sources'
 /** Die Sessions-Daten für alle Fenster: abfragen und live melden. */
 import type { AbsolutePath, SessionId } from '../../shared/brands'
-import { sessions as contract } from '../../shared/contract/sessions'
-import { publish } from '../page/publish'
 import { createStateSource } from '../page/state-source'
 import type { Session, SessionList, SessionOverviews } from '../../shared/session'
 import { inEnvironment } from '../../shared/git/worktrees'
@@ -11,18 +9,20 @@ import { containsPath } from '../../shared/path-containment'
 import { pathPlatform } from '../adapters/platform'
 import { timeOperation } from '../../shared/util/timing'
 import { follow } from '../../shared/util/follow'
-import { sameList } from '../../shared/util/same-list'
 import type { DesktopArchive, LocatedSession, TranscriptChange, TranscriptIndex } from '../ports/claude-data'
 import type { AttachId } from '../ports/claude-cli'
 import type { Disposable } from '../ports/disposable'
 import type { ListedNow } from '../../shared/sessions/listed-activity'
 import { watchActivity, type ActivityWatch, type Whereabouts } from './activity'
 import { pendingBackground } from './background-writer'
+import { rememberTranscripts, type RememberedTranscripts } from './remembered-transcripts'
 import { cacheSessionList } from './session-inventory'
 import { environmentFolders, inRemoved, isSessionInside, overviewsOf, type EnvironmentFolders } from './session-list'
+import { changedFolders, placesOf } from './session-folders'
 import { createSessionEvents } from './session-events'
 import { sessionOrigins, unreadAccounts } from './session-origins'
 import { sessionsElsewhere } from './sessions-elsewhere'
+import { sharedPasses } from './shared-passes'
 import { statusWatchers } from './status-watchers'
 import type { WindowConnection } from '../ports/connection'
 
@@ -56,6 +56,7 @@ export function createSessions({
   isStopping,
   recentEnvironments,
   openEnvironments = () => registry.environmentPages().map(({ environment }) => environment.path),
+  chosenEnvironments = openEnvironments,
   pluginSessions,
   enabled = () => true,
   nativeClaudeIds,
@@ -95,8 +96,11 @@ export function createSessions({
 
   // Zugangsentscheidungen bleiben so frisch wie bisher, auch bei einem verpassten Ereignis.
   const accessReuseMs = platform.id === 'win32' ? 2_500 : 0
-  const { onList, reportList } = sessionListDelivery()
-  const sessionList = cacheSessionList(data, schedulePush)
+  const { onList, reportList, reportOverviews, sendAnyway } = sessionListDelivery()
+  /** Was die Verläufe sagen, je Session gemerkt; fehlt, bis der Wächter steht. */
+  let remembered: RememberedTranscripts | undefined
+  // Der seltene Abgleich fängt auch hier auf, was der Wächter verpasste.
+  const sessionList = cacheSessionList(data, invalidateTranscripts)
 
   const { markAutomatic, listedSessions: fromProvider } = sessionOrigins(
     origins,
@@ -131,7 +135,8 @@ export function createSessions({
       // Der erste Durchgang meldet keine Ereignisse. Eine frühere Abfrage für
       // den Zugang kann Änderungen aus dieser Zeit noch nicht enthalten.
       sessionList.invalidate()
-      return index
+      remembered = rememberTranscripts(index)
+      return remembered
     })
     return transcripts
   }
@@ -145,6 +150,7 @@ export function createSessions({
     // Auch Metadaten und Subagents: Jede Datei von Claude kann einen Statuswechsel bedeuten.
     activity?.wake()
     if (!change) return invalidateSessionMetadata()
+    remembered?.forget(change)
     sessionList.changed(change)
     schedulePush()
   }
@@ -191,25 +197,18 @@ export function createSessions({
     if (!disposed) watchedActivity()
   }
 
-  function listedNow(sessionId: SessionId): Promise<ListedNow | undefined> {
-    return watchedActivity().listedNow(sessionId)
-  }
-
-  function listedAfresh(sessionId: SessionId): Promise<ListedNow | undefined> {
-    return watchedActivity().listedAfresh(sessionId)
-  }
-
-  function whereabouts(sessionId: SessionId): Promise<Whereabouts> {
-    return watchedActivity().whereabouts(sessionId)
+  /** Diese eine Session frisch aus ihrer Datei; nichts, wenn nur die ganze Liste sicher sagt, welche gilt. */
+  async function singleInfo(sessionId: SessionId): Promise<LocatedSession | undefined> {
+    const watched = await transcripts
+    if (!watched || !(await watched.canReadSingle(sessionId))) return undefined
+    const info = await data.getSessionInfo(sessionId).catch(() => undefined)
+    return info?.sessionId === sessionId ? info : undefined
   }
 
   /** Die Leseansicht fragt bei jeder neuen Nachricht. Niemals den zwischengespeicherten Ordner verwenden. */
   async function freshInfo(sessionId: SessionId): Promise<LocatedSession | undefined> {
-    const watched = await transcripts
-    if (watched && (await watched.canReadSingle(sessionId))) {
-      const info = await data.getSessionInfo(sessionId).catch(() => undefined)
-      if (info?.sessionId === sessionId) return info
-    }
+    const single = await singleInfo(sessionId)
+    if (single) return single
     return (await sessionList.fresh()).find((listed) => listed.sessionId === sessionId)
   }
 
@@ -247,14 +246,6 @@ export function createSessions({
     return (await (await watchedTranscripts()).summaryOf(sessionId)).continuedIn
   }
 
-  function sessionIdOfAttachId(attachId: string): Promise<SessionId | undefined> {
-    return watchedActivity().sessionIdOf(attachId)
-  }
-
-  function holdStarting(attachId: AttachId, sessionId: SessionId): void {
-    watchedActivity().holdStarting(attachId, sessionId)
-  }
-
   function forgetLocation(sessionId: SessionId): void {
     watchedActivity().forgetLocation(sessionId)
   }
@@ -276,11 +267,15 @@ export function createSessions({
     return [await inventory(), watched, desktop, liveActivity] as const
   }
 
+  /** Die laufenden Durchgänge je Umgebung. */
+  const passes = sharedPasses<AbsolutePath, Session[]>()
+
   async function environmentSessions(
     environmentPath: AbsolutePath,
     { fresh = false }: { fresh?: boolean } = {}
   ): Promise<Session[]> {
-    return listedSessions(environmentPath, ...(await readings(fresh ? sessionList.fresh : sessionList.read)))
+    if (fresh) return listedSessions(environmentPath, ...(await readings(sessionList.fresh)))
+    return passes.of(environmentPath, async () => listedSessions(environmentPath, ...(await readings())))
   }
 
   /**
@@ -288,11 +283,12 @@ export function createSessions({
    * Fenster (worktree-management/08), in einem Worktree mit Status (worktree-management/21):
    * Ändern sie sich, sehen die Worktrees gleich nach.
    */
-  let pushedCwds = new Map<string, readonly string[]>()
+  let pushedCwds = new Map<string, ReturnType<typeof placesOf>>()
 
   /** Die Sessions der Umgebung samt Zähler, für die Anfrage des Fensters. */
   async function environmentList(environmentPath: AbsolutePath): Promise<SessionList> {
     const counted = ++revision
+    sendAnyway()
     const unavailable: SessionList = { revision: counted, sessions: [], unavailable: true }
     if (!enabled()) return unavailable
     const sessions = await environmentSessions(environmentPath)
@@ -300,13 +296,16 @@ export function createSessions({
   }
 
   /**
-   * Gehört die Session zur Umgebung? Erst aus der zwischengespeicherten Liste,
-   * sonst frisch: Eine eben gestartete steht oft noch nicht darin.
+   * Gehört die Session zur Umgebung? Zuerst nur aus ihrer eigenen Datei: Der Bildschirm eines Terminals am Handy fragt
+   * das bei jedem Bild, und die ganze Liste öffnet jeden Verlauf (remote-control/350). Sagt die Datei nicht Ja, zählt
+   * die zwischengespeicherte Liste, sonst eine frische: Eine eben gestartete steht oft noch nicht darin.
    */
   async function sessionInEnvironment(environmentPath: AbsolutePath, sessionId: SessionId): Promise<boolean> {
     const folders = await visibleFoldersOf(environmentPath)
     if (folders.hiddenSessionIds?.has(sessionId)) return false
     const liveActivity = watchedActivity()
+    const single = await singleInfo(sessionId)
+    if (single && isSessionInside(folders, sessionId, [single], liveActivity)) return true
     return (
       isSessionInside(folders, sessionId, await sessionList.forAccess(accessReuseMs), liveActivity) ||
       isSessionInside(folders, sessionId, await sessionList.fresh(), liveActivity)
@@ -335,12 +334,16 @@ export function createSessions({
     if (!enabled() || !hasSubscribers()) return []
     const [read, hidden] = [await readings(), await hiddenSessionIds()]
     const known = recentEnvironments().map(({ path }) => path)
-    const found = await readElsewhere({ open: openFolders(), known, hiddenSessionIds: hidden }, ...read)
+    const found = await readElsewhere(
+      { open: chosenEnvironments().map(foldersOf), known, hiddenSessionIds: hidden },
+      ...read
+    )
     return enabled() ? found : []
   }
 
   async function sessionOverviews(): Promise<SessionOverviews> {
     if (!enabled()) return {}
+    sendAnyway()
     // Neue Sessions ändern die Zahl auf der Startseite.
     return recentOverviews(...(await readings()))
   }
@@ -356,7 +359,7 @@ export function createSessions({
   /** Kennt die App den Status der Sessions schon? Vor der ersten gelungenen Abfrage gilt keine als lebend. */
   const statusKnown = (): boolean => activity?.known() ?? false
 
-  // Ohne Vergleich: Jeder gelesene Stand geht an alle offenen Fenster (sessions/49).
+  // Ob ein Stand für ein Fenster neu ist, vergleicht `sessionListDelivery` je Fenster.
   // `follow` schiebt bei neuen Änderungen nicht auf, liest nie zweimal zugleich
   // und liest nach einem Lesen noch einmal, wenn währenddessen etwas kam.
   const lists = follow<ListState | undefined>({
@@ -369,12 +372,19 @@ export function createSessions({
   })
 
   function schedulePush(): void {
+    passes.changed()
     lists.touch()
   }
 
   /** Änderungen am Inventar, nicht bloß an Status oder Terminal. */
   function invalidateSessionMetadata(): void {
     sessionList.invalidate()
+    invalidateTranscripts()
+  }
+
+  /** Alles aus den Verläufen neu lesen. */
+  function invalidateTranscripts(): void {
+    remembered?.forget()
     schedulePush()
   }
 
@@ -385,6 +395,8 @@ export function createSessions({
   async function pushNow(): Promise<void> {
     // Ein laufendes Lesen kann vom Stand davor sein: `now` wartet es ab und liest dann frisch.
     sessionList.invalidate()
+    passes.changed()
+    sendAnyway()
     await lists.now()
   }
 
@@ -438,13 +450,9 @@ export function createSessions({
   /** Schickt jedem Fenster seinen Stand. */
   function sendListState(state: ListState | undefined): void {
     if (!state) return
-    const cwds = new Map<string, readonly string[]>()
+    const cwds: typeof pushedCwds = new Map()
     for (const { page, path, name, sessions } of state.windows) {
-      // In einem Worktree zählt auch der Status: Wechselt er, hat der Agent wohl committet (worktree-management/21).
-      cwds.set(
-        path,
-        sessions.map((session) => (session.worktree ? `${session.cwd}\n${session.status ?? ''}` : session.cwd))
-      )
+      cwds.set(path, placesOf(sessions))
       // Das Fenster kann inzwischen zu sein.
       if (page.isClosed()) continue
       reportList(page, path, { revision: state.revision, sessions, ...unreadAccounts(data) })
@@ -452,10 +460,13 @@ export function createSessions({
     }
     const before = pushedCwds
     pushedCwds = cwds
-    for (const [path, now] of cwds) if (!sameList(before.get(path), now)) sessionCwdsChanged(path)
+    for (const [path, now] of cwds) {
+      const folders = changedFolders(before.get(path) ?? [], now)
+      if (folders.length) sessionCwdsChanged(path, folders)
+    }
     announceListed(state)
     const { start } = state
-    if (start && !start.page.isClosed()) publish(start.page, contract.overviewsChanged, start.overviews)
+    if (start && !start.page.isClosed()) reportOverviews(start.page, start.overviews)
   }
 
   /**
@@ -488,9 +499,9 @@ export function createSessions({
     dispose,
     watchStatus,
     keepWatching,
-    listedNow,
-    listedAfresh,
-    whereabouts,
+    listedNow: (id: SessionId): Promise<ListedNow | undefined> => watchedActivity().listedNow(id),
+    listedAfresh: (id: SessionId): Promise<ListedNow | undefined> => watchedActivity().listedAfresh(id),
+    whereabouts: (id: SessionId): Promise<Whereabouts> => watchedActivity().whereabouts(id),
     cwdInEnvironment,
     async attachCwd(root: AbsolutePath, id: SessionId, live?: AbsolutePath): Promise<string | undefined> {
       const cwd = live ?? (await cwdInEnvironment(root, id))
@@ -499,9 +510,9 @@ export function createSessions({
     inRemovedWorktree,
     continuationOf,
     lastTurnInterrupted,
-    sessionIdOfAttachId,
+    sessionIdOfAttachId: (id: string): Promise<SessionId | undefined> => watchedActivity().sessionIdOf(id),
     holdBackground: background.hold,
-    holdStarting,
+    holdStarting: (attachId: AttachId, id: SessionId): void => watchedActivity().holdStarting(attachId, id),
     forgetLocation,
     sessionHistory,
     hiddenSessionIds,

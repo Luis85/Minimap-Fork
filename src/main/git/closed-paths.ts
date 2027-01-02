@@ -79,3 +79,40 @@ export async function closedPaths(
   })
   return closed
 }
+
+/** Die Frage nach einem Pfad an den Orten `places`, einzeln nachgesehen. */
+export const shutAlone =
+  (places: readonly string[], rule: DataFolder | undefined, viewer: PathCaller) =>
+  async (path: string): Promise<boolean> => {
+    for (const place of places) if (await rule?.closedInRepository(place, path, viewer)) return true
+    return false
+  }
+
+/**
+ * Ein Name, wie ihn ein Ordner führen kann. Aus Texten kommen auch andere: leer (`/` am Ende), mit NUL oder zu lang, oder
+ * ein Kurzname von Windows (`GEHEIM~1`), hinter dem ein anderer steckt. Sie löst nur der einzelne Blick auf.
+ */
+const isPlainName = (name: string): boolean => name !== '' && !/[\0~]/.test(name) && Buffer.byteLength(name) <= 255
+
+/** Dieselbe Frage für viele Pfade nacheinander: Je Ordner und Ort sieht sie einmal nach, je Pfad antwortet sie einmal. */
+export function shutByFolder(places: readonly string[], rule: DataFolder, viewer: PathCaller) {
+  const alone = shutAlone(places, rule, viewer)
+  const asksIn = (folder: string) =>
+    Promise.all(places.map((place) => rule.closedInRepositoryFolder(place, folder, viewer)))
+  const folders = new Map<string, ReturnType<typeof asksIn>>()
+  async function look(path: string): Promise<boolean> {
+    const cut = path.lastIndexOf('/')
+    if (!isPlainName(path.slice(cut + 1))) return alone(path)
+    const folder = path.slice(0, Math.max(cut, 0))
+    const asks = folders.get(folder) ?? asksIn(folder)
+    folders.set(folder, asks)
+    for (const ask of await asks) if (await ask(path.slice(cut + 1))) return true
+    return false
+  }
+  const answers = new Map<string, Promise<boolean>>()
+  return (path: string): Promise<boolean> => {
+    const answer = answers.get(path) ?? look(path)
+    answers.set(path, answer)
+    return answer
+  }
+}

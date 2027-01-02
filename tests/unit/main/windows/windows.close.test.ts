@@ -265,7 +265,51 @@ describe('Rückfrage beim Schließen', () => {
     expect(mayCloseShells).not.toHaveBeenCalled()
   })
 
-  it('die Startseite fragt nie', () => {
+  it('fragt die geschützte Startseite beim Wechsel der Umgebung und lässt sie bei Abbruch offen', async () => {
+    leave.registration.mockReturnValueOnce(1)
+    leave.askToLeave.mockResolvedValueOnce(false)
+    windows.showStartWindow()
+    const window = created()[0]!
+    const event = closeEvent()
+    window.close.mockImplementationOnce(() => void window.emit('close', event))
+    windows.registry.closePage(window.webContents.id, true)
+    expect(event.preventDefault).toHaveBeenCalledOnce()
+    expect(leave.askToLeave).toHaveBeenCalledOnce()
+    await Promise.resolve()
+    expect(window.close).toHaveBeenCalledOnce()
+    expect(mayCloseShells).not.toHaveBeenCalled()
+    expect(window.isDestroyed()).toBe(false)
+  })
+
+  it('schließt die geschützte Startseite nach Freigabe ohne Frage nach Shells', async () => {
+    leave.registration.mockReturnValueOnce(1)
+    leave.askToLeave.mockResolvedValueOnce(true)
+    windows.showStartWindow()
+    const window = created()[0]!
+    window.emit('close', closeEvent())
+    await vi.waitFor(() => expect(window.close).toHaveBeenCalledOnce())
+    expect(leave.closed).toHaveBeenCalledExactlyOnceWith(asContents(window.webContents).id, undefined)
+    expect(mayCloseShells).not.toHaveBeenCalled()
+  })
+
+  it('fragt nach einer neuen Anmeldung erneut, wenn Electron das erste Schließen abgebrochen hat', async () => {
+    windows.showStartWindow()
+    const window = created()[0]!
+    leave.registration.mockReturnValueOnce(1).mockReturnValueOnce(2)
+    leave.askToLeave.mockResolvedValueOnce(true).mockResolvedValueOnce(false)
+    window.close.mockImplementationOnce(() => {})
+    window.emit('close', closeEvent())
+    await vi.waitFor(() => expect(window.close).toHaveBeenCalledOnce())
+    leave.stillAllowed.mockReturnValueOnce(false)
+    const next = closeEvent()
+    window.emit('close', next)
+    expect(next.preventDefault).toHaveBeenCalledOnce()
+    expect(leave.askToLeave).toHaveBeenCalledTimes(2)
+    await Promise.resolve()
+    expect(window.isDestroyed()).toBe(false)
+  })
+
+  it('die unberührte Startseite fragt nie', () => {
     windows.showStartWindow()
     const window = created()[0]!
     const event = closeEvent()

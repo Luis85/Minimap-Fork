@@ -4,8 +4,10 @@ import type { AbsolutePath, SessionId } from '../../../shared/brands'
 import type { StartableAgent } from '../../../shared/contract/workflow-runs'
 import type { CoreEvent } from '../../../shared/contract/events'
 import type { TrackActivity } from '../../../shared/registration'
+import type { WorkflowRun } from '../../../shared/workflows/journal'
 import type { WorkflowDefinition } from '../../../shared/workflows/model'
 import type { BoardConfig } from '../../ports/board-config'
+import type { ContributedSources, ContributedWorkflows } from '../../ports/contributed-workflows'
 import type { Disposable } from '../../ports/disposable'
 import type { EnvironmentFiles } from '../../ports/environment-files'
 import type { EventSink } from '../../ports/event-sink'
@@ -31,6 +33,8 @@ import type { Board } from '../board'
 
 export interface RunActors {
   prepareWorkspace?: PrepareWorkspace | undefined
+  /** Entfernt die Worktrees beendeter Läufe, die genau einen Commit prüften (checks/05). */
+  releaseWorkspaces?: ((environment: AbsolutePath, runs: () => readonly WorkflowRun[]) => Promise<void>) | undefined
   executors: WorkflowExecutor[]
   authority: WorkflowAuthority
   /** Womit ein Auftrag gerade starten kann, für die Wahl im Editor (workflows/82). */
@@ -52,13 +56,19 @@ export interface TriggerFeed {
   since: NonNullable<TriggerSources['since']>
 }
 
+/** Die Worktrees dieser Umgebung, wie Git sie zuletzt nannte. */
+export const worktreesOf =
+  ({ worktrees }: Pick<RunParts, 'worktrees'>, environment: AbsolutePath) =>
+  (): readonly AbsolutePath[] =>
+    (worktrees?.rootsOf?.(environment) ?? []) as readonly AbsolutePath[]
+
 export interface RunParts {
   /** Die offenen Umgebungen, mit Fenster oder ohne: Nur in ihnen tickt etwas. */
   opener: { openEnvironments(): readonly AbsolutePath[] }
   trackActivity?: TrackActivity | undefined
   board?: Board | undefined
   worktrees?:
-    | (Pick<GitWorktrees, 'details' | 'ticketWorktree'> & Partial<Pick<GitWorktrees, 'onViewsChanged'>>)
+    | (Pick<GitWorktrees, 'details' | 'ticketWorktree'> & Partial<Pick<GitWorktrees, 'onViewsChanged' | 'rootsOf'>>)
     | undefined
   /** HEAD für die Auslöser auf Git und der geprüfte Commit eines Tickets (Port `Git`, architecture/134). */
   git: { workflow: Pick<GitWorkflow, 'head'>; review?: Pick<GitReview, 'head'> | undefined }
@@ -76,13 +86,17 @@ export interface RunParts {
    * Benannte Entscheidungen der Interaktionsseiten für wartende Zweige (agent-driven-interactions/22), aus dem Behälter
    * der Beiträge; fehlt er, startet kein Workflow mit einem Entscheidungsschritt. Der Stand der Pull Requests für
    * geprüfte Bedingungen (workflows/73) kommt ebenso; fehlt er, gilt keine als erfüllt. Die Ansprüche auf Pull Requests
-   * (workflows/85) auch; fehlen sie, startet dort kein Autopilot.
+   * (workflows/85) auch; fehlen sie, startet dort kein Autopilot. Dazu die Fassungen aus Erweiterungen (ADR 0068).
    */
   contributions?:
     | {
         workflowDecisions(): WorkflowDecisions | undefined
         pullRequestFacts(): PullRequestFacts | undefined
         pullRequestClaims(): PullRequestClaims | undefined
+        workflowDefinitions?: ContributedWorkflows | undefined
+        /** Die Dateien hinter einer Fassung aus einer Erweiterung (checks/11). */
+        workflowSources?: ContributedSources | undefined
+        workflowRunEnded?: ((environment: AbsolutePath, run: WorkflowRun) => void) | undefined
       }
     | undefined
   /** Ereignisse der Läufe, Aufgaben und Aktivierungen (architecture/128). */

@@ -47,6 +47,10 @@ interface ReadyParts {
   /** Sandboxes aus einem früheren Lauf (sandbox-projekt/06). */
   orphans: Pick<SandboxOrphans, 'start'>
   quitting: { isQuitting(): boolean }
+  /** Vergleicht den Stand der App mit dem letzten (remote-control/142). */
+  reportUpdate(): Promise<void>
+  /** Nur mit dem Dienst beim Entwickeln (remote-control/121). */
+  followUpdate?: (() => Disposable) | undefined
   /** Der Kern ohne Fenster (`minimap serve`): meldet „bereit“, statt Tray und Startfenster zu öffnen. */
   served?: () => void
   /** Ebenso: gleich vor dem Fenster zu `activate`; `false` öffnet keins. */
@@ -94,6 +98,9 @@ export function startWhenReady(
       }
       // Nach dem ersten Fenster: Es lädt seine Projekte, während die Anbieter antworten.
       ready.startupStatus.start()
+      // Nach den Routen: Wer `app.updated` abonniert, hört schon zu.
+      void ready.reportUpdate()
+      if (ready.followUpdate) own(ready.followUpdate())
       void ready.bringSecrets()
       // Nicht abgewartet. Zuletzt angemeldet, beim Beenden also zuerst zu Ende: Danach löscht das Beenden selbst.
       own(ready.orphans.start())

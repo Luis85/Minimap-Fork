@@ -149,7 +149,7 @@ ${rules(['risks-at-options', 'link-evidence', 'one-line-message'])}
 ${rules(['lowest-level'])}
 - quick: one call with requestKey and content; get_docs {"path":"components"} lists the types, {"path":"quick/<type>"} gives one schema.
 - compose: one page from leaves and an optional data node; one value per leaf id comes back.
-- custom: inline HTML or a package in the project; it answers only through minimap.select and must pass the publication check.
+- custom: inline HTML or a package in the project; it answers only through minimap.select and must pass the publication check. Without question it is a page to look at and try, such as a clickable prototype (package ".scratch/<area>/prototype/<topic>"); the user opens it on the computer and on the phone, nobody waits for an answer.
 
 ## Visual quality
 

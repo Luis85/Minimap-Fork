@@ -20,7 +20,13 @@ describe('Lesen', () => {
     expect(events.find(({ event }) => event === 'ticket.moved')).toEqual({
       event: 'ticket.moved',
       summary: expect.stringContaining('board column'),
-      fields: [{ name: 'ticket' }, { name: 'from', valuesFrom: 'columns' }, { name: 'to', valuesFrom: 'columns' }]
+      fields: [
+        { name: 'ticket' },
+        { name: 'from', valuesFrom: 'columns' },
+        { name: 'to', valuesFrom: 'columns' },
+        { name: 'feature' },
+        { name: 'epic' }
+      ]
     })
     expect(events.map(({ event }) => event)).not.toContain('ticket.created')
   })

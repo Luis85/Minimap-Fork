@@ -8,11 +8,13 @@ export const nativeQueue = {
   remove: 'Remove',
   edit: 'Edit message',
   apply: 'Apply',
+  different: 'The conversation shows a different message. You can add this version to the paused queue.',
+  discard: 'Discard',
   next: 'Send next',
   retry: 'Send as a new task',
   failed: 'Start unconfirmed. Check the conversation before sending again.',
   restricted: 'Switch to Read only or Ask first to queue messages.',
-  hint: 'Closing pauses the queue. Messages requiring approval always wait for Send next.',
+  hint: 'Closing the chat or denying a request pauses the queue.',
   steer: 'Steer now',
   steerStatus: 'Send this text to the running task without changing its permissions.',
   rejected: 'Correction not confirmed. Check the conversation before trying again.',
@@ -23,6 +25,16 @@ export const nativeQueue = {
   choose: 'Select the required permissions or move this message to a read-only draft.',
   clear: 'Clear the current draft first.',
   conflict: 'A saved draft differs from this one. Which draft should be kept?',
+  changed: (name: string, other: string) =>
+    `“${name}” differs from the saved version “${other}”. Match the saved task or remove the local version, then choose again.`,
+  removed: (name: string) =>
+    `“${name}” was removed elsewhere. Copy the edited text, remove the task here, then choose again.`,
+  edited: (name: string) =>
+    `The previous version of “${name}” is in the conversation. The edit stays paused as a new task.`,
+  kept: (name: string) =>
+    `You removed “${name}” here, but it changed elsewhere. Both choices keep it. You can remove it afterwards.`,
+  excess: (name: string, count: number) =>
+    `The combined queue has ${count === 1 ? '1 extra task' : count + ' extra tasks'}. Remove extra tasks such as “${name}” here, then choose again.`,
   stored: 'Saved draft',
   local: 'Current draft',
   unsaved: 'Local draft could not be saved. Check for changes in another window.',

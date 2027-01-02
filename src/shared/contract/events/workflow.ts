@@ -48,7 +48,19 @@ const rejection = { by: v.optional(interceptorId), reason: v.optional(rejectReas
 // nennen immer die Umgebung, denn eine Kennung gilt nur innerhalb eines Journals.
 const runRef = { environment: v.optional(environment), run: runId }
 
+export const routineKey = v.pipe(v.string(), v.uuid(), v.brand('RoutineId'))
+export const routineRunKey = v.pipe(v.string(), v.uuid(), v.brand('RoutineRunId'))
 export const workflowEvents = forCallers([
+  coreEvent(
+    'routine.completed',
+    'A routine completed and saved its result.',
+    { environment, routine: routineKey, run: routineRunKey },
+    {
+      environment: '/projects/demo',
+      routine: 'afe216fa-4bf8-4ed1-beb2-3f45f8706244',
+      run: 'a4da7cfc-a8ab-4daa-92b4-9cb8ab6538ba'
+    }
+  ),
   coreEvent(
     'workflow.run-started',
     'A workflow run started and its first checkpoint is in the run journal.',

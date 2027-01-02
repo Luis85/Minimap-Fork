@@ -75,6 +75,7 @@ const own = {
     { ref: '#7', kind: 'pr', reason: 'wartet', since },
     { ref: '#8', kind: 'pr', reason: null, since }
   ],
+  tickets: ['.scratch/kosten/issues/07-export.md'],
   arbeitsstand: 'stand-1',
   branch: 'zweig',
   base: 'main',
@@ -374,5 +375,36 @@ describe('Akten, die nur Minimap schreibt oder die niemand lesen kann', () => {
     expect(readFileSync(join(folder, `${own.id}.md`), 'utf8')).toBe(text)
     expect(run(set('--stage', 'design')).status).toBe(0)
     expect(headIn(only())).toMatchObject({ schema_version: 3, stage: 'design', local_merged_at: since })
+  })
+})
+
+describe('Features (remote-control/324)', () => {
+  const head = (extra: Fields = {}) => ({
+    ...{ schema_version: 3, id: 'csv', title: 'Test', stage: 'design', branch: 'feature/csv', base: 'main' },
+    ...extra
+  })
+  const featuresIn = () => parseRecord(only())?.item.features
+
+  it('setzt und leert sie, ohne die Beschreibung anzufassen, und behält sie bei jedem anderen Schritt', () => {
+    store('csv.md', head())
+    expect(run(['--set', '--id', 'csv', '--stage', 'refinement']).status).toBe(0)
+    expect(featuresIn()).toBeUndefined()
+    expect(run(['--set', '--id', 'csv', '--features', 'kosten, git,kosten']).status).toBe(0)
+    expect(run(['--set', '--id', 'csv', '--stage', 'design']).status).toBe(0)
+    expect(featuresIn()).toEqual(['kosten', 'git'])
+    expect(only()).toContain('\nText.\n')
+    expect(run(['--set', '--id', 'csv', '--features', '']).status).toBe(0)
+    expect(featuresIn()).toEqual([])
+  })
+
+  it('nimmt sie beim Anlegen und lehnt einen Pfad oder einen fehlenden Wert ab', () => {
+    store('csv.md', head())
+    const before = only()
+    for (const wrong of [['.scratch/kosten'], ['..'], ['--stage', 'design']])
+      expect(run(['--set', '--id', 'csv', '--features', ...wrong]).status).toBe(1)
+    expect(only()).toBe(before)
+    rmSync(join(folder, 'csv.md'))
+    expect(run(['--new', '--title', 'Neu', '--branch', 'feature/neu', '--features', 'kosten']).status).toBe(0)
+    expect(featuresIn()).toEqual(['kosten'])
   })
 })

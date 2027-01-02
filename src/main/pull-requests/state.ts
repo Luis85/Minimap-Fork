@@ -153,6 +153,13 @@ export function joinIdentity(state: ProjectState, p: PullRequest) {
     state.order = state.order.filter((id) => id !== p.id).map((id) => (id === linked.id ? p.id : id))
   }
 }
+/**
+ * Ob es seine Akte auf diesem Rechner gibt, in einer Arbeitskopie oder einem Branch. Dann nennt sie Titel, Beschreibung und
+ * Tickets, auch wenn die Plattform anderes sagt (remote-control/531).
+ */
+export const isRecorded = ({ local, commit }: Pick<PullRequest, 'local' | 'commit'>): boolean =>
+  local || commit !== undefined
+
 function personalCopy(state: ProjectState, p: PullRequest): PullRequest {
   const personal = state.personal[p.id]
   const item = {
@@ -161,8 +168,9 @@ function personalCopy(state: ProjectState, p: PullRequest): PullRequest {
     closed: p.closed || state.integrated.includes(p.id)
   }
   if (!personal) return item
+  // Stufe und Arbeitsstand sagt der Datensatz, auch einer aus einem nicht ausgecheckten Branch.
   const { favorite, notes, approval, sessions, approvedAt, assignments = [] } = personal
-  return p.local
+  return isRecorded(p)
     ? { ...item, favorite, notes: [...notes], approval, sessions, approvedAt, assignments }
     : { ...item, ...personal }
 }
@@ -202,12 +210,15 @@ export function combine(state: ProjectState, local: PullRequest[], unread: reado
     joinIdentity(state, p)
     remember(state, p)
     const updatedAt = Math.max(p.updatedAt ?? 0, linked.updatedAt ?? 0)
+    const endedAt = linked.endedAt ?? (linked.mergedAt ? Date.parse(linked.mergedAt) : p.endedAt)
     return {
       ...p,
       ...(updatedAt > 0 && { updatedAt }),
+      ...(endedAt !== undefined && { endedAt }),
       // Azure DevOps kennt keine Zuweisungen: Die lokalen bleiben.
       assignees: linked.platform?.kind === 'azure-devops' ? p.assignees : linked.assignees,
       platform: linked.platform,
+      ...(linked.base && linked.base !== p.base && { target: linked.base }),
       merged: p.merged || linked.merged,
       closed: p.closed || linked.closed
     }

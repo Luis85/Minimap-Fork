@@ -140,7 +140,8 @@ describe('Zulassung am Gerätetor', () => {
 it.each([
   ['sessions.send', 'prompt', false, false, true],
   ['sessions.steer', 'prompt', false, false, true],
-  ['remote.input', 'prompt', false, false, true],
+  ['remote.input', 'prompt', true, false, true],
+  ['remote.input', 'prompt', false, true, false],
   ['remote.input', 'key', false, true, false],
   ['remote.input', 'text', true, false, true],
   ['sessions.answer', '', true, false, true],

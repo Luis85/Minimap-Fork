@@ -4,7 +4,7 @@
  * Verweis. Rolle, Zustand und Ereignisse setzt der Baum (`FileExplorer.vue`) auf das `li`.
  */
 import { useMessages } from '../../composables/use-i18n'
-import { visibleName } from '../../terminal/mention'
+import { visibleName } from '../../../../shared/search/visible-name'
 import FileGlyph from './FileGlyph.vue'
 
 defineProps<{

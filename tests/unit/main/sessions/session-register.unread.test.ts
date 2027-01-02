@@ -179,13 +179,22 @@ describe.each(UNREAD)('unlesbare Zeile: %s', (_name, raw) => {
 
   it('geht mit der gelöschten Session, danach ist die Kennung frei', async () => {
     const { book, open, rows } = setup({ [place.environment]: [line('a'), raw] })
-    book.forget(sid('a'))
-    book.forget(id)
-    await settle()
+    expect(book.forget(id)).toBe(true)
+    // Sofort, nicht erst mit der nächsten Sicherung: Danach gilt sie als aufgeräumt.
     expect(rows()).toEqual([line('a')])
+    expect(book.forget(sid('a'))).toBe(true)
+    await settle()
+    expect(rows()).toEqual([])
     expect(createSessionOwnership(book).reserve(id, 'native')).toBeDefined()
     expect(open().get(id)).toBeUndefined()
   })
+})
+
+it('sagt beim Löschen, dass die Zeile noch dasteht, solange die Datei nicht zu lesen ist', () => {
+  const { file } = setup({ [place.environment]: [line('a')] })
+  const unread = { ...file, read: () => ({ ok: false, reason: 'io' }) as const }
+  expect(createSessionRegister(unread, { error: vi.fn() }).forget(sid('a'))).toBe(false)
+  expect(createSessionRegister(file, { error: vi.fn() }).forget(sid('a'))).toBe(true)
 })
 
 it('eine lesbare Zeile zur selben Session gibt eine unlesbare nicht frei, und beide bleiben stehen', async () => {
@@ -234,7 +243,9 @@ it('macht eine andere Fassung die Zeile im Lauf unlesbar, endet erst der eigene 
 
 it('überlebt das Aufräumen alter Einträge, und die Datei wächst dabei nicht', async () => {
   const raw = line('fremd', { lifecycle: 'paused', updatedAt: 0 })
-  const many = Array.from({ length: 520 }, (_, index) => line(`alt-${index}`, { updatedAt: index + 1 }))
+  const many = Array.from({ length: 520 }, (_, index) =>
+    line(`alt-${index}`, { kind: 'terminal', own: false, updatedAt: index + 1 })
+  )
   const { open, rows } = setup({ [place.environment]: [raw, ...many] })
   await settle()
   for (let round = 0; round < 3; round++) {

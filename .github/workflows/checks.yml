@@ -5,7 +5,7 @@ name: Prüfungen
 #   Doku, testarchitektur/100), und sonst läuft nichts.
 # - Schnellprüfung (schnellpruefung.yml: Format, oxlint, fallow ohne Coverage, Typprüfung) als erstes Tor, genau einmal
 #   je Push.
-# - Linux nebeneinander: ESLint; die Unit-Tests mit Coverage in vier Teilen (testarchitektur/72, `npm run test:shard`), danach
+# - Linux nebeneinander: ESLint; die Unit-Tests mit Coverage in fünf Teilen (testarchitektur/72, `npm run test:shard`), danach
 #   „Coverage und fallow“, das die Teile zusammenführt (`npm run test:merge`: coverage/coverage-final.json und die
 #   Schwellen) und fallow mit Coverage prüft; Build mit Budget, Clickdummy und PTY in einem eigenen Job; die Linux-E2E
 #   (electron-e2e-plattform.yml) bei jedem Pull Request. Node 26, die zweite Version aus `engines` (infrastructure/20), nur
@@ -23,7 +23,8 @@ name: Prüfungen
 #   node-pty, Paket und sein Start. Nachts, von Hand und im bereiten Pull Request nur, wenn `umfang` `plattform` meldet
 #   (testarchitektur/104). Die vollen Unit-Tests laufen dort nur in den Teilen `windows` und `macos`, also vor einem Release und
 #   wöchentlich (flakes.yml): unter macOS im selben Job, unter Windows daneben in zwei Teilen („Plattform-Tests“,
-#   testarchitektur/72). Sie beraten, das Tor wartet nicht auf sie. Den Rauchtest im Browser unter macOS (testarchitektur/23) fährt electron-e2e.yml nachts und mit dem
+#   testarchitektur/72). Auch die Plattform-Suite läuft unter Windows in zwei Teilen: der erste im Job „Plattform“, der zweite
+#   in „Plattform-Tests“ (remote-control/382). Sie beraten, das Tor wartet nicht auf sie. Den Rauchtest im Browser unter macOS (testarchitektur/23) fährt electron-e2e.yml nachts und mit dem
 #   Label `alle-systeme`. Fünf macOS-Runner teilen sich alle Branches; jeder macOS-Job je Push kostet Wartezeit.
 # Node kommt aus .nvmrc (24). Push nur auf main: Sonst lief jeder Push auf einen Branch mit Pull Request doppelt.
 # Entwürfe (testarchitektur/99): das erste Tor samt ESLint für geänderte Dateien, „Build und PTY“, die betroffenen Unit-Tests
@@ -139,12 +140,13 @@ jobs:
         env:
           NODE_OPTIONS: --max-old-space-size=4096
 
-  # Die Unit-Tests mit Coverage in vier Teilen (testarchitektur/72; vorher ein Job, `npm test` 305 s). Vitest teilt die
+  # Die Unit-Tests mit Coverage in fünf Teilen (testarchitektur/72; vorher ein Job, `npm test` 305 s). Vitest teilt die
   # Testdateien nach Pfad auf, nicht nach Laufzeit. Jeder Teil schreibt einen Blob-Bericht samt Coverage nach
   # .vitest/blob/; die Schwellen prüft erst der Sammeljob (ein Teil misst nur einen Ausschnitt, vitest.config.ts).
+  # Fünf statt vier, damit ein langsamer Runner unter der Frist bleibt (testarchitektur/120); die Zahl steht nur in `matrix`.
   # Ohne fail-fast: Ein roter Teil bricht die anderen nicht ab, alle Fehler stehen in einem Lauf.
   unit:
-    name: Unit-Tests (Linux, ${{ matrix.teil }}/4)
+    name: Unit-Tests (Linux, ${{ matrix.teil }}/${{ strategy.job-total }})
     needs: [schnellpruefung, umfang]
     if: needs.umfang.outputs.code == 'true' && !github.event.pull_request.draft
     runs-on: ubuntu-24.04
@@ -152,7 +154,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        teil: [1, 2, 3, 4]
+        teil: [1, 2, 3, 4, 5]
     env:
       TZ: Etc/UTC
     steps:
@@ -160,7 +162,7 @@ jobs:
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
-      - run: npm run test:shard -- ${{ matrix.teil }}/4
+      - run: npm run test:shard -- ${{ matrix.teil }}/${{ strategy.job-total }}
       # .vitest/ ist ein versteckter Ordner: Ohne include-hidden-files lädt upload-artifact ihn nicht hoch.
       - uses: actions/upload-artifact@v7
         with:
@@ -171,7 +173,7 @@ jobs:
           retention-days: 1
 
   # Die Unit-Tests eines Entwurfs (testarchitektur/99): nur die von der Änderung gegen die Basis betroffenen, bei Abhängigkeiten
-  # und Testkonfiguration alle; ohne Coverage. `umfang` legt die Zahl der Teile fest (höchstens zwei). Mit Geschichte,
+  # und Testkonfiguration alle; ohne Coverage. `umfang` legt die Zahl der Teile fest (höchstens drei). Mit Geschichte,
   # damit die Basis da ist, ohne Inhalte alter Dateien.
   unit-entwurf:
     name: Betroffene Unit-Tests (Linux, ${{ matrix.teil }}/${{ strategy.job-total }})
@@ -200,7 +202,7 @@ jobs:
           TEILE: ${{ strategy.job-total }}
 
   # Führt die Blob-Berichte der Teile zusammen: das Ergebnis aller Tests, coverage/coverage-final.json wie vorher aus
-  # `npm test` und die Coverage-Schwellen (quality/31). Startet nur nach vier grünen Teilen.
+  # `npm test` und die Coverage-Schwellen (quality/31). Startet nur nach fünf grünen Teilen.
   coverage:
     name: Coverage und fallow (Linux)
     needs: [schnellpruefung, umfang, unit]
@@ -280,7 +282,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        teil: [1, 2]
+        # Drei Teile: Teil 1 prüft auch die Typen, und auf einem langsamen Läufer reichten 20 Minuten dafür nicht.
+        teil: [1, 2, 3]
     env:
       TZ: Etc/UTC
     steps:
@@ -419,7 +422,8 @@ jobs:
         with:
           persist-credentials: false
       # npm ci, Electron aus dem Cache.
-      - uses: ./.github/actions/setup
+      - id: einrichtung
+        uses: ./.github/actions/setup
       # Das Addon für das Job-Objekt einmal neu, nicht aus dem Cache: Der PTY-Test lädt den frischen Bau aus dem
       # Prebuild-Ordner (terminal/58), und check-win-package.mjs vergleicht das Addon im Paket mit
       # native/job-object/build/Release/, das nur ein Bau anlegt (ADR 0018). Aus dem Cache überschrieb der Bau den
@@ -428,7 +432,9 @@ jobs:
         if: matrix.platform == 'windows'
         timeout-minutes: 3
       # Was vom System abhängt (testarchitektur/103); in den Teilen windows und macos stehen diese Dateien in allen Unit-Tests.
-      - run: npx vitest run --project platform
+      # Unter Windows nur Teil 1: Die ganze Suite erreichte dort die 10 Minuten, bevor Vitest die Fehler nannte
+      # (remote-control/382). Teil 2 fährt „Plattform-Tests“.
+      - run: npx vitest run --project platform ${{ matrix.platform == 'windows' && '--shard=1/2' || '' }}
         if: inputs.teil != 'windows' && inputs.teil != 'macos'
         timeout-minutes: 10
       # Ohne Coverage: Sie wertet nur Linux aus, und sie kostet hier 20 bis 40 % mehr Zeit. Unter Windows fahren die
@@ -438,29 +444,40 @@ jobs:
         # Bei über 3.100 Testdateien erreichten zwei Läufe die SSR-Tests erst an der 15-Minuten-Grenze.
         timeout-minutes: 25
       # Echtes node-pty (testarchitektur/54); unter Windows überspringt die Suite die Linux- und macOS-Fälle.
+      # Ab hier läuft jeder Schritt auch nach einem roten davor, solange die Einrichtung gelang: Ein roter Test verdeckte sonst
+      # PTY und Paket (remote-control/382). Der Job bleibt rot.
       - run: npm run test:pty
+        if: ${{ !cancelled() && steps.einrichtung.outcome == 'success' }}
         timeout-minutes: 10
       # Bau und Prüfung des Inhalts samt Start des mitgelieferten ripgrep (check-*-package.mjs, Teil von build:*),
       # dann ein Start der App mit frischem Profil, nachgebautem `claude` und angehängtem Terminal.
-      - run: npm run build:${{ env.PACKAGE }}
+      - id: paket
+        run: npm run build:${{ env.PACKAGE }}
+        if: ${{ !cancelled() && steps.einrichtung.outcome == 'success' }}
         timeout-minutes: 10
       - name: Starte das Paket
+        if: ${{ !cancelled() && steps.paket.outcome == 'success' }}
         run: node scripts/package/smoke-${{ env.PACKAGE }}-package.mjs
         timeout-minutes: 3
 
   # Die Unit- und Komponententests unter Windows in zwei Teilen neben „Plattform (windows)“ (testarchitektur/72; vorher in
-  # dessen Job, 445 s). Ohne Coverage und ohne Blob: Es gibt nichts zusammenzuführen. Nur im Teil windows, also
-  # vor einem Release und wöchentlich (testarchitektur/104). Sie brauchen das Addon für das Job-Objekt nicht: Die Unit-Tests
-  # laden es nicht (Fakes), nur der PTY-Test und das Paket.
+  # dessen Job, 445 s). Ohne Coverage und ohne Blob: Es gibt nichts zusammenzuführen. Alle Tests nur im Teil windows, also
+  # vor einem Release und wöchentlich (testarchitektur/104); sonst, wann immer „Plattform (windows)“ läuft, der zweite Teil
+  # der Plattform-Suite (remote-control/382). Sie bauen das Addon für das Job-Objekt nicht: Nur
+  # `win-smoke.platform.test.ts` lädt es, und zwar den eingecheckten Prebuild; den frischen Bau prüfen PTY-Test und Paket.
   plattform-tests:
     name: Plattform-Tests (windows, ${{ matrix.teil }}/2)
     needs: [schnellpruefung, umfang]
     if: >-
-      !cancelled() && needs.umfang.result == 'success' && inputs.teil == 'windows'
+      !cancelled() && needs.umfang.result == 'success' &&
+      (needs.schnellpruefung.result == 'success' || needs.schnellpruefung.result == 'skipped') &&
+      inputs.teil != 'linux' && inputs.teil != 'macos' && github.event_name != 'push' &&
+      (github.event_name != 'pull_request' || inputs.teil == 'nacht' ||
+      (!github.event.pull_request.draft && needs.umfang.outputs.plattform == 'true'))
     strategy:
       fail-fast: false
       matrix:
-        teil: [1, 2]
+        teil: ${{ fromJSON(inputs.teil == 'windows' && '[1, 2]' || '[2]') }}
     runs-on: windows-2025
     timeout-minutes: 25
     env:
@@ -472,7 +489,7 @@ jobs:
       - uses: ./.github/actions/setup
       # Dateizugriffe und Prozessstarts der node-io-Suites konkurrieren auf Windows-Runnern: dort nach den anderen mit
       # einem Worker (vitest.config.ts).
-      - run: npx vitest run --shard=${{ matrix.teil }}/2
+      - run: npx vitest run ${{ inputs.teil != 'windows' && '--project platform' || '' }} --shard=${{ matrix.teil }}/2
         timeout-minutes: 12
         env:
           MINIMAP_SERIAL_IO: '1'

@@ -22,6 +22,7 @@ import { prAutomation } from './pr-automation'
 import { routeAutopilot } from './autopilot'
 import { routeProjectMap } from './board-look-ups'
 import { routeProjectKit } from './project-kit'
+import { routeFeedback } from './feedback'
 import { routeClipboard } from './clipboard'
 import { costRequestsOf, machineLabelsOf } from './cost-requests-parts'
 import { routeCosts } from './costs'
@@ -33,8 +34,9 @@ import { createSwitchOff } from '../plugins/switch-off'
 import { routeEnvironments } from './environments'
 import { routeExplorer } from './explorer'
 import { worktreeHoldChecks } from './worktree-holds'
-import { routeNewSession, type NewSessionRouteDependencies } from './new-session'
-import { chatWorktrees } from '../../device-sessions'
+import { routeNewSession } from './new-session'
+import { routineParts, sessionRouteParts } from './session-route-parts'
+import { chatWorktrees, createChatReads, openToAgents, startOwner } from '../../device-sessions'
 import { chatTerminal } from './handoff-terminal'
 import { routeNative } from './native'
 import { scheduledChecks } from './native-automation'
@@ -43,6 +45,7 @@ import { routeImports } from './outside-import'
 import { routeProviderSection } from './provider-routes-parts'
 import { routeRecent } from './recent'
 import { routeReleases } from './releases'
+import { routeUpdates } from './updates'
 import { setTimeout as delay } from 'node:timers/promises'
 import { routeWorkContextAreas } from './work-context-areas'
 import { routeSearch } from './search'
@@ -54,11 +57,14 @@ import { routeMinimapAgents } from './minimap-agents'
 import { routeAutopilotProposals } from './autopilot-proposals'
 import { routeClientTokens } from './client-tokens'
 import { routeSettings } from './settings'
+import { linkPlaces } from './link-places'
+import { backlogFeatures } from './backlog-features'
+import { mentionPlaces } from './mention-places'
 import { routeMcpEndpoint } from './mcp-endpoint'
 import { routeEnvironmentFile } from './environment-file'
 import { routeWhiteboards } from './whiteboards'
 import { routeMcpProject } from './mcp-project'
-import { deviceAdminOf } from './paired-devices'
+import { deviceAdminOf, terminalDeviceAdmin } from './paired-devices'
 import { routeSandbox } from './sandbox'
 import { routeSetup } from './setup'
 import { routeBrowser } from './browser'
@@ -69,6 +75,7 @@ import { routeWorkflow } from './workflow'
 import { routeWorkflowRuns } from './workflow-runs'
 import { routeWorkflows } from './workflows'
 import { createInterceptors } from '../../workflows'
+import { createSerially } from '../../../shared/util/serially'
 import { routeWorkflowImport } from './workflow-import'
 import { setupPolicy } from './setup-policy'
 import { routeEvents } from './events'
@@ -77,6 +84,8 @@ import { routeExtensionApi } from './extension-api'
 import { routePrompts } from './prompts'
 import { routeCliCalls } from './cli-calls'
 import { routeTemplateVariables } from './template-variables'
+import { currentBranchOf } from '../../../shared/git/worktree-output'
+import { repositoryOf } from '../../../shared/sessions/native-folder-facts'
 import type { PromptTextOf } from '../../../shared/prompts/text-of'
 import { extensionApiParts } from './extension-api-parts'
 import { routeUserExtensions } from './user-extensions'
@@ -87,17 +96,6 @@ import type { CoreEvent } from '../../../shared/contract/events'
 
 export type { RouteDependencies } from './route-dependencies'
 
-function sessionRouteParts(
-  parts: RouteDependencies,
-  setupAllowed: ReturnType<typeof setupPolicy>
-): NewSessionRouteDependencies {
-  return {
-    ...parts,
-    holdBackground: parts.list?.holdBackground,
-    chatAllowed: setupAllowed,
-    terminalAllowed: parts.policy?.terminal
-  }
-}
 /** Meldet alle Routen an. Der Abbau meldet sie wieder ab (architecture/64). */
 export function routeAll(
   router: AppRouter,
@@ -110,6 +108,7 @@ export function routeAll(
   const { scopeOf } = scopes
   /** Womit eine Route für ihr Fenster am Tor fragt (agenten-zugriff/43). */
   const operations = { gate: parts.agentGate, registry, scopeOf }
+  const reload = createPageReload({ leave: parts.leave, dialog: system.dialog, scopeOf, registry })
   const setupAllowed = setupPolicy(parts)
   const checkout = { nativeSessions: parts.nativeSessions }
   const newSessionParts = sessionRouteParts(parts, setupAllowed)
@@ -168,7 +167,7 @@ export function routeAll(
   // Was zum Katalog zur Laufzeit gehört: nichts einer abgeschalteten Erweiterung (architecture/123, erweiterungen/16).
   const accepted = (event: CoreEvent) => extensionEvents.accepts(event) && pluginEvents.accepts(event)
   // Nachlesen wie eine Verbindung (architecture/124, 129); erst nach dem Zusammenbau gerufen, wenn der Katalog steht.
-  const since = (cursor: EventId | undefined, keep = (_event: CoreEvent) => true) =>
+  const since = (cursor: EventId | undefined, keep: (event: CoreEvent) => boolean | Promise<boolean> = () => true) =>
     Promise.resolve().then(() => parts.eventJournal.since(cursor, (event) => accepted(event) && keep(event)))
   // Die Routen der Kern-Erweiterungen, je eine in ihrem Bereich (erweiterungen/03), mit dem Schalter der Liste (07).
   const plugins = switchMainPlugins(mainPlugins(traces, sealedGit), router, pluginParts, log, {
@@ -191,6 +190,7 @@ export function routeAll(
   // Auslöser und Warteknoten der Workflows hören auf den Strom und lesen nach wie eine Verbindung (architecture/129).
   const feed = parts.localEvents && { every: parts.localEvents.every, since, accepts: accepted }
   const closedEvent = (event: CoreEvent) => closedEvents(files.dataFolder, RECIPIENT)(event)
+  const routines = routineParts(parts, feed && openToAgents(feed, closedEvent))
   const runs = createEnvironmentRuns({ ...parts, feed, interceptors, closedEvent })
   parts.connectWorkflowRuns(runs)
   parts.connectReview?.(reviewSourcesOf(parts, list, runs.reviewBusy))
@@ -198,9 +198,11 @@ export function routeAll(
   const promptText: PromptTextOf = (id) => parts.prompts.filled(id)
   return disposeAll(
     [
+      ...(routines ? [routines] : []),
       plugins,
       routeApp(router, { ...parts, claude: claudeStatus, shell: system.shell, switchOff, plugins }),
       routeProjectKit(router, operations),
+      routeFeedback(router, parts, operations),
       routeProjectMap(router, operations),
       routeClipboard(router, system.clipboard, registry, log),
       routeCosts(router, costRequestsOf(parts, machine), parts.registry),
@@ -214,13 +216,7 @@ export function routeAll(
       routeExtensionEvents(router, extensionEvents),
       // Die API v1 der Erweiterungen, für Fenster und Erweiterungs-Host (erweiterungen/09).
       routeExtensionApi(router, extensionApiParts(parts)),
-      routeUserExtensions(
-        router,
-        parts.userExtensions,
-        registry,
-        parts.extensionHost,
-        createPageReload({ leave: parts.leave, dialog: system.dialog, scopeOf, registry })
-      ),
+      routeUserExtensions(router, parts.userExtensions, registry, parts.extensionHost, reload),
       // Die Prompttexte (cli-aufrufe/15); der Dienst entsteht im Zusammenbau, die Wege nehmen ihn von dort (17).
       routePrompts(router, parts.prompts, registry),
       routeCliCalls(router, parts.callOverrides, registry, {
@@ -246,12 +242,44 @@ export function routeAll(
           clock: { now: Date.now, wait: (ms) => delay(ms) },
           screenChanges: createStateSource<[]>,
           profile: appFiles.file('remote-control'),
+          autoStart: settings.get('remoteControlAutoStart') && !parts.shareRefused,
+          ...parts.aroundUpdate,
+          agentBranches: parts.agentBranches,
+          agentWakes: parts.agentWakes,
+          askForPages: parts.askForPages,
+          linkOwnChat: parts.linkOwnChat,
+          links: {
+            places: linkPlaces({ ...parts, pathPlatform: pathPlatformFor(platform.id) }, () =>
+              parts.capabilities?.get('pull-request-sessions')
+            ),
+            marks: parts.chatLinks,
+            serially: createSerially()
+          },
+          mentions: mentionPlaces({ ...parts, files }, parts.recentItems),
+          features: backlogFeatures({ ...parts, files }, Date.now),
           pathPlatform: pathPlatformFor(platform.id),
           registry,
+          ownerOf: startOwner(registry, parts.opener.chosenEnvironments),
           recentEnvironments: parts.opener.recentEnvironments,
+          openEnvironments: parts.opener.chosenEnvironments,
+          openProject: parts.openProject,
           list,
           terminals,
           permitted: parts.policy?.terminal ?? (() => false),
+          ...{ favorites: parts.sessionFavorites, reads: createChatReads(parts.chatReads) },
+          groups: parts.chatGroups,
+          order: parts.chatOrder,
+          sessionAgents: parts.sessionAgents,
+          pullOrder: parts.pullOrder,
+          heldMessages: parts.heldMessages,
+          answerSenders: parts.answerSenders,
+          phoneKey: parts.phoneKey,
+          wakes: parts.chatWakes,
+          events: feed && {
+            ...openToAgents(feed, closedEvent),
+            accepts: (name) => pluginEvents.refusal(name) === undefined
+          },
+          watcher,
           start: {
             account: parts.unattendedAccount.of,
             worktrees: chatWorktrees(newSessionParts, {
@@ -262,9 +290,27 @@ export function routeAll(
           },
           pulls: () => parts.capabilities?.get('pull-request-view'),
           pullSessions: () => parts.capabilities?.get('pull-request-sessions'),
+          pullHandover: () => parts.capabilities?.get('pull-request-handover'),
+          inboxChats: () => parts.capabilities?.get('inbox-chats'),
+          routines,
+          agentProfiles: () => parts.capabilities?.get('agent-profiles'),
+          agentPages: () => parts.capabilities?.get('agent-pages'),
+          agentQuestions: () => parts.capabilities?.get('agent-questions'),
           promptText,
+          files,
+          publish: parts.ideaPublish,
+          publishWork: parts.workPublish,
+          quota: parts.providers.quota.ofChat,
+          branchOf: async (cwd) => currentBranchOf(await parts.gitCli.currentBranch(cwd)),
+          repositoryOf: async (root) => {
+            const origin = await parts.gitCli.pushUrls(root, 'origin', false)
+            return repositoryOf('reason' in origin ? undefined : origin.stdout.split('\n')[0])?.url
+          },
+          branches: parts.handedPulls,
           log,
           host: parts.remote,
+          serveShare: parts.serveShare,
+          terminalAdmin: terminalDeviceAdmin(parts),
           dataFolder: files.dataFolder,
           deviceGate: parts.deviceGate,
           devices: parts.devices,
@@ -344,6 +390,7 @@ export function routeAll(
       routeWhiteboards(router, { whiteboards: createWhiteboardFiles({ files }), registry }),
       routeRecent(router, parts.recentItems, files, registry, log),
       routeReleases(router, parts),
+      routeUpdates(router, parts),
       ...routeWorkContextAreas(router, parts),
       routeAutopilot(router, parts.autopilot, registry, prAutomation(parts)),
       routeTerminal(router, {

@@ -5,3 +5,4 @@ export { runningOf, stopIfFree, stopRunning, type StopDependencies } from './sto
 export { coreHeld, type CoreHeld } from './held'
 export { worksInFolder } from './folder-work'
 export { runningShells } from './running-shells'
+export { busyWith, type Busy } from './calm'

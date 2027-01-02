@@ -3,27 +3,17 @@ import { computed, ref } from 'vue'
 import type { PullRequest } from '../../../../shared/pull-requests'
 import { usePrDraftsStore } from '../../stores/pr-drafts'
 import { usePullRequestsStore } from '../../stores/pull-requests'
-import { useSessionsStore } from '../../stores/sessions'
-import { useRightSidebarStore } from '../../stores/right-sidebar'
 import { useMessages } from '../../composables/use-i18n'
-import { titleOf } from '../../sessions/status'
-import { providerName, providerOf } from '../../sessions/session-identity'
+import PrSessions from './PrSessions.vue'
 const props = defineProps<{ pr: PullRequest }>()
 const messages = useMessages()
 const words = computed(() => messages.value.workContexts.prDraft)
 const drafts = usePrDraftsStore()
 const store = usePullRequestsStore()
-const sidebar = useRightSidebarStore()
-const sessions = useSessionsStore()
 const related = computed(() =>
   store.items.filter(
     (p) => p.id !== props.pr.id && p.contextId === props.pr.contextId && p.worktree && !p.closed && !p.merged
   )
-)
-const rows = computed(() =>
-  (sessions.sessions ?? [])
-    .filter((s) => props.pr.sessions?.includes(s.id))
-    .sort((a, b) => b.lastActivity - a.lastActivity)
 )
 const target = ref('')
 const summary = ref('')
@@ -41,14 +31,9 @@ function transfer() {
 <template>
   <section>
     <h3>{{ words.history }}</h3>
-    <ul v-if="rows.length">
-      <li v-for="session in rows" :key="session.id">
-        <button type="button" class="button quiet" @click="sidebar.showSession(session)">
-          {{ titleOf(session) }} · {{ providerName(providerOf(session), messages.providerSettings) }}
-        </button>
-      </li>
-    </ul>
-    <p v-else>{{ words.noSessions }}</p>
+    <PrSessions :pr="pr">
+      <template #none><p>{{ words.noSessions }}</p></template>
+    </PrSessions>
     <details v-if="pr.contextId && related.length">
       <summary>{{ words.transfer }}</summary>
       <label
@@ -72,14 +57,5 @@ summary {
 textarea {
   width: 100%;
   margin: 8px 0;
-}
-ul {
-  list-style: none;
-  padding: 0;
-}
-button.button {
-  white-space: normal;
-  text-align: left;
-  overflow-wrap: anywhere;
 }
 </style>

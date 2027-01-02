@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "format": 3,
+  "environment": "{{ordner:Projekt Übersicht}}",
+  "sessions": {},
+  "links": {
+    "00000000-0000-4000-8000-000000000011": {
+      "tickets": [
+        ".scratch/übersicht/issues/01.md"
+      ],
+      "features": [
+        "übersicht"
+      ],
+      "epics": [
+        "epic-1"
+      ]
+    },
+    "00000000-0000-4000-8000-000000000021": {
+      "tickets": [],
+      "features": [],
+      "epics": [
+        "epic-1"
+      ]
+    }
+  }
+}

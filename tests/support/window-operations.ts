@@ -19,6 +19,7 @@ import { workflowReadingHandlers } from '@src/main/agent-api/workflows/reading-h
 import { workflowSkillHandlers } from '@src/main/agent-api/workflows/skill-handlers'
 import { workflowWritingHandlers } from '@src/main/agent-api/workflows/writing-handlers'
 import { workflowRightsHandlers } from '@src/main/agent-api/workflows/rights-handlers'
+import { grantRequestHandlers } from '@src/main/agent-api/workflows/request-handlers'
 import { workflowRunHandlers } from '@src/main/agent-api/workflows/run-handlers'
 import { workflowStartHandlers } from '@src/main/agent-api/workflows/start-handlers'
 import { workflowSteerHandlers } from '@src/main/agent-api/workflows/steer-handlers'
@@ -28,6 +29,7 @@ import type { EnvironmentServices } from '@src/main/ports/environment-services'
 import { workflowsAskAssistant } from '@src/shared/agent-api/operations/ask-the-workflow-assistant'
 import { boardShowTicketCopy } from '@src/shared/agent-api/operations/show-a-ticket-of-a-worktree'
 import type { TicketCopyViews } from '@src/main/ports/ticket-copy-views'
+import * as requests from '@src/shared/agent-api/operations/ask-for-a-grant'
 import * as change from '@src/shared/agent-api/operations/change-a-ticket'
 import * as features from '@src/shared/agent-api/operations/change-a-feature'
 import * as imports from '@src/shared/agent-api/operations/import-requirements'
@@ -81,7 +83,11 @@ const operations = [
   ...[library.workflowsImportDraft, skills.workflowsSkillWrite],
   ...[skills.workflowsSkillRename, skills.workflowsSkillRemove],
   ...[runs.workflowsWatchRuns, runs.workflowsWatchTriggers, runs.workflowsWatchStack],
+  ...[runs.workflowsListRuns, runs.workflowsShowRun, runs.workflowsListTriggers],
   ...[runs.workflowsStartableAgents, runs.workflowsEffectPlan, runs.workflowsRunBasis],
+  ...[requests.workflowsRequestGrant, requests.workflowsListGrantRequests, requests.workflowsWithdrawGrantRequest],
+  ...[requests.workflowsPendingGrantRequests, requests.workflowsDecideGrantRequest],
+  ...[requests.remoteGrants, requests.remoteDecideGrant],
   ...[rights.workflowsGrant, rights.workflowsRevoke, rights.workflowsSaveSecret, rights.workflowsActivate],
   ...[starts.workflowsStart, starts.workflowsRepeat, starts.workflowsTestService],
   ...[starts.workflowsDeactivate, starts.workflowsCatchUp],
@@ -120,6 +126,7 @@ export function gateOfBoard(
       ...workflowSkillHandlers({ services }),
       ...workflowRunHandlers({ services }),
       ...workflowRightsHandlers({ services }),
+      ...grantRequestHandlers({ services, nameOf: ({ kind }) => (kind === 'client' ? 'Codex' : 'Minimap') }),
       ...workflowStartHandlers({ services }),
       ...workflowSteerHandlers({ services })
     },

@@ -200,6 +200,31 @@ describe('Umgebungs-Fenster', () => {
     expect(log.error).toHaveBeenCalledWith('Oberfläche laden', expect.any(Error))
   })
 
+  it('schließt die Rückfrage bei Erholung über dem zugehörigen Fenster', async () => {
+    const actual = await vi.importActual<typeof import('@src/main/page/page-health')>('@src/main/page/page-health')
+    vi.mocked(watchPageHealth).mockImplementationOnce(actual.watchPageHealth)
+    const cancelled = vi.fn()
+    dialog.message.mockImplementationOnce(
+      (_page, { signal }: { signal: AbortSignal }) =>
+        new Promise<number>((resolve) => {
+          signal.addEventListener('abort', () => {
+            cancelled()
+            resolve(1)
+          })
+        })
+    )
+    const { webContents } = openWindow(environment)
+    webContents.emit('unresponsive')
+    expect(dialog.message).toHaveBeenCalledWith(
+      asContents(webContents),
+      expect.objectContaining({ signal: expect.any(AbortSignal) })
+    )
+    expect(cancelled).not.toHaveBeenCalled()
+    webContents.emit('responsive')
+    expect(cancelled).toHaveBeenCalledOnce()
+    expect(webContents.reload).not.toHaveBeenCalled()
+  })
+
   it('fragt bei einer hängenden Seite „Neu laden“ oder „Warten“ (security/07)', async () => {
     const window = openWindow(environment)
     const ask = vi.mocked(watchPageHealth).mock.calls[0]![1]

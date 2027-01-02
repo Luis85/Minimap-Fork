@@ -8,15 +8,16 @@
 import type { AbsolutePath } from '../../shared/brands'
 import { githubOf } from '../../shared/pr-platform'
 import type { WorkflowRead, WorkflowReport } from '../../shared/pr-actions'
+import { withRemote } from '../../shared/pr-checks'
 import type { PrInspection, PrReason, PrResult, PrSnapshot, PullRequest } from '../../shared/pull-requests'
 import { isOwner } from '../../shared/agent-api/caller'
 import { agentView, type PathCaller } from '../ports/data-folder'
 import type { PrStand } from '../ports/pull-request-git'
 import type { RepositoryView } from '../ports/repository-view'
-import { prChecks } from './checks'
+import { prChecks, projectChecksOf } from './checks'
 import { createFetches, type FetchCall, type Fetches } from './fetches'
 import { lockedBy } from './place'
-import { inspectionSeen, pullRequestSeen } from './seen-pull-request'
+import { inspectionSeen, pullRequestSeen, pullRequestsSeen } from './seen-pull-request'
 import type { PrParts, Workspace } from './workspace'
 
 /** Der Grund, wenn der Ordner selbst oder die Arbeitskopie des Pull Requests für den Aufrufer zu ist. */
@@ -36,22 +37,35 @@ interface LogsQuery extends RunsQuery {
   attempt: number
 }
 
+type Backlog = PrSnapshot & Pick<Workspace, 'unassigned'>
+
+/**
+ * Welche Pull Requests eine Liste nennt; ohne Angabe alle. Was hier wegfällt, prüft niemand auf gesperrte Pfade: Das
+ * kostet je Beschreibung viele Blicke auf die Festplatte (remote-control/373). Verlassen darf sich die Auswahl nur auf
+ * Kennung, Stand und Zeiten, nicht auf Texte und Pfade, denn die sind noch ungekürzt.
+ */
+type Wanted = (items: readonly PullRequest[]) => readonly PullRequest[]
+
 /** Die Fragen für einen Aufrufer in einer Umgebung. */
 interface PullRequestReading {
   /** Ist die ganze Umgebung für den Aufrufer zu? Für Fragen, die nichts aus ihr lesen, etwa nach einem Anspruch. */
   shut(): Promise<boolean>
-  list(): Promise<PrResult<PrSnapshot> | Shut>
+  list(wanted?: Wanted): Promise<PrResult<PrSnapshot> | Shut>
+  /** Die Liste und dazu die Branches ohne Pull Request (remote-control/213). */
+  backlog(wanted?: Wanted): Promise<PrResult<Backlog> | Shut>
   /** `local`: nur der Vergleich aus lokalen Commits, ohne die Plattform zu fragen. */
   inspect(id: string, local: boolean, signal: AbortSignal): Promise<PrResult<PrInspection> | Shut>
   runs(query: RunsQuery, signal: AbortSignal): Promise<PrResult<Pick<Runs, 'runs' | 'more'>> | Shut>
   logs(query: LogsQuery, signal: AbortSignal): Promise<PrResult<Pick<Logs, 'text' | 'truncated'>> | Shut>
 }
 
-type Opened = <T>(
-  root: AbsolutePath,
-  work: (w: Workspace) => Promise<PrResult<T>>,
-  view?: RepositoryView
-) => Promise<PrResult<T>>
+/** Wer liest und was für ihn offen ist. */
+export interface Seen {
+  viewer: PathCaller
+  view: RepositoryView
+}
+
+type Opened = <T>(root: AbsolutePath, work: (w: Workspace) => Promise<PrResult<T>>, seen?: Seen) => Promise<PrResult<T>>
 
 const outside = { reason: 'outside-scope' } as const
 const cancelled = { reason: 'cancelled' } as const
@@ -139,7 +153,19 @@ export function createReading(parts: PrParts, opened: Opened, fetches: Fetches) 
     sources: PrParts,
     { value }: { value: PrInspection }
   ): Promise<{ value: PrInspection }> {
-    return { value: { ...value, workflows: await prChecks(sources, root, pr, value.head) } }
+    const [workflows, projectChecks] = await Promise.all([
+      prChecks(sources, root, pr, value.head),
+      projectChecksOf(sources, root, pr, value)
+    ])
+    return {
+      value: {
+        ...value,
+        workflows,
+        ...(projectChecks && {
+          projectChecks: withRemote(projectChecks, value.checks, value.checksPassed !== undefined)
+        })
+      }
+    }
   }
 
   /** CI-Läufe gibt es nur bei GitHub; ohne Plattform und bei einer anderen ist es ein Grund, keine leere Liste. */
@@ -196,24 +222,31 @@ export function createReading(parts: PrParts, opened: Opened, fetches: Fetches) 
           shut = !(await view.at(hit.value.worktree))
           return shut ? { reason: 'missing' } : work(hit.value, view)
         },
-        view
+        { viewer, view: view.forList() }
       )
       return shut ? outside : answer
     }
     const first = isOwner(viewer)
     const sources = first ? parts : { ...parts, files: agentView(parts.files, viewer) }
+    async function backlog(wanted: Wanted = (items) => items): Promise<PrResult<Backlog> | Shut> {
+      const view = (await parts.git.view(root, viewer))?.forList()
+      if (!view) return outside
+      return opened<Backlog>(
+        root,
+        async ({ view: shown, unassigned }) => ({
+          value: { ...shown, items: await pullRequestsSeen(wanted(shown.items), view), unassigned }
+        }),
+        { viewer, view }
+      )
+    }
     return {
       shut: async () => !(await parts.git.view(root, viewer)),
-      async list() {
-        const view = await parts.git.view(root, viewer)
-        if (!view) return outside
-        return opened<PrSnapshot>(
-          root,
-          async ({ view: shown }) => ({
-            value: { ...shown, items: await Promise.all(shown.items.map((pr) => pullRequestSeen(pr, view))) }
-          }),
-          view
-        )
+      backlog,
+      async list(wanted) {
+        const listed = await backlog(wanted)
+        if ('reason' in listed) return listed
+        const { unassigned: _unassigned, ...value } = listed.value
+        return { value }
       },
       inspect: (id, local, signal) =>
         onOne(id, async (pr, view) => {

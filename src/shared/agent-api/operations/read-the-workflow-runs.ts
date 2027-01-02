@@ -1,6 +1,6 @@
 /**
  * Anwendungsfall „Die Workflow-Läufe lesen“ (workflow-board/88): die Läufe mit Prüfpunkten und Verbrauch, die Auslöser und
- * der Stapel der Autopiloten als Ströme, dazu Wirkungsplan, Belegbasis und die Anbieter, die gerade starten können. Keine
+ * der Stapel der Autopiloten als Ströme, Läufe und Auslöser auch in Kurzform als Antwort (checks/10), dazu Wirkungsplan, Belegbasis und die Anbieter, die gerade starten können. Keine
  * Operation startet einen Lauf oder erteilt ein Recht, und jede läuft ohne Fenster. Rein.
  */
 import * as v from 'valibot'
@@ -10,8 +10,9 @@ import { basisPair } from '../../workflow/evidence-basis'
 import { stackViewSchema } from '../../workflows/autopilots/stack-view'
 import { effectPlanSchema } from '../../workflows/effects'
 import { runsViewChangeSchema, runsViewSchema, triggersViewSchema } from '../../workflows/runs-view'
-import { defineOperation } from '../define-operation'
-import { planReasons } from '../workflow-run-reasons'
+import { REPORT_ROWS, runReportSchema, runSummarySchema } from '../../workflows/run-report'
+import { COMMON_REASONS, defineOperation } from '../define-operation'
+import { planReasons, startReasons } from '../workflow-run-reasons'
 
 const read = { useCase: 'read-the-workflow-runs', access: 'see', effect: 'read', needsApp: true } as const
 const nothing = v.strictObject({})
@@ -65,6 +66,58 @@ export const workflowsWatchStack = defineOperation({
     'computer is not in it. First the whole stack, then the whole stack again after each change.'
 })
 
+const unreadable = {
+  unavailable: planReasons.unavailable,
+  corrupt: startReasons.corrupt,
+  sensitive: planReasons.sensitive
+} as const
+const UNREADABLE = 'unavailable, corrupt, sensitive: the journal cannot be read right now or contains a secret.'
+const rows = v.pipe(v.number(), v.safeInteger(), v.minValue(1), v.maxValue(REPORT_ROWS))
+
+export const workflowsListRuns = defineOperation({
+  ...read,
+  id: 'workflows.list-runs',
+  input: v.strictObject({ workflow: v.optional(runKey), after: v.optional(runKey), limit: v.optional(rows) }),
+  output: v.strictObject({ runs: v.array(runSummarySchema), more: v.boolean() }),
+  reasons: { 'not-found': COMMON_REASONS['not-found'], ...unreadable },
+  description:
+    'The workflow runs of your environment, newest first, each in short: workflow, status, start, end, "durationMs" ' +
+    '(without the time Minimap halted it) and "blockedBy", why it does not go on. "workflow" (its id) keeps only its ' +
+    `runs. Ended runs stay for 90 days; the older ones follow by the time they ended. "limit": 1 to ${REPORT_ROWS}, default 20; if "more" is true, pass the last "runId" as "after". ` +
+    `not-found: there is no such run in "after". ${UNREADABLE}`,
+  example: { workflow: 'review', limit: 5 }
+})
+
+export const workflowsShowRun = defineOperation({
+  ...read,
+  id: 'workflows.show-run',
+  input: v.strictObject({ run: runKey, after: v.optional(v.pipe(v.number(), v.safeInteger(), v.minValue(1))) }),
+  output: runReportSchema,
+  reasons: { 'not-found': COMMON_REASONS['not-found'], ...unreadable },
+  description:
+    'One workflow run with its steps and results, for example after workflows.start: "steps" with state, start, end ' +
+    'and duration, "values" with the inputs and the outputs of the steps ("<step>.<output>"). A long text keeps only ' +
+    `its end; "shortened" names it. At most ${REPORT_ROWS} steps; if "more" is true, pass the last "invocationId" as ` +
+    '"after". The status is that of now: ask again while it is "running". ' +
+    `not-found: no such run in this environment. ${UNREADABLE}`,
+  example: { run: '3f0c1d2e-0000-4000-8000-000000000000' }
+})
+
+export const workflowsListTriggers = defineOperation({
+  ...read,
+  id: 'workflows.list-triggers',
+  input: nothing,
+  output: v.strictObject({
+    entries: triggersViewSchema.entries.entries,
+    grantsUnreadable: triggersViewSchema.entries.grantsUnreadable
+  }),
+  reasons: unreadable,
+  description:
+    'The activated triggers (autopilots) of your environment as they are now: workflow, version, status (waiting, ' +
+    'active or paused with its reason), how many events wait and what was missed. "grantsUnreadable": no grant counts ' +
+    `right now, so none of them starts a run. ${UNREADABLE}`
+})
+
 export const workflowsStartableAgents = defineOperation({
   ...read,
   id: 'workflows.startable-agents',
@@ -80,11 +133,11 @@ export const workflowsEffectPlan = defineOperation({
   ...read,
   id: 'workflows.effect-plan',
   input: v.strictObject({ id: runKey, version: runKey, file: runKey }),
-  output: v.strictObject({ plan: effectPlanSchema, calls: v.array(calledWorkflow) }),
+  output: v.strictObject({ plan: effectPlanSchema, granted: v.boolean(), calls: v.array(calledWorkflow) }),
   reasons: planReasons,
   description:
     'What a published version of a workflow would do: the rights each step needs ("permissions"), and the same for ' +
-    'every workflow it calls, with "granted": whether the human already allowed that version on this computer. It ' +
+    'every workflow it calls, each with "granted": whether the human already allowed that version on this computer. It ' +
     'grants and starts nothing. "id", "version" and "file" come from workflows.list. changed: no such version in this ' +
     'file, or a workflow it calls is not there. denied: assigned to someone else, or a step may not run here. ' +
     'profile: the rights of an agent step cannot be determined. target: a step has no valid target. unavailable: a ' +

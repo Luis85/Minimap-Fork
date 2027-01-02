@@ -204,9 +204,17 @@ export const usePrDraftsStore = defineStore('pr-drafts', () => {
   }
   async function linkedSession(sessionId: SessionId, contextId: string, path: string, pr?: PullRequest) {
     const links = useWorkContextSessionsStore()
-    if (!(await links.choose(sessionId, contextId)) || links.blocks(sessionId)) return false
-    if (!(await showSession(sessionId, path))) return false
-    return !pr || associate(pr, sessionId)
+    if (!(await links.choose(sessionId, contextId))) return undefined
+    const chosen = links.chosenTarget(sessionId, contextId)
+    if (!chosen || !(await showSession(sessionId, path))) return undefined
+    await links.waitForPreview(contextId)
+    if (!chosen()) return undefined
+    if (pr) {
+      if (!(await associate(pr, sessionId))) return undefined
+      // Auch während der Zuordnung am PR kann die Liste die Rechte neu abfragen.
+      await links.waitForPreview(contextId)
+    }
+    return chosen
   }
   async function start(
     draft: PrDraft,
@@ -222,7 +230,11 @@ export const usePrDraftsStore = defineStore('pr-drafts', () => {
     if (review && options.profile !== 'read-only') return false
     const sessionId = await open(draft, path, instance)
     if (!sessionId) return false
-    if (!(await linkedSession(sessionId, contextId, path, pr))) return false
+    const chosen = await linkedSession(sessionId, contextId, path, pr)
+    if (!chosen?.()) {
+      draft.submitted = false
+      return false
+    }
     draft.submitted = true
     const reply = await useNativeChatStore().start({
       sessionId,

@@ -418,3 +418,26 @@ it('bietet bei fehlendem Diff „Commits holen“ an und liest danach neu; bis d
   expect(wrapper.text()).toContain('+neu')
   expect(wrapper.text()).not.toContain('Diff nicht verfügbar.')
 })
+it.each(['github', 'azure-devops'] as const)(
+  'zeigt bei %s den Stand der Plattform und sagt ruhig, was der Rechner anders hat (remote-control/312)',
+  async (kind) => {
+    const { wrapper, press, open, answer, store } = await page(kind)
+    await open()
+    await answer({ value: { ...inspected, apart: { ahead: 2 } } })
+    const said = () => wrapper.find('.pr-apart')
+    expect(said().text()).toBe(`Auf dem Rechner liegen 2 Commits, die noch nicht auf ${names[kind]} sind`)
+    expect(said().attributes('role')).toBe('status')
+    expect(wrapper.find('[role="alert"]').exists()).toBe(false)
+    await press('Änderungen')
+    expect(wrapper.text()).toContain('+neu')
+    store.inspection = { ...inspected, apart: { ahead: 1, rewritten: true } }
+    await flushPromises()
+    expect(said().text()).toBe(
+      `Der Branch wurde auf ${names[kind]} umgeschrieben, auf dem Rechner liegt noch der alte Stand. ` +
+        `Auf dem Rechner liegt 1 Commit, der noch nicht auf ${names[kind]} ist`
+    )
+    store.inspection = inspected
+    await flushPromises()
+    expect(said().exists()).toBe(false)
+  }
+)

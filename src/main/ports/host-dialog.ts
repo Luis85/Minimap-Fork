@@ -1,6 +1,6 @@
 /**
  * Port „Dialoge“: Meldungen, Ordner- und Dateiwahl und der Fehler beim Start, wie der
- * Hauptprozess sie vom System braucht (architecture/47). Nur JSON und `WindowConnection`.
+ * Hauptprozess sie vom System braucht (architecture/47). JSON, `WindowConnection` und ein optionales Abbruchsignal.
  * Umgesetzt in `adapters/electron/dialog.ts`; E2E reicht Fakes hinein.
  */
 import type { AbsolutePath } from '../../shared/brands'
@@ -13,6 +13,8 @@ interface DialogMessage {
   buttons?: string[]
   defaultId?: number
   cancelId?: number
+  /** Schließt die Meldung wie ein Abbruch. Auf macOS braucht sie dafür ein Elternfenster. */
+  signal?: AbortSignal
 }
 
 /** Warum eine gewählte Datei nicht geschrieben wurde: `denied` ohne Rechte am Ort, `io` sonst. */

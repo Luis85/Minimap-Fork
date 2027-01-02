@@ -3,7 +3,8 @@ import { describe, expect, it, vi } from 'vitest'
 import { createPullRequestGit } from '@src/main/adapters/git-cli/pr-git'
 import { createGitHubClient } from '@src/main/adapters/github-cli'
 import { ghFailure } from '@src/main/adapters/github-cli/command'
-import { readPulls, type GitHubAsk } from '@src/main/adapters/github-cli/pr-watch'
+import { readPulls } from '@src/main/adapters/github-cli/pr-watch'
+import type { GitHubAsk } from '@src/main/adapters/github-cli/query'
 
 const repository = 'org/demo'
 const head = 'a'.repeat(40)
@@ -49,7 +50,7 @@ async function only(entry: object) {
 }
 
 describe('Stand der Pull Requests von GitHub', () => {
-  it('braucht im Takt eine Anfrage, ohne Titel, Beschreibung und Kommentare', async () => {
+  it('braucht im Takt eine Anfrage, ohne Titel und Texte', async () => {
     const closed = page([row(3, { state: 'MERGED' })])
     const ask = asking(listed(7, { open: page([row(4), row(7)]), closed }))
     const reply = await readPulls(ask, repository, { repository, highest: 4, open: [4] })
@@ -59,7 +60,7 @@ describe('Stand der Pull Requests von GitHub', () => {
     })
     const args = ask.mock.calls[0]?.[0] ?? []
     expect(args).toEqual(expect.arrayContaining(['owner=org', 'name=demo', 'open=true', 'closed=true']))
-    expect(args.at(-1)).not.toMatch(/\b(title|body|comments)\b/)
+    expect(args.at(-1)).not.toMatch(/\b(title|body\w*)\b/)
   })
 
   it('nennt je Label, wann es zuletzt gesetzt wurde', async () => {
@@ -135,6 +136,24 @@ describe('Stand der Pull Requests von GitHub', () => {
     [rollup('PENDING', [], [['PENDING', 1]]), 'running']
   ])('nennt die Prüfungen erst beendet, wenn keine mehr läuft: %j', async (checks, expected) => {
     expect(await only(row(1, {}, checks))).toMatchObject({ checks: expected })
+  })
+
+  it.each<[Counts, Counts, boolean]>([
+    [partly, [], true],
+    [[['TIMED_OUT', 1]], [], true],
+    [[['IN_PROGRESS', 2]], [['ERROR', 1]], true],
+    [
+      [
+        ['FAILURE', 0],
+        ['CANCELLED', 1],
+        ['SKIPPED', 1],
+        ['IN_PROGRESS', 1]
+      ],
+      [],
+      false
+    ]
+  ])('nennt eine rote Prüfung, während andere laufen: %j %j', async (runs, statuses, failing) => {
+    expect(await only(row(1, {}, rollup('PENDING', runs, statuses)))).toMatchObject({ checks: 'running', failing })
   })
 
   it('zählt Prüfungen eines anderen Kopfs nicht', async () => {

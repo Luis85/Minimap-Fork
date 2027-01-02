@@ -46,6 +46,8 @@ type Cursor = { reference: number; image: number; skill: number }
 
 /** Die Blöcke eines Verweises mit seinem Teil aus der Eingabe; fehlt der Teil, ein Grund. */
 function blocksOf(ref: WireReference, input: PromptInput, next: Cursor): Block[] | Refused<PromptReason> {
+  // Ein Eintrag oder eine Ansicht aus Minimap ist nur ein Hinweis: ohne Inhalt.
+  if (ref.kind === 'minimap-item' || ref.kind === 'minimap-view') return [textBlock(ref)]
   if (ref.kind === 'skill') {
     const skill = input.skills[next.skill++]
     if (!skill || skill.id !== ref['id']) return { reason: 'invalid-reference' }

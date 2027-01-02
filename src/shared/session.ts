@@ -3,6 +3,9 @@ import type { Failure } from './failure'
 import type { Messages } from './i18n'
 import type { SessionId } from './brands'
 import type { SetupOrigin } from './git/worktree-setup'
+import type { MinimapItemKind } from './sessions/minimap-item'
+import type { ViewPlace } from './sessions/minimap-view'
+import type { WokenBy } from './sessions/woken-by'
 
 /** Die vier Status, der dringendste zuerst. */
 export const sessionStatuses = ['needs-you', 'free', 'running', 'ended'] as const
@@ -150,6 +153,8 @@ export interface Session {
   replaces?: SessionId[] | undefined
   /** Die Session, aus der diese mit `claude --bg` gestartet wurde (ihre heutige ID). Fehlt, wenn das unbekannt ist. */
   startedFrom?: SessionId | undefined
+  /** Die Sessions, aus denen sie abzweigte oder zusammengeführt wurde (remote-control/72). */
+  origins?: SessionId[] | undefined
   title?: string | undefined
   model?: string | undefined
   lastMessage?: string | undefined
@@ -180,13 +185,36 @@ export interface OpenQuestion {
   options: { label: string; description?: string | undefined }[]
 }
 
+/** Ein Eintrag aus Minimap an einer Nachricht; ohne `id` ist nicht bekannt, wo es ihn zu sehen gibt. `view` nur an der Ansicht. */
+interface SentItem {
+  kind: MinimapItemKind | 'view'
+  id?: string | undefined
+  title: string
+  view?: ViewPlace | undefined
+}
+
 /** Ein Eintrag im Verlauf der Leseansicht. */
 export type HistoryEntry =
-  | { kind: 'message'; role: 'user' | 'assistant'; text: string }
+  /** `images`: so viele Bilder trug die Nachricht. `woken`: Kein Mensch schrieb sie, Minimap weckte den Chat. */
+  | {
+      kind: 'message'
+      role: 'user' | 'assistant'
+      text: string
+      /** Wann der Agent sie bekam oder begann, sie zu schreiben, in Millisekunden; fehlt, wo es niemand festhielt. */
+      at?: number | undefined
+      images?: number | undefined
+      files?: string[] | undefined
+      woken?: WokenBy[] | undefined
+      /** Der Chat konnte Arbeitsstände nicht prüfen und ließ Quellen und Übergaben weg. */
+      contextOmitted?: true | undefined
+      /** Einträge aus Minimap und die Ansicht am Handy, die der Nutzer anhängte. */
+      mentions?: SentItem[] | undefined
+    }
   /**
    * Ein Werkzeug-Aufruf oder ein Subagent, eingeklappt mit seinem Namen. `target` nennt Datei, Befehl, Suchmuster oder
    * Adresse, maskiert und gekürzt, nur zur Anzeige; es fehlt, wenn der Anbieter oder der Aufruf keines nennt.
    * `questions` steht nur an einem Aufruf, der den Nutzer fragt und noch keine Antwort hat (remote-control/06).
+   * `note`: warum Minimap den Aufruf selbst ablehnte (remote-control/200).
    */
   | {
       kind: 'tool'
@@ -194,6 +222,7 @@ export type HistoryEntry =
       subagent: boolean
       target?: string | undefined
       questions?: OpenQuestion[] | undefined
+      note?: string | undefined
     }
 
 /** Die Session mit dieser ID. Nach `/bg` kann es ihre frühere sein. */

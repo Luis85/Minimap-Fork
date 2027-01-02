@@ -1,6 +1,6 @@
 import { caller } from '../runs/family'
 import type { WorkflowRun } from '../../../shared/workflows/journal'
-import type { EngineValues } from '../../../shared/workflows/engine'
+import { workflowResult } from '../../../shared/workflows/result'
 import { serviceAction, serviceInputs, serviceOutputs, workflowCall } from '../../../shared/workflows/service'
 import { haltedFor } from '../../../shared/workflows/halt'
 import { serviceTiming, startDeadline } from '../services/timing'
@@ -32,14 +32,8 @@ function finalOutcome(run: WorkflowRun): WorkflowOutcome | undefined {
   const state = run.checkpoints.at(-1)?.state
   if (!state) return { kind: 'unknown' }
   if (state.status === 'completed') {
-    const outputs: EngineValues = {}
-    for (const [key, value] of Object.entries(state.values)) {
-      const [node, field, ...tail] = key.split('.')
-      if (!node || !field || tail.length || !state.completed.includes(node)) continue
-      if (Object.hasOwn(outputs, field)) return { kind: 'unknown' }
-      outputs[field] = value
-    }
-    return { kind: 'complete', outputs }
+    const outputs = workflowResult(run.definition, state)
+    return outputs ? { kind: 'complete', outputs } : { kind: 'unknown' }
   }
   // Blockiert, gescheitert und abgelehnt sind kein Ende: Der Schritt lässt sich wiederholen, der Aufrufer wartet.
   return ['stopped', 'cancelled'].includes(state.status) ? { kind: 'unknown' } : undefined
@@ -60,8 +54,8 @@ function recursive(runs: Parts['runs'], parent: WorkflowRun, child: string) {
 }
 
 /** Der aufgerufene Lauf arbeitet im Worktree des ersten und startet Sessions wie er (workflows/74). */
-function inheritedFrom({ pull, runId, unattended }: WorkflowRun) {
-  return { pull: pull && { ...pull, owner: pull.owner ?? runId }, unattended }
+function inheritedFrom({ pull, runId, unattended, worktree }: WorkflowRun) {
+  return { pull: pull && { ...pull, owner: pull.owner ?? runId }, unattended, worktree }
 }
 
 export function createChildCalls(parts: Parts) {

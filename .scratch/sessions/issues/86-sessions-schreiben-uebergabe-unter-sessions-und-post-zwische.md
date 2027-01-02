@@ -43,6 +43,7 @@ Einträge (3): `native.transfer`, `native.teamLaunch`, `native.mailCommand`. Ein
 
 ## Comments
 
+- 30.12.2026 · Vom Nutzer entschieden: Neben Nachricht und Antwort gibt es den Hinweis, der keinen Lauf startet. remote-control/253 baut ihn und wird vorgezogen; dieses Ticket übernimmt Name und Form der Operation von dort.
 - 27.12.2026 · Kriterien nach der Ergänzung von E50 nachgezogen, vom Nutzer bestätigt (im Chat der Leitung). Festgelegt sind Absender, Freigabe durch den Menschen, Warten statt Abweisen und eine Antwort je Nachricht.
 
 - 2026-12-25 (Art-Director, E278): Letztes Kriterium neu (PLAN79-8). Was vorher galt und was jetzt gilt, steht in [agenten-zugriff/65](../../agenten-zugriff/issues/65-minimaps-datenordner-bleibt-fuer-alle-ausser-dem-besitzer-zu.md). Es liegt über agenten-zugriff/54 vor diesem Ticket.

@@ -31,6 +31,30 @@ const LISTENER_SETS: Record<string, string> = {
     'Zustand des MCP-Endpunkts für Tray und Einstellungen, und die Erneuerung des Tokens, aus der mcp-endpoint.token-renewed entsteht.',
   'src/main/mcp-endpoint/monitor.ts':
     'Stand der verbundenen MCP-Clients und ihrer letzten Aufrufe für die Ansicht der Server; ein Zustand, keine Tatsache.',
+  'src/main/device-sessions/favorites.ts':
+    'Die gemerkten Chats an die Listen der Handys und Fenster; ein Zustand in den App-Daten.',
+  'src/main/remote-control/shares.ts':
+    'Ob die eine Freigabe läuft und wer sie eingeschaltet hat, an das Terminal von serve --remote; ein Zustand des Kerns.',
+  'src/main/device-sessions/share-sources.ts':
+    'Dass eine Freigabe begann, an die Zustellung wartender Antworten; ein Zustand der Freigabe.',
+  'src/main/device-sessions/chat-reads.ts':
+    'Welche Chats Ungelesenes haben, an dieselben Listen; ein Zustand in den App-Daten.',
+  'src/main/device-sessions/groups.ts':
+    'Die eigenen Gruppen der Chats an dieselben Listen; ein Zustand in den App-Daten.',
+  'src/main/device-sessions/agent-sessions.ts':
+    'Welche Session zu welchem Agenten gehört, an dieselben Listen; ein Zustand in den App-Daten.',
+  'src/main/device-sessions/order.ts':
+    'Die eigene Reihenfolge der Chats an dieselben Listen; ein Zustand in den App-Daten.',
+  'src/main/device-sessions/lapsed-messages.ts':
+    'Welche Nachrichten verfallen sind, an die Ansicht ihres Chats am Handy; ein Zustand in den App-Daten.',
+  'src/main/device-sessions/chat-references.ts':
+    'Dass der Bereich eines Chats bekannt wurde, an seine Ansicht am Handy; ein Zustand je Session.',
+  'src/main/device-sessions/waiting-messages.ts':
+    'Welche Nachrichten eines Chats noch warten, an seine Ansicht am Handy; ein Zustand je Session.',
+  'src/main/device-sessions/wakes.ts':
+    'Worauf ein Chat wartet (Abos und Wiedervorlage), an seine Ansicht und an die Quelle der Pull Requests; ein Zustand je Session.',
+  'src/main/device-sessions/idea-publisher.ts':
+    'Dass sich der Stand einer Veröffentlichung zum Draft-PR änderte, an die Ansicht der Session am Handy; ein Zustand je Session.',
   'src/main/ipc/frame-server.ts':
     'Schließt beim Abbau jede offene Verbindung; Rückrufe zum Aufräumen, keine Meldungen.',
   'src/main/agent-inbox/access.ts':
@@ -51,6 +75,8 @@ const LISTENER_SETS: Record<string, string> = {
     'Grants des Prüftabs je Umgebung für die Routen des Studios; ein Zustand der Freigaben, nur im Hauptprozess.',
   'src/main/studio/assignment-changes.ts':
     'Zuordnung Prototyp → Session je Umgebung, die Studio und Designsysteme teilen (N14); ein Zustand.',
+  'src/main/work-contexts/changes.ts':
+    'Ursprung von `work-context.*`; der Zusammenbau macht daraus Ereignisse des Kerns',
   'src/main/work-contexts/work-contexts.ts':
     'Bestätigte Transaktionen der Arbeitsstände an ihre Ansichten (announceSettled), ein Zustand je Stand.',
   'src/main/work-contexts/events.ts':

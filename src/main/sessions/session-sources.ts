@@ -39,6 +39,8 @@ export interface SessionSources {
   recentEnvironments(): readonly { path: AbsolutePath }[]
   /** Jede offene Umgebung, auch ohne Fenster (agenten-zugriff/47); ohne Angabe nur die der Fenster. */
   openEnvironments?(): readonly AbsolutePath[]
+  /** Ebenso, ohne die, die nur ein Client-Token öffnete: Ein Gerät sieht sie nicht als offen. Ohne Angabe alle. */
+  chosenEnvironments?(): readonly AbsolutePath[]
   /**
    * Sessions, die Erweiterungen selbst führen (`ownSessions`, Inbox: ihre Turns), auch aus früheren Läufen. Die Liste
    * zeigt sie nicht (erweiterungen/08).
@@ -57,8 +59,8 @@ export interface SessionSources {
    * Sessions gehören weiter dazu, nur lesbar, als „Worktree entfernt“.
    */
   removedWorktreesOf?(environmentPath: string): readonly string[]
-  /** Die Arbeitsordner der gemeldeten Sessions einer Umgebung sind andere, oder eine Session in einem Worktree hat einen anderen Status. */
-  sessionCwdsChanged?(environmentPath: string): void
+  /** In diesen Ordnern kam oder ging eine Session der Umgebung, oder eine in einem Worktree hat einen anderen Status. */
+  sessionCwdsChanged?(environmentPath: string, folders: readonly string[]): void
   /**
    * Der Sink der Ereignisse: Status und Ende der Sessions (erweiterungen/14, Quelle `session-events.ts`). Die nativen
    * Sessions melden über `watchNative` (session-ereignisse/02).

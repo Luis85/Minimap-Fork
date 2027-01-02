@@ -13,8 +13,10 @@ import { defaultImportFields } from '@src/shared/workflow/import/mapping'
 import { recordMarking } from '@src/shared/studio/marking-replay'
 import { DRAFT_QUESTION } from '@tests/fakes/assistant-runtime'
 import { decisionExamples } from '@tests/support/decision-examples'
+import { feedbackExamples } from '@tests/support/feedback-examples'
 import { reviewWriteExamples } from '@tests/support/review-write-examples'
 import { ASSET_ID, reviewedTicket } from '@tests/support/reviewed-ticket'
+import { finishedRun } from '@tests/support/finished-run'
 import { runServiceOver } from '@tests/support/run-services'
 import { skillExamples } from '@tests/support/skill-examples'
 import { workflowProject } from '@tests/support/workflow-project'
@@ -83,7 +85,34 @@ export const examples: Record<Id, readonly [Input, ...Input[]]> = {
     { name: 'Prüfen', workflow: 'pruefen', trigger: { event: 'ticket.moved', where: { to: 'done' } }, parallel: 2 }
   ],
   'autopilots.withdraw': [{ proposal: 'vorschlag-1' }],
+  'chat.rename': [{ name: 'Projektleitung' }],
+  'chat.branch': [{ task: 'Export bauen' }],
+  'chat.subscribe': [
+    { event: 'pull-requests.checks-finished', where: { number: '12' }, once: true },
+    { file: 'plan.md', days: 1 }
+  ],
+  'chat.subscriptions': [{}],
+  'chat.unsubscribe': [{}, { subscription: 'abo-1' }],
+  'chat.schedule': [{ minutes: 30, reason: 'Nachsehen' }],
+  'chat.scheduled': [{}],
+  'chat.unschedule': [{}],
+  'chat.request-pages': [{}],
+  'chat.links': [
+    {},
+    { link: { kind: 'ticket', id: 'alpha/01' }, replace: true },
+    { unlink: { kind: 'epic', id: 'handy' } },
+    {
+      link: [
+        { kind: 'ticket', id: 'alpha/01', working: true },
+        { kind: 'pull-request', id: '12' }
+      ],
+      unlink: [{ kind: 'feature', id: 'alpha' }]
+    }
+  ],
   'core.status': [{}],
+  'core.start-recording': [{}, { minutes: 3 }],
+  'core.stop-recording': [{}],
+  'core.recording': [{}],
   'catalog.list': [{}],
   'catalog.describe': [{ operation: 'view.show' }, { operation: 'catalog.describe' }],
   'board.show': [{}, { feature: 'alpha' }],
@@ -169,6 +198,9 @@ export const examples: Record<Id, readonly [Input, ...Input[]]> = {
   'workflows.restore': [{ ...VERSION, next: 'Wieder.bpmn', id: 'wieder' }],
   'workflows.import-draft': [{ text: WORKFLOWS.xml, file: 'Neu.bpmn', id: 'neu', mappings: [] }],
   ...eachOnce(skillExamples({ id: WORKFLOWS.id, version: '1' })),
+  'workflows.list-runs': [{}],
+  'workflows.show-run': [{ run: 'lauf' }],
+  'workflows.list-triggers': [{}],
   'workflows.startable-agents': [{}],
   'workflows.effect-plan': [{ id: WORKFLOWS.id, version: '1', file: WORKFLOWS.published }],
   'workflows.run-basis': [{ runId: 'lauf', head: 'a'.repeat(40) }],
@@ -176,6 +208,11 @@ export const examples: Record<Id, readonly [Input, ...Input[]]> = {
   'workflows.revoke': [{ file: WORKFLOWS.published }],
   'workflows.save-secret': [{ name: 'registry', value: 'geheim' }],
   'workflows.activate': [{ plan: { id: 'review', version: '1', file: 'Review.bpmn', permissions: [] }, values: {} }],
+  'workflows.request-grant': [{ id: 'review', version: '1', file: 'Review.bpmn', reason: 'Prüft den Fix.' }],
+  'workflows.list-grant-requests': [{}],
+  'workflows.withdraw-grant-request': [{ request: 'bitte' }],
+  'workflows.pending-grant-requests': [{}],
+  'workflows.decide-grant-request': [{ request: 'bitte', seen: 'a', decision: 'decline' }],
   'workflows.start': [{ id: 'review', version: '1', file: 'Review.bpmn', values: { go: true } }],
   'workflows.repeat': [
     { path: '.scratch/a/issues/01-a.md', hash: 'h', index: 0, head: 'a'.repeat(40), id: 'review', version: '1' }
@@ -223,10 +260,71 @@ export const examples: Record<Id, readonly [Input, ...Input[]]> = {
   'devices.set-rights': [{ device: '0b7a1f52-6f0c-4b7e-9a55-3f1d2c4e5a60', control: true }],
   'devices.revoke': [{ device: '0b7a1f52-6f0c-4b7e-9a55-3f1d2c4e5a60' }],
   'remote.projects': [{}],
+  'remote.grants': [{ project: '72735b70-acda-4680-820c-de02ba3f46b4' }],
+  'remote.decide-grant': [
+    {
+      project: '72735b70-acda-4680-820c-de02ba3f46b4',
+      request: 'bitte',
+      seen: 'a',
+      decision: 'decline',
+      confirmed: true
+    }
+  ],
+  'remote.checks': [{ project: '72735b70-acda-4680-820c-de02ba3f46b4' }],
+  'remote.check-content': [{ project: '72735b70-acda-4680-820c-de02ba3f46b4', name: 'lint' }],
+  'remote.check-document': [{ project: '72735b70-acda-4680-820c-de02ba3f46b4', name: 'dod', commit: 'a'.repeat(40) }],
+  'remote.save-check-group': [{ project: '72735b70-acda-4680-820c-de02ba3f46b4', title: 'Kriterien', required: true }],
+  'remote.order-check': [
+    { project: '72735b70-acda-4680-820c-de02ba3f46b4', name: 'lint', version: '1', order: 'run', confirmed: true }
+  ],
+  'remote.access-requests': [{ project: '72735b70-acda-4680-820c-de02ba3f46b4' }],
+  'remote.decide-access': [
+    {
+      project: '72735b70-acda-4680-820c-de02ba3f46b4',
+      holder: { kind: 'client', clientId: 'codex-1' },
+      since: 1,
+      decision: 'decline',
+      confirmed: true
+    }
+  ],
+  'remote.arrange-pull': [
+    {
+      project: '5b0c7c1e-0a44-4a5e-9f0c-0d6a5a3f1b21',
+      pull: '0b7a1f52-6f0c-4b7e-9a55-3f1d2c4e5a60',
+      spot: { how: 'top' }
+    }
+  ],
+  'remote.change-pull-check': [
+    {
+      project: '5b0c7c1e-0a44-4a5e-9f0c-0d6a5a3f1b21',
+      order: {
+        pull: '0b7a1f52-6f0c-4b7e-9a55-3f1d2c4e5a60',
+        change: { kind: 'remove', name: 'lint', revision: 'r1' },
+        confirmed: true
+      }
+    }
+  ],
+  'remote.link-pull-tickets': [
+    {
+      project: '5b0c7c1e-0a44-4a5e-9f0c-0d6a5a3f1b21',
+      order: { pull: '0b7a1f52-6f0c-4b7e-9a55-3f1d2c4e5a60', link: ['.scratch/a/issues/01-a.md'], unlink: [] }
+    }
+  ],
+  'remote.rank-backlog': [
+    { project: '5b0c7c1e-0a44-4a5e-9f0c-0d6a5a3f1b21', kind: 'epic', id: 'bau', spot: { how: 'top' }, revision: 'r1' }
+  ],
+  'remote.report-view': [{ shown: true, step: 1 }],
+  'remote.mark-read': [{ session: 's1', sequence: 1 }],
+  'remote.routines': [{ project: '5b0c7c1e-0a44-4a5e-9f0c-0d6a5a3f1b21', action: { kind: 'list' } }],
+  'remote.assign-agent': [{ session: 's1', more: [], agent: 'agent:design' }],
+  'remote.answer-question': [
+    { session: 's1', question: 'q1', answer: { version: 1, eventId: 'e1', action: 'decline' } }
+  ],
   'remote.input': [{ session: 's1', kind: 'prompt', prompt: 'Test', sequence: 1 }],
   'devices.revoke-all': [{}],
   'devices.accept-certificate': [{ fingerprint: 'AB:'.repeat(31) + 'AB' }],
   'devices.activity': [{ id: '0b7a1f52-6f0c-4b7e-9a55-3f1d2c4e5a60' }],
+  ...eachOnce(feedbackExamples),
   'project-kit.status': [{}],
   'project-kit.preview': [{ action: 'write' }],
   'project-kit.write': [{ token: 'a'.repeat(64), replace: false }],
@@ -249,6 +347,12 @@ export function begunRuns(files: EnvironmentFiles): ReturnType<typeof runService
           ...shared,
           for: (caller) => ({
             ...shared.for(caller),
+            readRuns: async () => ({ runs: [finishedRun('lauf')], background: [] }),
+            requests: {
+              ...shared.for(caller).requests,
+              ask: async () => ({ request: 'bitte' }),
+              withdraw: () => ({ ok: true })
+            },
             ...{ isOpen: () => true, start: begun, repeat: begun, testService: begun, catchUp: done, control: begun }
           })
         }

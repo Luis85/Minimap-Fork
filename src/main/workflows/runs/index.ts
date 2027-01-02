@@ -1,7 +1,7 @@
 import { caller, inheritedEnd, openCalls } from './family'
 import { testGraph } from './service-test'
 import { humanQuestion, readFactsMarker } from '../../../shared/workflows/facts'
-import { decisionEvidence, readDecision, readDecisionId } from '../../../shared/workflows/decision'
+import { decisionChoice, decisionEvidence, readDecision, readDecisionId } from '../../../shared/workflows/decision'
 import type { AbsolutePath } from '../../../shared/brands'
 import {
   startWorkflow,
@@ -33,6 +33,8 @@ interface Options {
   containsSecret?: ContainsSecret
   /** Meldet die Übergänge der Läufe nach jedem Prüfpunkt (architecture/128); ohne ihn meldet nichts. */
   events?: Pick<EventSink, 'publish'> | undefined
+  /** Hört jeden beendeten Lauf, synchron nach dem Schreiben. */
+  ended?: ((run: WorkflowRun) => void) | undefined
 }
 /**
  * Ein Ereignis der Ausführung, fürs Journal mit dem Grund des Scheiterns, der Antwort, die den Schritt freigab, oder dem
@@ -52,10 +54,10 @@ type Step =
   | { kind: 'start' | 'restart' | 'fork' | 'recover' | 'intercepted' }
 type Origin = Pick<
   WorkflowRun,
-  'definition' | 'source' | 'approved' | 'occurrence' | 'testNodeId' | 'review' | 'pull' | 'unattended'
+  'definition' | 'source' | 'approved' | 'occurrence' | 'testNodeId' | 'review' | 'pull' | 'unattended' | 'worktree'
 >
 /** Was ein Lauf von seiner Aktivierung oder seinem Aufrufer übernimmt (workflows/74). */
-type Inherited = Pick<WorkflowRun, 'pull' | 'unattended'>
+type Inherited = Pick<WorkflowRun, 'pull' | 'unattended' | 'worktree'>
 
 /** Was ein neuer Lauf außer Definition und Kennung mitbekommt; `source` nennt den Aufrufer. */
 interface StartOptions extends Pick<Origin, 'approved' | 'source' | 'occurrence' | 'review'>, Inherited {
@@ -68,8 +70,8 @@ interface StartOptions extends Pick<Origin, 'approved' | 'source' | 'occurrence'
  * Neu starten und abzweigen tut ein Mensch: Der Lauf bleibt am Pull Request und in demselben Worktree, seine Sessions
  * fragen aber wieder nach.
  */
-function byHand({ pull, runId }: WorkflowRun): Inherited {
-  return pull ? { pull: { ...pull, owner: pull.owner ?? runId } } : {}
+function byHand({ pull, runId, worktree }: WorkflowRun): Inherited {
+  return { ...(pull && { pull: { ...pull, owner: pull.owner ?? runId } }), ...(worktree && { worktree }) }
 }
 
 /**
@@ -104,7 +106,7 @@ function resolution(
   if (!result) return {}
   const evidence = decisionEvidence(step.answer)
   if (result.kind === 'revise') return { decision: 'revise', targetId: result.targetId, evidence }
-  return { decision: result.kind === 'complete' ? 'accept' : 'reject', evidence }
+  return { decision: decisionChoice(step.answer), evidence }
 }
 function record(
   origin: Origin,
@@ -143,6 +145,7 @@ function record(
       testNodeId: origin.testNodeId,
       pull: origin.pull,
       unattended: origin.unattended,
+      worktree: origin.worktree,
       runId: state.runId,
       checkpoints: [...prior, checkpoint]
     },
@@ -197,7 +200,13 @@ function notBegun(
 
 export function createWorkflowRuns(data: WorkflowProfile, environment: AbsolutePath, options: Options = {}) {
   const now = options.now ?? Date.now
-  const storage = createRunStorage(data, environment, options.containsSecret ?? (() => false), options.events)
+  const storage = createRunStorage(
+    data,
+    environment,
+    options.containsSecret ?? (() => false),
+    options.events,
+    options.ended
+  )
 
   /** Ein Lauf, den die Eingreifer anhalten oder ablehnen: ein Prüfpunkt `intercepted`, `expected` davor. */
   function hold(
@@ -439,6 +448,7 @@ export function createWorkflowRuns(data: WorkflowProfile, environment: AbsoluteP
     fork,
     release,
     get: storage.get,
-    list: storage.list
+    list: storage.list,
+    older: storage.older
   }
 }

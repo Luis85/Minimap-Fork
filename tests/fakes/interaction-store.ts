@@ -4,7 +4,7 @@
  * Adapter (`tests/interaction-store/conformance.ts`). `memory` überlebt `restart`
  * wie die Datei das Beenden der App; `fail(true)` lässt jedes Schreiben mit
  * `unavailable` scheitern, ohne etwas zu ändern. Längst erledigte Einträge
- * fallen wie im Adapter nach `RETENTION_MS` weg.
+ * fallen wie im Adapter nach der Frist weg (`outlived`).
  */
 import type {
   AnswerWrite,
@@ -14,12 +14,14 @@ import type {
   PendingDelivery,
   Restored
 } from '@src/main/ports/interaction-store'
-import { settledLongAgo } from '@src/main/ports/interaction-store'
+import { DEFAULT_KEEPING, outlived, type GonePage, type PageKeeping } from '@src/main/ports/interaction-store'
 import { sameJson } from '@src/shared/interactions/canonical-json'
 import { readCheckpointView, readStoredInteraction } from '@src/shared/interactions/checkpoint'
 import { acknowledge } from '@src/shared/interactions/delivery'
 import type { Interaction } from '@src/shared/interactions/interaction'
-import { withVersion, type StoredVersion } from '@src/shared/interactions/versions'
+import type { InteractionId } from '@src/shared/interactions/ids'
+import type { PageRetention } from '@src/shared/interactions/retention'
+import { timesOf, withVersion, type StoredVersion } from '@src/shared/interactions/versions'
 
 type Committed = ReturnType<InteractionStore['commit']>
 
@@ -59,15 +61,32 @@ export interface InteractionStoreFake {
   fail(on: boolean): void
 }
 
-export function memoryInteractionStore(now: () => number = Date.now): InteractionStoreFake {
+export function memoryInteractionStore(
+  now: () => number = Date.now,
+  keeping: PageKeeping = DEFAULT_KEEPING
+): InteractionStoreFake {
   const memory = new Map<string, Map<string, Entry>>()
+  const gone = new Map<string, GonePage[]>()
   let failing = false
+  /** Entfernt, aber noch nicht gemeldet; gemeldet wird wie im Adapter mit dem Aufräumen. */
+  let removed: InteractionId[] = []
 
-  /** Die Einträge der Umgebung ohne die längst erledigten, wie der Adapter sie liest. */
+  const isOver = ({ restored, jobs }: Entry, retention: PageRetention | undefined): boolean =>
+    outlived(restored, jobs, now(), { ...keeping, retention })
+
+  function remove(environment: string, found: Map<string, Entry>, { restored, versions }: Entry): void {
+    const { id, purpose, owner } = restored.interaction
+    found.delete(id)
+    removed.push(id)
+    const savedAt = versions.filter((one) => one.restoredFrom === undefined).map((one) => one.savedAt)
+    gone.set(environment, [...(gone.get(environment) ?? []), { id, purpose, sessionId: owner.sessionId, savedAt }])
+  }
+
+  /** Die Einträge der Umgebung ohne die, deren Frist um ist, wie der Adapter sie liest. */
   const entries = (environment: string): Map<string, Entry> => {
     const found = memory.get(environment)
     if (found) {
-      for (const [id, { restored, jobs }] of found) if (settledLongAgo(restored, jobs, now())) found.delete(id)
+      for (const entry of found.values()) if (isOver(entry, keeping.retention())) remove(environment, found, entry)
       return found
     }
     const made = new Map<string, Entry>()
@@ -115,10 +134,25 @@ export function memoryInteractionStore(now: () => number = Date.now): Interactio
 
   const store: InteractionStore = {
     load: (environment) => ({
-      interactions: [...entries(environment).values()].map(({ restored }) => copy(restored)),
+      interactions: [...entries(environment).values()].map(({ restored, versions }) => ({
+        ...copy(restored),
+        times: timesOf(versions)
+      })),
       pending: pendingOf(environment),
-      losses: []
+      losses: [],
+      gone: (gone.get(environment) ?? []).filter(({ sessionId }) => keeping.lives(sessionId))
     }),
+    tidy() {
+      if (failing) return { reason: 'unavailable' }
+      for (const environment of memory.keys()) entries(environment)
+      const ids = removed
+      removed = []
+      if (ids.length > 0) keeping.removed?.(ids)
+      return undefined
+    },
+    countOutlived: (retention) =>
+      [...memory.keys()].flatMap((key) => [...entries(key).values()]).filter((entry) => isOver(entry, retention))
+        .length,
     latest(environment, id) {
       const entry = entries(environment).get(id)
       return entry ? { ...copy(entry.restored), losses: [] } : { reason: 'missing' }

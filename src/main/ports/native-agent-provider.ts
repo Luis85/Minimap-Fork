@@ -41,6 +41,24 @@ export type MailToolHandler = (input: {
   action: MailToolAction
 }) => Promise<NativeReply<string>>
 
+/**
+ * Ein Bild, das der Nutzer mitschickte: `prompt` und `names` (die Bilder der Nachricht, in ihrer Folge) sagen, welche
+ * Nachricht; bei mehreren gleichen ist es die `nth` von `same`. `index` zählt die Bilder ab 0.
+ */
+export interface SentImageQuery {
+  sessionId: SessionId
+  prompt: string
+  names: readonly string[]
+  nth: number
+  same: number
+  index: number
+}
+export interface SentImage {
+  type: string
+  /** In base64. */
+  data: string
+}
+
 /** Pro Gespräch genau eine Quelle. Erst das bestätigte Ereignis beendet einen Lauf. */
 export interface NativeAgentProvider {
   /** Einmaliger Lauf ohne Projektordner und ohne eigene Werkzeuge. Kein Rückgriff auf start(). */
@@ -91,9 +109,14 @@ export interface NativeAgentProvider {
   answer(input: ProviderAnswer): Acknowledgement
   close(sessionId: SessionId): Acknowledgement
   /**
+   * Liest ein gesendetes Bild aus dem, was die Laufzeit selbst aufhebt (remote-control/227); leer, wenn es dort nicht mehr
+   * steht. Fehlt bei Anbietern, deren Aufzeichnung keine Bilder hergibt.
+   */
+  sentImage?(query: SentImageQuery): Promise<SentImage | undefined>
+  /**
    * Die Session wurde gelöscht: Der Anbieter entfernt, was er selbst zu ihr hält (bei Ollama den vollen Kontext,
    * ollama-integration/06, G10). Endet nie mit einer Ausnahme. Anbieter, deren Verlauf der fremden Laufzeit gehört,
    * haben das nicht.
    */
-  forget?(sessionId: SessionId, threadId: NativeSnapshot['threadId']): Promise<void>
+  forget?(sessionId: SessionId, threadId: NativeSnapshot['threadId']): Promise<boolean>
 }

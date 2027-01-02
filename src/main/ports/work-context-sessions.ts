@@ -12,6 +12,7 @@ import type { BaseContext } from '../../shared/work-contexts/base-context'
 import { idSchema, revisionSchema } from '../../shared/work-contexts/model'
 import {
   attachedSchema,
+  contextUseSchema,
   sessionLinksSchema,
   type Attached,
   type SessionLinks
@@ -44,10 +45,23 @@ type Reserved = { kind: 'repeat' } | { kind: 'ready'; title: string; revision: n
 /** Wie der Anbieter antwortete; `refused` gibt die Vormerkung frei, der Anhang bleibt. */
 type Outcome = 'sent' | 'unclear' | 'refused'
 
+/** Nur die Verwendung dieses Auftrags, ohne fremde Verknüpfungen oder Inhalte.
+ * Nur der vom Fenster ausdrücklich angegebene Grundkontext hat hier eine Fassung. */
+const commandUses = v.array(
+  v.object({
+    projectId: v.nullable(idSchema),
+    contextId: v.nullable(idSchema),
+    revision: v.nullable(revisionSchema),
+    outcome: contextUseSchema.entries.outcome
+  })
+)
+
 export type SessionRequest =
+  | { op: 'command-uses'; session: string; commandId: string }
   | { op: 'session-links'; projectId: string }
   | { op: 'attach-session'; projectId: string; id: string; link: LinkInput; at: number }
   | { op: 'detach-session'; projectId: string; session: string; at: number }
+  | { op: 'forget-sessions'; sessions: string[]; at: number }
   | { op: 'reserve-context'; projectId: string; id: string; reservation: Reservation; at: number }
   | {
       op: 'settle-context'
@@ -64,10 +78,16 @@ type Reply<T> = Promise<StoreReply<T>>
 export interface WorkContextSessionStore {
   /** Alle Beziehungen und Verwendungen des Projekts. */
   sessionLinks(projectId: string): Reply<SessionLinks>
+  commandUses(session: string, commandId: string): Reply<v.InferOutput<typeof commandUses>>
   /** Macht den Stand zum einzigen Schreibziel der Session; andere Beziehungen werden früher zugeordnet. */
   attachSession(projectId: string, id: string, link: LinkInput): Reply<true>
   /** Entfernt Anhang und Schreibziel der Session; Startort und Verwendungen bleiben. */
   detachSession(projectId: string, session: string): Reply<true>
+  /**
+   * Der Nutzer hat diese Sessions gelöscht (remote-control/382), in jedem Projekt: Beziehungen, Quellen, Übergaben und offene
+   * Vorschläge gehen, Freigaben an sie gelten als widerrufen. Ein zweites Mal ändert nichts.
+   */
+  forgetSessions(sessions: readonly string[]): Reply<true>
   reserveContext(projectId: string, id: string, reservation: Reservation): Reply<Reserved>
   settleContext(projectId: string, id: string, session: string, commandId: string, outcome: Outcome): Reply<true>
 }
@@ -117,6 +137,10 @@ export function sessionMethods(inContext: InContext, call: Call, now: () => numb
       v.is(idSchema, projectId)
         ? call({ op: 'session-links', projectId }, sessionLinksSchema)
         : Promise.resolve({ reason: 'invalid' }),
+    commandUses: (session, commandId) =>
+      v.is(key, session) && v.is(key, commandId)
+        ? call({ op: 'command-uses', session, commandId }, commandUses)
+        : Promise.resolve({ reason: 'invalid' }),
     attachSession: (projectId, id, link) =>
       inContext(
         projectId,
@@ -128,6 +152,10 @@ export function sessionMethods(inContext: InContext, call: Call, now: () => numb
     detachSession: (projectId, session) =>
       v.is(idSchema, projectId) && v.is(key, session)
         ? call({ op: 'detach-session', projectId, session, at: now() }, v.literal(true))
+        : Promise.resolve({ reason: 'invalid' }),
+    forgetSessions: (sessions) =>
+      v.is(v.array(key), sessions)
+        ? call({ op: 'forget-sessions', sessions, at: now() }, v.literal(true))
         : Promise.resolve({ reason: 'invalid' }),
     reserveContext: async (projectId, id, input) => {
       const reply = await inContext(

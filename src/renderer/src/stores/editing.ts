@@ -1,7 +1,7 @@
 import { toLf } from '../../../shared/text-shape'
 import type { DraftReference } from '../../../shared/markdown-draft'
 import { defineStore } from 'pinia'
-import { computed, shallowReactive, shallowRef, watch } from 'vue'
+import { computed, effectScope, onScopeDispose, shallowReactive, shallowRef, watch, type EffectScope } from 'vue'
 import { api } from '../app/api'
 import { followOnce } from '../composables/use-followers'
 import { m } from '../composables/use-i18n'
@@ -11,6 +11,9 @@ import { createLeavingFiles, type DirtyFile, type UnsavedChoice } from '../explo
 import { createParkedDrafts } from '../explorer/parked-drafts'
 import { inScope, type PaneId, type PaneScope } from '../../../shared/pane'
 import { useSettingsStore } from './settings'
+
+/** Darf das Fenster schließen oder neu laden? Eine neue Eingabe kann die Zustimmung widerrufen. */
+export type LeaveCheck = (revoke: () => void, acknowledge: () => void, reloads?: boolean) => Promise<boolean>
 
 interface AskChoice {
   id: string
@@ -48,6 +51,8 @@ interface ConfirmHow {
   beforeAsk?: () => void
   /** Ginge der Weg jetzt noch? Sonst bleibt auch nach „Verwerfen“ alles, wie es ist. */
   goes?: () => boolean
+  /** Läuft mit der Zustimmung, bevor eine neue Eingabe sie widerrufen kann. */
+  approved?: () => void
 }
 
 async function rememberDiscard(guard: EditGuard, drafts: DraftReference[]) {
@@ -70,9 +75,10 @@ export const useEditingStore = defineStore('editing', () => {
   const asking = shallowRef<Ask>()
   let queue: Promise<unknown> = Promise.resolve()
   let askCount = 0
-  /** Weitere Ansichten, die vor dem Schließen gefragt werden, etwa eine Canvas (`terminals.registerLeaveGuard`). */
-  type LeaveCheck = (revoke: () => void, acknowledge: () => void, reloads?: boolean) => Promise<boolean>
   const leaveChecks = new Map<LeaveCheck, () => boolean>()
+  /** Was gegen ein stilles Ende der App spricht, ohne dass beim Schließen jemand danach fragt (remote-control/121). */
+  const holds: (() => boolean)[] = []
+  const addHold = (hold: () => boolean): void => void holds.push(hold)
   /** Die Nummer der Frage, nach der das Fenster neu lädt statt zu schließen. */
   let announcedReload: number | undefined
 
@@ -100,19 +106,18 @@ export const useEditingStore = defineStore('editing', () => {
       if (!(await check(revoke, () => api.app.checkingLeave({ requestId }), requestId === announcedReload)))
         return false
     // Steht die Rückfrage dieses Fensters, fragt der Hauptprozess nicht zusätzlich.
-    const allowed = await confirmLeave('all', {
+    return confirmLeave('all', {
       drafts,
-      beforeAsk: () => api.app.checkingLeave({ requestId })
+      beforeAsk: () => api.app.checkingLeave({ requestId }),
+      approved: () => revokeOnInput(revoke)
     })
-    if (allowed) revokeOnInput(revoke)
-    return allowed
   }
 
   /** Bis das Fenster geht, fragen womöglich noch andere: Wer solange weiterschreibt, widerruft die Zustimmung. */
   let stopWaiting: (() => void) | undefined
   function revokeOnInput(revoke: () => void): void {
-    const known = leaving.openTexts()
-    const isNewer = (): boolean => [...leaving.openTexts()].some(([path, text]) => known.get(path) !== text)
+    const known = leaving.openInputs()
+    const isNewer = (): boolean => [...leaving.openInputs()].some(([path, input]) => known.get(path) !== input)
     const stop = watch(
       isNewer,
       (newer) => {
@@ -224,8 +229,9 @@ export const useEditingStore = defineStore('editing', () => {
     })
   }
 
-  /** Ob das Fenster irgendwo Ungespeichertes hat, auch in den weiteren Ansichten. */
-  const windowUnsaved = (): boolean => hasUnsaved() || [...leaveChecks.values()].some((unsaved) => unsaved())
+  /** Ob das Fenster irgendwo Ungespeichertes hat, auch in den weiteren Ansichten. Eine offene Rückfrage zählt mit. */
+  const windowUnsaved = (): boolean =>
+    !!asking.value || hasUnsaved() || [...leaveChecks.values(), ...holds].some((unsaved) => unsaved())
 
   /** Die Wächter der Felder mit ungespeicherten Änderungen; was ein abgehängtes Feld nicht mehr hält, nicht. */
   function dirtyIn(panes: PaneScope): DirtyFile[] {
@@ -260,8 +266,22 @@ export const useEditingStore = defineStore('editing', () => {
   const isNewFile = (path: string) => newFiles.has(path)
   const forgetNewFile = (path: string) => void newFiles.delete(path)
 
-  /** Hört auf den Hauptprozess, solange das Fenster offen ist. */
-  const follow = followOnce(() => [
+  /** Umgebung und Dialog teilen sich die Fragen des Fensters. Der letzte Besitzer meldet sie ab. */
+  let owners = 0
+  let questions: EffectScope | undefined
+  function follow(): void {
+    if (owners++ === 0) {
+      questions = effectScope(true)
+      questions.run(listen)
+    }
+    onScopeDispose(() => {
+      if (--owners > 0) return
+      questions?.stop()
+      questions = undefined
+    }, true)
+  }
+
+  const listen = followOnce(() => [
     api.app.onUnsavedQuestion((requestId) => api.app.answerUnsaved({ requestId, unsaved: windowUnsaved() })),
     api.app.onLeaveForReload((requestId) => void (announcedReload = requestId)),
     // Fenster schließen und App beenden: Der Hauptprozess wartet auf die Antwort.
@@ -351,6 +371,7 @@ export const useEditingStore = defineStore('editing', () => {
   return {
     autoSave,
     addLeaveCheck,
+    addHold,
     onStay,
     asking,
     register,

@@ -10,6 +10,7 @@ import {
   type PrInspection,
   type PrReason
 } from '../../../shared/pull-requests'
+import { withRemote } from '../../../shared/pr-checks'
 import { active, type Filter } from '../pull-requests/list'
 
 /** Ein eigener Abbruch ist kein Problem. */
@@ -102,6 +103,22 @@ export const usePullRequestsStore = defineStore('pull-requests', () => {
       if (version === inspectionRead) inspectionProblem.value = 'unavailable'
     } finally {
       if (version === inspectionRead) inspecting.value = false
+    }
+  }
+  /** Nur die Checks dieses Rechners, während ihre Läufe weitergehen; scheitert es, bleibt der gezeigte Stand. */
+  async function refreshProjectChecks() {
+    const target = id.value
+    const shown = inspection.value
+    if (!target || !shown) return
+    try {
+      const { head, base } = shown
+      const reply = await requestClient(api).projectChecks({ id: target, head, base })
+      // Inzwischen steht ein anderer Vergleich da.
+      if (inspection.value !== shown || !('value' in reply)) return
+      const projectChecks = withRemote(reply.value, shown.checks, shown.checksPassed !== undefined)
+      inspection.value = { ...shown, projectChecks }
+    } catch (error) {
+      reportError('Checks am Pull Request', error)
     }
   }
   async function load() {
@@ -227,6 +244,7 @@ export const usePullRequestsStore = defineStore('pull-requests', () => {
     open,
     showList,
     inspect,
+    refreshProjectChecks,
     query,
     filter,
     context,

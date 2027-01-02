@@ -4,7 +4,17 @@
 import { cp, mkdir, mkdtemp, readFile, readdir, realpath, rm, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'node:path'
 import { projectName } from '../../fixtures/fixtures.mjs'
-import { byRole, e2eRoot, expect, find, inPage, keys, test, waitUntil } from '../../support/harness.mjs'
+import {
+  byRole,
+  clickClosingWindow,
+  e2eRoot,
+  expect,
+  find,
+  inPage,
+  keys,
+  test,
+  waitUntil
+} from '../../support/harness.mjs'
 import { host } from '../../support/driver.mjs'
 import { environmentReady, project, sidebarTab, pick, withDialogs, switchToNewWindow } from '../../support/shared.mjs'
 import { folderKey, gitPath } from '../../support/folders.mjs'
@@ -346,7 +356,7 @@ export function usePackageRepo(startPage) {
       const known = await startPage()
       await withDialogs(async ({ choose }) => {
         await pick(choose, target)
-        await byRole('button', /^Ordner öffnen/).click()
+        await clickClosingWindow(byRole('button', /^Ordner öffnen/))
         await switchToNewWindow([known], environmentReady)
       })
     },

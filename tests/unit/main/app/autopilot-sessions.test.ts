@@ -1,9 +1,12 @@
-import { jsonNativeHistory } from '@src/main/adapters/app-data/native-history'
+import { memoryHistory } from '@tests/fakes/native-history'
 import { expect, it, vi } from 'vitest'
+import { jsonBoardSessions } from '@src/main/adapters/app-data/board-sessions'
 import { autopilotSessions } from '@src/main/app/autopilot-parts'
 import { startTicketUnattended } from '@src/main/autopilot/start-ticket'
 import type { ClaudeProcess } from '@src/main/ports/claude-cli'
 import { testNativeSessions as createNativeSessions } from '@tests/fakes/native-registry'
+import { sid } from '@tests/fakes/session-id'
+import { memoryAppData } from '@tests/fakes/app-data'
 import { fakeNativeProvider } from '@tests/fakes/native-agent-provider'
 import { fakeNativeFolders } from '@tests/fakes/native-folders'
 import { nativeAppData } from '@tests/fakes/native-app-data'
@@ -65,7 +68,7 @@ function setup() {
   }
   const data = nativeAppData()
   const provider = fakeNativeProvider('wait')
-  const native = createNativeSessions(jsonNativeHistory(data), provider, fakeNativeFolders())
+  const native = createNativeSessions(memoryHistory(data), provider, fakeNativeFolders())
   const activity = autopilotSessions(terminal, native.overview)
   return { rows, terminal, native, activity, data, provider }
 }
@@ -116,11 +119,70 @@ it('hält eine abgerissene native Session auch nach dem Neustart', async () => {
     options: { profile: 'read-only', effort: null, model: 'm' }
   })
   native.dispose()
-  const restored = createNativeSessions(jsonNativeHistory(data), provider, fakeNativeFolders())
+  const restored = createNativeSessions(memoryHistory(data), provider, fakeNativeFolders())
   const activity = autopilotSessions(terminal, restored.overview)
   expect(await activity.ticketAvailable(environment, ticket({ sessions: [sessionId] }))).toBe(false)
   expect((await activity.sessionsOf(environment))?.at(-1)?.location).toBeUndefined()
   restored.dispose()
+})
+
+it('fragt die Sessions gar nicht, wenn ein Ticket nur verknüpft ist (remote-control/536)', async () => {
+  const { terminal, native, activity } = setup()
+  terminal.statusKnown.mockReturnValue(false)
+  const linked = ticket({ sessions: [sid('a')], onlyLinked: [sid('a')] })
+  expect(await activity.ticketAvailable(environment, linked)).toBe(true)
+  expect(await activity.ticketAvailable(environment, ticket({ sessions: [sid('a')] }))).toBe(false)
+  native.dispose()
+})
+
+it.each([
+  ['startet trotz eines laufenden Chats, den der Nutzer nur verknüpfte', true],
+  ['startet nicht, wenn ein laufender Chat nach der Datei daran arbeitet', false]
+])('%s (remote-control/536)', async (_name, linked) => {
+  const { native, activity } = setup()
+  const opened = await native.open(environment)
+  if ('reason' in opened) throw Error(opened.reason)
+  const chat = opened.value.snapshot.sessionId
+  await put(environment, TICKET, `---\nsessions: ["${chat}"]\n---\n\n${ticketText()}`)
+  const cli = vi.fn<ClaudeProcess['runClaude']>(started)
+  const { deps } = startDependencies(cli)
+  deps.ticketAvailable = activity.ticketAvailable
+  const sessions = jsonBoardSessions(memoryAppData().appData, 'posix')
+  deps.board = { ...deps.board, sessions }
+  if (linked)
+    sessions.link(environment, [
+      { kind: 'ticket', id: 'board/12', title: 'Karte', session: chat, linked: true, file: TICKET }
+    ])
+  expect(await startTicketUnattended(deps, environment, TICKET)).toHaveProperty(linked ? 'sessionId' : 'reason')
+  expect(cli).toHaveBeenCalledTimes(linked ? 1 : 0)
+  native.dispose()
+})
+
+it.each([
+  ['startet nicht, wenn der Chat während der Vorbereitung anfängt, daran zu arbeiten', undefined],
+  ['startet, wenn der Agent es währenddessen nur verknüpft', true as const]
+])('%s (remote-control/536)', async (_name, linked) => {
+  const { native, activity } = setup()
+  const opened = await native.open(environment)
+  if ('reason' in opened) throw Error(opened.reason)
+  const session = opened.value.snapshot.sessionId
+  await put(environment, TICKET, ticketText())
+  const cli = vi.fn<ClaudeProcess['runClaude']>(started)
+  const sessions = jsonBoardSessions(memoryAppData().appData, 'posix')
+  const row = { kind: 'ticket' as const, id: 'board/12', title: 'Karte', session }
+  // Eine Zeile gibt es schon vorher: Beim zweiten Blick zählt sie nicht als Eintrag der Datei.
+  if (linked) sessions.link(environment, [{ ...row, linked }])
+  const { deps } = startDependencies(cli, {
+    prepare: async () => {
+      sessions.link(environment, [{ ...row, ...(linked && { linked }) }])
+      return { ok: true }
+    }
+  })
+  deps.ticketAvailable = activity.ticketAvailable
+  deps.board = { ...deps.board, sessions }
+  expect(await startTicketUnattended(deps, environment, TICKET)).toHaveProperty(linked ? 'sessionId' : 'reason')
+  expect(cli).toHaveBeenCalledTimes(linked ? 1 : 0)
+  native.dispose()
 })
 
 it('hält bei unbekannter Liste, unlesbarer Übersicht und mehrdeutiger Kennung', async () => {
@@ -185,3 +247,18 @@ it('nennt ohne bekannten Status nur die Chats der App, ohne lesbare Übersicht n
   expect(activity.chatsOf(environment)).toBeUndefined()
   native.dispose()
 })
+
+it.each(['decidingSessions', 'wakingSessions'] as const)(
+  'gibt unmittelbar vor dem Start kein Ticket frei, dessen beendete Session noch weitermacht (%s)',
+  async (kind) => {
+    const { terminal, native } = setup()
+    const waiting: string[] = []
+    const waits = { [kind]: async () => waiting }
+    const activity = autopilotSessions(terminal, native.overview, waits)
+    const linked = ticket({ sessions: [sid('terminal')] })
+    expect(await activity.ticketAvailable(environment, linked)).toBe(true)
+    waiting.push('terminal')
+    expect(await activity.ticketAvailable(environment, linked)).toBe(false)
+    native.dispose()
+  }
+)

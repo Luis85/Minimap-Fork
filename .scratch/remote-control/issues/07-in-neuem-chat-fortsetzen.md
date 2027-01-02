@@ -1,5 +1,6 @@
 ---
 stage: verify
+resolved_from: ready-for-agent
 ---
 
 # 07: Am Rechner in neuem Chat fortsetzen
@@ -10,7 +11,7 @@ stage: verify
 
 **Blocked by:** 04
 
-**Status:** ready-for-agent
+**Status:** resolved
 
 Plan: [Ausbau](../specs/ausbau.md) · Entscheidungen 2, 8
 
@@ -42,3 +43,4 @@ Plan: [Ausbau](../specs/ausbau.md) · Entscheidungen 2, 8
 
 - Gebaut in Welle 2 (98947a4d6, 7fcdc90bf, 92b0e5644), Prüfung am Ende. Die Journey `in-neuem-chat-fortsetzen` läuft erstmals in der CI.
 - 2026-12-24: Kriterien belegt auf `19248692c`, volle Prüfung grün (Lauf 51623072847). Der E2E-Ablauf nutzt einen Ersatz-Anbieter.
+- 27.12.2026, Projektleitung: Mit Zusage des Nutzers geschlossen, zusammen mit 36 weiteren. Grundlage: alle Kriterien abgehakt, kein Vermerk über Offenes im Verlauf; nicht einzeln neu am Code geprüft.

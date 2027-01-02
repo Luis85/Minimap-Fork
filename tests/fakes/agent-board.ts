@@ -183,12 +183,22 @@ export const noWorkflowRuns = (): SharedService<WorkflowRuns> => ({
   for: () => ({
     ...{ list: unasked, basis: unasked, preview: unasked, start: unasked, control: unasked, repeat: unasked },
     ...{
+      worktrees: () => [],
       testService: unasked,
       grant: unasked,
       revoke: unasked,
       saveSecret: unasked,
       triggers: unasked,
       activate: unasked
+    },
+    requests: {
+      ask: unasked,
+      of: unasked,
+      withdraw: refuse,
+      pending: unasked,
+      decide: unasked,
+      look: unasked,
+      approve: unasked
     },
     ...{
       deactivate: unasked,
@@ -197,7 +207,15 @@ export const noWorkflowRuns = (): SharedService<WorkflowRuns> => ({
       isOpen: () => true,
       watch: () => ({ dispose: () => {} })
     },
-    ...{ followRuns: refuse, followTriggers: refuse, followStack: refuse }
+    ...{
+      followRuns: refuse,
+      followTriggers: refuse,
+      followStack: refuse,
+      readRuns: unasked,
+      judge: unasked,
+      readOlder: unasked,
+      readTriggers: unasked
+    }
   })
 })
 

@@ -13,7 +13,7 @@ import { changedArgs } from '../lib/check-fast-args.mjs'
 import { docReaders, testSources, touchesDocs } from '../lib/doc-readers.mjs'
 import { gitIn } from '../lib/git-in.mjs'
 import { isSmallMachine } from '../lib/machine-queue.mjs'
-import { SKIPPED_WHEN_SMALL, checkFastLanes, runLanesInTerminal } from '../lib/parallel-steps.mjs'
+import { checkFastLanes, runLanesInTerminal, skippedChecks } from '../lib/parallel-steps.mjs'
 
 const parsed = changedArgs(process.argv.slice(2), process.env)
 if ('error' in parsed) {
@@ -36,4 +36,4 @@ if (!sources) {
 const readers = docReaders(files ?? [], sources)
 const small = isSmallMachine()
 const lanes = checkFastLanes(process.execPath, root, parsed.args, { code, readers, small })
-process.exit(await runLanesInTerminal(lanes, root, small && code ? SKIPPED_WHEN_SMALL : []))
+process.exit(await runLanesInTerminal(lanes, root, skippedChecks({ small, types: code })))

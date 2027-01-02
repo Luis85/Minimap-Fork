@@ -256,7 +256,7 @@ Datei: `interaktiv-darstellen.e2e.mjs` (agent-driven-interactions/46, Kriterium 
 
 - **Auslöser:** Im nativen Chat Plus, „Interaktiv darstellen …“, „Anfrage senden“.
 - **Ergebnis:** Die Absicht nennt die offene Frage der Session; die Vorschau zeigt die Bitte mit ID und Fassung. Das Öffnen sendet nichts, der Nachrichtenentwurf bleibt; gesendet wird genau die Bitte.
-- **Grenzen:** Interaktionsspeicher im Profil (`interactions.json`), Ersatzkonto mit den Interaktionsseiten am Server `minimap` als Fähigkeit (`MINIMAP_E2E_MAIL=1` mit `MINIMAP_E2E_INTERACTIONS=1`, `tests/e2e/build/mail-provider.ts`; nur dann nimmt es auch Dateiverweise an, sonst öffnet das Plus keine Auswahl), Journal der Sessions im Profil (`mail-native-sessions.json`).
+- **Grenzen:** Interaktionsspeicher im Profil (`interactions.json`), Ersatzkonto mit den Interaktionsseiten am Server `minimap` als Fähigkeit (`MINIMAP_E2E_MAIL=1` mit `MINIMAP_E2E_INTERACTIONS=1`, `tests/e2e/build/mail-provider.ts`; nur dann nimmt es auch Dateiverweise an, sonst öffnet das Plus keine Auswahl), Journal der Sessions im Profil (`mail-native-chats/`).
 - **Ausgangslage:** eine Session „Gestaltung“ des Ersatzkontos mit der offenen Frage „Navigation vergleichen“; `afterEach` löscht Interaktionsspeicher, Journal und Layouts des Profils.
 
 ### Journey: Die Bitte nennt Frage, ID und Fassung; Öffnen sendet nichts, der Entwurf bleibt
@@ -273,7 +273,7 @@ Datei: `konto-waehlen.e2e.mjs` (mehrere-konten/08, Kriterium 7)
 
 - **Auslöser:** Bei mehreren Konten von Claude Code „Mit Optionen“, „Konto“, „Starten“ oder „Anmelden …“.
 - **Ergebnis:** Terminal und Chat laufen im gewählten Konto, mehrere Konten nebeneinander in einem Ordner; ein abgemeldetes Konto meldet sich im Dialog an, danach startet der Chat mit der Nachricht. Der nächste Dialog steht wieder auf dem Standardkonto.
-- **Grenzen:** `claude --bg` und `claude auth login` im Ordner des Kontos (nachgebaut), PTY, Kontozustand über den Hauptprozess, Journal der Chats im Profil (`konten-native-sessions.json`).
+- **Grenzen:** `claude --bg` und `claude auth login` im Ordner des Kontos (nachgebaut), PTY, Kontozustand über den Hauptprozess, Journal der Chats im Profil (`konten-native-chats/`).
 - **Ausgangslage:** `MINIMAP_E2E_KONTEN=1` mit einem Ersatz-Chat je Konto (`tests/e2e/build/account-chat.ts`), zwei Ordner neben Nordlicht (`tests/e2e/support/accounts.mjs`); `afterEach` startet die App neu und löscht Konten, Ordner und Journal.
 
 Was darunter liegt: Vorbelegung, Zustände, Limit, Anmelden mit „doppelt“ und Abbruch (`tests/unit/renderer/src/components/dialogs/NewSessionDialog.accounts.test.ts`), Starts ohne Dialog im Standardkonto (`tests/unit/main/agent-inbox/delivery-account.test.ts`, `tests/unit/main/app/workflow-session-delivery.test.ts`, `tests/unit/renderer/src/stores/native-quick-start.test.ts`).

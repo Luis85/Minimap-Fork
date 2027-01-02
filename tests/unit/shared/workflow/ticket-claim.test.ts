@@ -35,4 +35,11 @@ describe('ticketClaim: wer hält das Ticket', () => {
     expect(claimOf({ id: 's-1', status: 'ended', location: 'nowhere' })).toBeUndefined()
     expect(claimOf({ id: 's-1', status: 'running', location: 'background', archived: true })).toBeUndefined()
   })
+
+  it('sperrt nicht für eine bloß verknüpfte Session, auch nicht, wenn sie fehlt (remote-control/536)', () => {
+    const linked = { sessions: [sid('s-1')], onlyLinked: [sid('s-1')] }
+    const running = session({ id: 's-1', status: 'running', location: 'background' })
+    expect(ticketClaim(linked, sessionLookup([running]))).toBeUndefined()
+    expect(ticketClaim(linked, () => undefined)).toBeUndefined()
+  })
 })

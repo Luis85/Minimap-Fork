@@ -14,6 +14,7 @@ type UserRow = {
   text: string
   references?: NativeDraft['references']
   cwd?: string | undefined
+  contextOmitted?: true | undefined
 }
 export type NativeRow = UserRow | AnswerRow | EventRow | BlockRow | ReasoningRow
 
@@ -159,5 +160,7 @@ export function groupSummary(items: readonly EventRow[]) {
   const troubled = tools.filter((tool) => tool.status !== 'running' && tool.status !== 'completed')
   const state: GroupState = troubled[0]?.status ?? (done < items.length ? 'running' : 'completed')
   const failed = troubled.filter((tool) => tool.status === 'failed' || !!tool.exitCode)
-  return { total: items.length, done, state, issues: failed.flatMap((tool) => (tool.target ? [tool.target] : [])) }
+  const refusals = [...new Set(tools.flatMap(({ refusal }) => refusal ?? []))]
+  const issues = failed.flatMap((tool) => (tool.target ? [tool.target] : []))
+  return { total: items.length, done, state, issues, refusals }
 }

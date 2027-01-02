@@ -2,7 +2,7 @@
 // aus dem Ordner der App; niemand startet das Kit.
 import { appendFile, readdir, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { byRole, expect, test } from '../../support/harness.mjs'
+import { byRole, clickClosingWindow, expect, test } from '../../support/harness.mjs'
 import { environmentReady, pick, switchToNewWindow, withDialogs } from '../../support/shared.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
 import { folder, kitTemplate, useKitTemplate, useStartState } from './ausgangslage.mjs'
@@ -23,7 +23,7 @@ nordlicht(({ start, startPage }) => {
         await startPage()
         await withDialogs(async ({ choose }) => {
           await pick(choose, folder(name))
-          await byRole('button', /^Ordner öffnen/).click()
+          await clickClosingWindow(byRole('button', /^Ordner öffnen/))
           await switchToNewWindow([start.window], environmentReady)
         })
         await expect(kit()).toContainText('nicht eingerichtet')

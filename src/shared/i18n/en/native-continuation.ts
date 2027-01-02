@@ -20,6 +20,7 @@ export const nativeContinuation: Messages['nativeContinuation'] = {
     unavailable: 'Not available',
     open: 'Draft not opened',
     bind: 'Handoff not attached',
+    unverified: 'Could not verify whether the handoff is attached',
     changed: 'Work context changed · check again'
   },
   fromSession: {

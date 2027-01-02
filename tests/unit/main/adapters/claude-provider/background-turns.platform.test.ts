@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createBackgroundTurns } from '@src/main/adapters/claude-provider/background-turns'
 import { claudeTurnSettings } from '@src/main/adapters/claude-provider'
 import { runClaudePrint } from '@src/main/adapters/platform/claude-print-process'
-import type { ClaudeProcess } from '@src/main/ports/claude-cli'
+import type { ClaudePrintOptions, ClaudeProcess } from '@src/main/ports/claude-cli'
 import { attachIdFrom } from '@src/shared/claude/claude-cli'
 import { sid } from '@tests/fakes/session-id'
 import { cliCallsOn } from '@tests/fakes/cli-calls'
@@ -248,7 +248,7 @@ describe('Ein Aufruf über der Frist (agent-inbox/62)', () => {
   afterEach(() => void vi.useRealTimers())
 
   it('wird nicht beendet, denn die Nachricht kann angekommen sein; das Ergebnis bleibt offen', async () => {
-    const seen: { deadline: number; signal: AbortSignal }[] = []
+    const seen: ClaudePrintOptions[] = []
     const print = vi.fn<NonNullable<ClaudeProcess['printClaude']>>(async (args, options, stdout) => {
       if (!args.includes('--bg')) {
         stdout(JSON.stringify({ loggedIn: true, authMethod: 'claude.ai', apiProvider: 'firstParty' }))

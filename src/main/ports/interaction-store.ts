@@ -13,10 +13,11 @@
  *   eines Checkpoints (Entwürfe, Auswahl) bleibt lokal und wird nie zugestellt.
  * - Unlesbare Teile werden isoliert und als Verlust benannt; gelesen wird der
  *   letzte gültige Stand, ohne einen Agenten oder eine Session zu starten.
- * - Eine erledigte Interaktion (`settledLongAgo`) fällt nach `RETENTION_MS`
- *   weg: Lesen lässt sie aus, das nächste Schreiben der Umgebung entfernt sie.
- *   Ein Auftrag, der noch aussteht, hält sie immer fest. Mit ihr enden ihre
- *   gemerkten requestKeys.
+ * - Ist die Frist einer Interaktion um (`outlived`, die Wahl des Nutzers in
+ *   `PageKeeping`), lässt Lesen sie aus, und das nächste Schreiben der Umgebung
+ *   oder `tidy` entfernt sie. Wer auf eine Antwort wartet oder einen Auftrag
+ *   aussteht hat, bleibt immer. Mit ihr enden ihre gemerkten requestKeys; solange
+ *   es ihre Session gibt, bleibt ein Rest ohne Inhalt (`GonePage`).
  *
  * - Je Interaktion bleibt die Versionshistorie (Ticket 17, Q34, Q91): ein Schnappschuss je Inhaltsfassung,
  *   angelegt, sobald `save` oder `commit` eine neue Fassung sieht, begrenzt in `versions.ts`. Eine Datei
@@ -24,12 +25,14 @@
  *
  * Kein Aufruf wirft: Ergebnisse tragen den Wert oder einen geschlossenen Grund.
  */
+import type { SessionId } from '../../shared/brands'
 import type { Refused } from '../../shared/file-problem'
 import type { CheckpointView } from '../../shared/interactions/checkpoint'
 import type { InteractionEvent } from '../../shared/interactions/events'
 import type { InteractionEventId, InteractionId } from '../../shared/interactions/ids'
-import { isFinal, type Interaction } from '../../shared/interactions/interaction'
-import type { StoredVersion } from '../../shared/interactions/versions'
+import { isOpen, type Interaction } from '../../shared/interactions/interaction'
+import { RETENTION_LIMIT_MS, type PageRetention } from '../../shared/interactions/retention'
+import type { StoredVersion, VersionTime } from '../../shared/interactions/versions'
 
 /**
  * - `unavailable`: Die Datei ließ sich nicht lesen oder schreiben; nichts hat sich geändert.
@@ -63,21 +66,63 @@ export interface DeliveryJob {
   deliveredAt?: number
 }
 
-/** So lange bleibt eine erledigte Interaktion nach ihrer letzten Änderung im Speicher: 30 Tage. */
-export const RETENTION_MS = 30 * 24 * 60 * 60_000
+/** So lange bleibt eine erledigte Interaktion nach ihrer letzten Änderung höchstens, wenn es ihre Session nicht mehr gibt. */
+export const RETENTION_MS = RETENTION_LIMIT_MS['30-days']
 
 /**
- * Darf der Speicher den Eintrag fallen lassen? Endgültig (abgelehnt,
- * abgelaufen, geschlossen) oder beantwortet, jeder Auftrag zugestellt und die
- * letzte Änderung (Stand, Versuch, Zustellung) länger als `RETENTION_MS` her.
- * Ein geschlossener Eintrag hat keinen Auftrag und fällt nach der Frist weg.
+ * Gibt es die Session noch, aus der eine Interaktion kommt (remote-control/255)? Auch eine archivierte zählt. Wer es
+ * nicht weiß, sagt ja: Sonst ginge verloren, was noch jemand sucht.
  */
-export function settledLongAgo(latest: Restored, jobs: readonly DeliveryJob[], now: number): boolean {
-  const { state } = latest.interaction
-  if (!isFinal(state) && state !== 'answered') return false
-  if (jobs.some((job) => job.state !== 'delivered')) return false
-  const touched = Math.max(latest.savedAt, ...jobs.map((job) => Math.max(job.deliveredAt ?? 0, job.lastAttemptAt ?? 0)))
-  return now - touched > RETENTION_MS
+export type SessionLives = (sessionId: SessionId) => boolean
+
+/** Was über die Aufbewahrung entscheidet (remote-control/256). */
+export interface PageKeeping {
+  lives: SessionLives
+  /** Ob jemand die Session ausdrücklich löschte: Auf ihre Fragen und Antworten wartet niemand mehr (remote-control/382). */
+  isDeleted?: SessionLives
+  /** Die Wahl des Nutzers; `undefined`, wenn sie sich nicht lesen lässt: Dann fällt nichts nach Frist weg. */
+  retention(): PageRetention | undefined
+  /** Diese Interaktionen stehen nicht mehr in der Datei. */
+  removed?(ids: readonly InteractionId[]): void
+}
+
+/** Ohne Angaben: keine Session bekannt, die Vorgabe der Frist. */
+export const DEFAULT_KEEPING: PageKeeping = { lives: () => false, retention: () => 'session' }
+
+/** Was von einer entfernten Interaktion bleibt, damit der Verlauf ihrer Session sie nennen kann; ohne Titel und Inhalt. */
+export interface GonePage {
+  id: InteractionId
+  sessionId: SessionId
+  purpose: Interaction['purpose']
+  /** Wann der Agent sie speicherte, soweit bekannt; die älteste zuerst. */
+  savedAt: number[]
+}
+
+/** Eine Frage, auf deren Antwort jemand wartet, oder eine Antwort, die ihr Agent noch nicht hat. */
+const isAwaited = ({ state, mode }: Interaction, jobs: readonly DeliveryJob[]): boolean =>
+  (isOpen(state) && mode !== 'informational') || jobs.some((job) => job.state !== 'delivered')
+
+/**
+ * Ist die Frist eines Eintrags um? Sie zählt ab der letzten Änderung (Stand, Versuch, Zustellung) und gilt auch für
+ * offene Berichte. Wer auf eine Antwort wartet, bleibt. Mit der Wahl `session` bleibt alles, solange es die Session
+ * gibt, und ein offener Bericht auch danach: Ob es eine Session im Terminal noch gibt, weiß Minimap nicht. Ohne
+ * Session gilt für Erledigtes höchstens `RETENTION_MS`, und ist sie gelöscht, für jeden Bericht. Mit ihr endet auch das
+ * Warten.
+ */
+export function outlived(
+  latest: Restored,
+  jobs: readonly DeliveryJob[],
+  now: number,
+  { lives, isDeleted, retention }: Pick<PageKeeping, 'lives' | 'isDeleted'> & { retention: PageRetention | undefined }
+): boolean {
+  const { interaction, savedAt } = latest
+  const isOwnerDeleted = isDeleted?.(interaction.owner.sessionId) === true
+  if (isAwaited(interaction, jobs) && isOwnerDeleted) return true
+  if (retention === undefined || isAwaited(interaction, jobs)) return false
+  const idle = now - Math.max(savedAt, ...jobs.map((job) => Math.max(job.deliveredAt ?? 0, job.lastAttemptAt ?? 0)))
+  if (retention !== 'session' && idle > RETENTION_LIMIT_MS[retention]) return true
+  const settled = retention !== 'session' || isOwnerDeleted || !isOpen(interaction.state)
+  return settled && idle > RETENTION_MS && !lives(interaction.owner.sessionId)
 }
 
 /** Ein ausstehender Auftrag mit dem Ereignis, das zugestellt werden soll. */
@@ -107,9 +152,12 @@ export interface Loss {
 }
 
 interface EnvironmentRecords {
-  interactions: Restored[]
+  /** `times`: die gemerkten Fassungen, die älteste zuerst; so liest eine Liste nicht je Interaktion die ganze Datei. */
+  interactions: (Restored & { times: VersionTime[] })[]
   pending: PendingDelivery[]
   losses: Loss[]
+  /** Was die Frist aus Sessions entfernt hat, die es noch gibt. */
+  gone: GonePage[]
 }
 
 /** Ein neuer Stand ohne Ereignis: Anlage, neue Fassung, Schließen oder nur die Ansicht. */
@@ -127,6 +175,10 @@ export interface AnswerWrite extends CheckpointWrite {
 }
 
 export interface InteractionStore {
+  /** Entfernt in allen Umgebungen, was seine Frist überschritten hat. */
+  tidy(): Refused<InteractionStoreReason> | undefined
+  /** Wie viele Interaktionen aller Umgebungen mit dieser Wahl sofort wegfielen, die jetzt noch da sind. */
+  countOutlived(retention: PageRetention): number | Refused<ReadReason>
   /** Alle Interaktionen der Umgebung mit ihrem letzten gültigen Stand, die ausstehenden Aufträge und die Verluste. */
   load(environment: string): EnvironmentRecords | Refused<ReadReason>
   /** Der letzte gültige Stand einer Interaktion und ihre Verluste. */

@@ -86,6 +86,8 @@ describe('Chats des mitgelieferten Agenten', () => {
     journalFailed: async () => false,
     waits: () => false,
     arrived: () => undefined,
+    shown: () => true,
+    mayBegin: () => true,
     observe: () => ({ dispose: () => undefined })
   }
   const chats = () => {

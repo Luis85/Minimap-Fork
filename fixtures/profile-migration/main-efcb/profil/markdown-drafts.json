@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "[\"{{ordner:Projekt Übersicht}}\",\"Notizen/Übersicht.md\"]": {
+    "text": "# Entwurf\nnoch nicht gespeichert: äöü",
+    "baseText": "vorher",
+    "baseHash": "356d7d6c69a67f281e1d25da179f0ee4e21b50d85487352ce04398a921defc61",
+    "revision": "e86829cd-e143-4003-91bb-a93ba562625a"
+  },
+  "[\"{{ordner:Projekt Übersicht}}\",\"README.md\"]": {
+    "text": "zweiter",
+    "baseText": "vorher",
+    "baseHash": "356d7d6c69a67f281e1d25da179f0ee4e21b50d85487352ce04398a921defc61",
+    "revision": "bb40e9d8-e2b2-447c-9cbb-447b50fe9e53"
+  },
+  "[\"{{ordner:werkzeug}}\",\"README.md\"]": {
+    "text": "dritter",
+    "baseText": "vorher",
+    "baseHash": "356d7d6c69a67f281e1d25da179f0ee4e21b50d85487352ce04398a921defc61",
+    "revision": "1e60569a-0df6-4d68-a280-174e7609469a"
+  }
+}

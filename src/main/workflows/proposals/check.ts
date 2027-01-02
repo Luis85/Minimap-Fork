@@ -4,8 +4,8 @@
  * Grund sagt dem Agenten, was er ändern muss.
  */
 import * as v from 'valibot'
-import { fitsWhere } from '../../../shared/contract/events/fits-where'
-import { whereSchema } from '../../../shared/contract/events/where'
+import { hearsOutsiders, lacksBranch } from '../../../shared/workflows/required-filter'
+import { filterFits } from '../../../shared/contract/events/fits-where'
 import type { StartableAgent } from '../../../shared/contract/workflow-runs'
 import type { Refused } from '../../../shared/file-problem'
 import type { AutopilotTemplate } from '../../../shared/workflows/autopilot-template'
@@ -72,13 +72,6 @@ async function nameProblem(name: string, library: Library): Promise<ProposalReas
   return free.reason === 'taken' ? 'name-taken' : 'invalid-name'
 }
 
-/** Die Umgebung setzt der Auslöser selbst; ein Filter darauf passt nie zu etwas anderem. */
-function filterFits(event: EventTrigger['event'], where: unknown): boolean {
-  if (where === undefined) return true
-  const parsed = v.safeParse(whereSchema, where)
-  return parsed.success && !('environment' in parsed.output) && fitsWhere(event, parsed.output)
-}
-
 type RawTrigger = Pick<NonNullable<ProposalInput['trigger']>, 'event' | 'where' | 'inputs'>
 
 /** Der eigene Auslöser der Quelle, ohne `owner`: Zuständig wird, wer einschaltet. */
@@ -96,7 +89,8 @@ function triggerFor(
 ): EventTrigger | Refusal {
   const raw = given ?? ownTrigger(definition)
   if (!raw || !isCoreName(raw.event) || !accepts(raw.event)) return refuse('unknown-event')
-  if (!filterFits(raw.event, raw.where)) return refuse('invalid-filter')
+  if (!filterFits(raw.event, raw.where) || lacksBranch({ kind: 'event', ...raw }) || hearsOutsiders(raw))
+    return refuse('invalid-filter')
   const parsed = v.safeParse(triggerSchema, { kind: 'event', ...raw })
   if (!parsed.success || parsed.output.kind !== 'event') return refuse('invalid-inputs')
   if (!fitsInputs(parsed.output, startFields(definition))) return refuse('invalid-inputs')

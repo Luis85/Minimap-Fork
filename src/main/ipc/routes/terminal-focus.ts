@@ -1,5 +1,6 @@
 import { terminal } from '../../../shared/contract/terminal'
 import type { SessionId } from '../../../shared/brands'
+import { oncePermit, type OncePermit } from '../../page/once-permit'
 import { publish } from '../../page/publish'
 import { WindowPart, type ConnectionScopes } from '../../page/connection-scope'
 import type { WindowConnection } from '../../ports/connection'
@@ -20,15 +21,14 @@ interface Target {
   showSession: boolean
 }
 
-interface Permit {
-  id: number
-  expires: number
-  focus(): boolean
-}
+/** So lange nach der Prüfung darf das andere Fenster nach vorn kommen. */
+const PERMIT_MS = 3_000
 
 interface FocusSlot {
+  /** Die Kennung der neuesten Prüfung; `permit` gehört immer zu ihr. */
   latest: number
-  permit?: Permit | undefined
+  /** Holt das andere Fenster nach vorn. */
+  permit?: OncePermit<() => boolean> | undefined
   dispose(): void
 }
 
@@ -76,26 +76,20 @@ export function terminalWindowFocus({ scopes, sessions, registry, terminals }: F
     }
 
     if (!(await sessions.sessionInEnvironment(path, sessionId)) || slot.latest !== id || !currentTarget()) return false
-    slot.permit = {
-      id,
-      expires: Date.now() + 3_000,
-      focus() {
-        const current = currentTarget()
-        if (!current) return false
-        registry.focusPage(current.page.pageId)
-        if (current.showSession && currentTarget()?.showSession) publish(current.page, terminal.show, sessionId)
-        return true
-      }
-    }
+    slot.permit = oncePermit(() => {
+      const current = currentTarget()
+      if (!current) return false
+      registry.focusPage(current.page.pageId)
+      if (current.showSession && currentTarget()?.showSession) publish(current.page, terminal.show, sessionId)
+      return true
+    }, PERMIT_MS)
     return { permit: id }
   }
 
   function focus(id: number, asking: WindowConnection): boolean {
     const slot = slots.find(scopes.scopeOf(asking))
-    const permit = slot?.permit
-    if (!slot || permit?.id !== id) return false
-    slot.permit = undefined
-    return Date.now() < permit.expires && permit.focus()
+    if (slot?.latest !== id || !slot.permit?.take()) return false
+    return slot.permit.value()
   }
 
   return { prepare, focus }

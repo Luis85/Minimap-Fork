@@ -79,6 +79,14 @@ export const pullRequests = {
   unpublished: 'Unveröffentlicht',
   draft: 'Draft',
   platforms: { github: 'GitHub', 'azure-devops': 'Azure DevOps' },
+  /** Der Branch auf dem Rechner weicht ab; gezeigt wird der Stand der Plattform. */
+  ahead: (count: number, platform: string): string =>
+    count === 1
+      ? `Auf dem Rechner liegt 1 Commit, der noch nicht auf ${platform} ist`
+      : `Auf dem Rechner liegen ${count} Commits, die noch nicht auf ${platform} sind`,
+  rewritten: (platform: string): string =>
+    `Der Branch wurde auf ${platform} umgeschrieben, auf dem Rechner liegt noch der alte Stand`,
+  further: (platform: string): string => `${platform} ist weiter als dieser Rechner`,
   open: 'Offen',
   priority: 'Priorität · Rang 1 zuerst',
   restricted: 'Ausgeblendete PRs behalten ihren Rang',
@@ -120,6 +128,7 @@ export const pullRequests = {
   name: 'Titel',
   description: 'Beschreibung',
   tickets: 'Ticketpfade · einer pro Zeile',
+  features: 'Features · eines pro Zeile',
   worktree: 'Arbeitskopie',
   commits: 'Commits',
   changes: 'Änderungen',
@@ -195,6 +204,32 @@ export const pullRequests = {
     product: 'Produkt',
     design: 'Design',
     code: 'Code'
+  },
+  /** Seine Tickets im Überblick (remote-control/530, 532). */
+  progress: {
+    title: 'Fortschritt',
+    details: 'Details',
+    asks: 'Autopilot fragt',
+    failed: 'Prüfung fehlgeschlagen',
+    sessions: 'Sessions',
+    built: ({ built, total }: { built: number; total: number }): string => `${built} von ${total} gebaut`,
+    first: (shown: number, total: number): string => `Die ersten ${shown} von ${total}`,
+    missing: 'Nicht gefunden, zählt als offen',
+    none: 'Noch keine Tickets verknüpft',
+    link: 'Tickets verknüpfen',
+    unlink: (name: string): string => `„${name}“ lösen`,
+    search: 'Nummer oder Titel',
+    noMatch: 'Keine Treffer',
+    unread: 'Tickets nicht lesbar',
+    refused: {
+      gone: 'Diesen Pull Request gibt es nicht mehr.',
+      'no-ticket': 'Dieses Ticket gibt es nicht mehr.',
+      'no-record': 'Für diesen Pull Request gibt es auf dem Rechner keinen Datensatz.',
+      'pull-closed': 'Der Pull Request ist schon abgeschlossen.',
+      damaged: 'Der Datensatz ist beschädigt oder liegt in zwei Fassungen vor.',
+      'in-use': 'Der Datensatz wird gerade geändert. Noch einmal versuchen.',
+      failed: 'Nicht gespeichert.'
+    }
   },
   errors: {
     unavailable: 'Daten nicht verfügbar. Bitte neu laden.',

@@ -32,9 +32,16 @@ export function useWorkspaceSessionList(): (needed: boolean, signal?: AbortSigna
   }
 }
 
+/** Ob ein Chat da, aber nicht zu lesen ist: Dann behält eine Anordnung auch, was die Liste nicht nennt. */
+export function useUnreadableChats(): () => boolean {
+  const sessions = useSessionsStore()
+  return () => sessions.hasUnreadable
+}
+
 /** Die Ressourcen eines Arbeitsstands werden geprüft, bevor er sichtbar wird. */
 export function useWorkspaceRestore() {
   const sessionList = useWorkspaceSessionList()
+  const hasUnreadable = useUnreadableChats()
   const shells = useShellsStore()
   const terminals = useTerminalsStore()
   return async (layout: StoredLayout) => {
@@ -47,7 +54,7 @@ export function useWorkspaceRestore() {
     const resolve = resolveWith(
       sessions ?? [],
       (session) => isReadOnly(session) || !terminals.openIds.includes(session.id),
-      { missing: new Set<string>(missing ?? files), shells: shells.ids }
+      { missing: new Set<string>(missing ?? files), shells: shells.ids, keepUnknown: hasUnreadable() }
     )
     return { resolve, sessionListFailed: sessions === undefined }
   }

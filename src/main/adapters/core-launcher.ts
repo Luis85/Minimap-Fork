@@ -20,6 +20,8 @@ import type { PlatformId } from '../ports/host-platform'
 interface AppProgram {
   file: string
   args?: readonly string[]
+  /** Was ganz am Ende steht, etwa der Ordner eines eigenen Profils: `serve` muss das erste Argument bleiben. */
+  last?: readonly string[]
 }
 
 type Environment = Readonly<Record<string, string | undefined>>
@@ -67,7 +69,7 @@ const ERRORS_KEPT = 4_000
 const READ_AFTER_EXIT_MS = 500
 
 function start(
-  { file, args = [] }: AppProgram,
+  { file, args = [], last = [] }: AppProgram,
   { system, env }: CoreLauncherOptions,
   onLine: (line: string) => void,
   more: readonly string[]
@@ -77,7 +79,7 @@ function start(
   // der CLI alles darin beendet (`KILL_ON_JOB_CLOSE`, deps/uv/src/win/process.c). Die Pipes bleiben ihm auch dort, und
   // ein Konsolenfenster gibt es nicht: `Minimap.exe` ist kein Konsolenprogramm, und abgelöst startet es ohne Konsole.
   // Darum auch kein `windowsHide`: Es verbärge nur das erste Fenster, das der Kern später öffnet (`SW_HIDE`).
-  const child = spawn(file, [...args, 'serve', ...more, ...displaySwitches(system, env)], {
+  const child = spawn(file, [...args, 'serve', ...more, ...displaySwitches(system, env), ...last], {
     env: coreEnvironment(env),
     stdio: ['pipe', 'pipe', 'pipe'],
     detached: true

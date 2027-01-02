@@ -16,7 +16,7 @@ import { publish } from '../page/publish'
 import { WindowPart, type ScopeOf } from '../page/connection-scope'
 import type { Disposable } from '../ports/disposable'
 import type { EnvironmentFiles } from '../ports/environment-files'
-import type { FileWatch, FileWatcher, WatchEvent, WatchRule } from '../ports/file-watcher'
+import { watchApart, type FileWatch, type FileWatcher, type WatchEvent, type WatchRule } from '../ports/file-watcher'
 import type { Logger } from '../ports/logger'
 import type { Connection } from '../ports/connection'
 import { createAdoption } from './adopt'
@@ -98,7 +98,7 @@ class StudioOfWindow implements Disposable {
     for (const root of roots) {
       if (this.worktrees.has(root)) continue
       const scratch = join(root, CLICKDUMMY_ROOT)
-      this.worktrees.set(root, this.parts.watcher.watch(scratch, CLICKDUMMIES_RULE, this.changed(scratch)))
+      this.worktrees.set(root, watchApart(this.parts.watcher, root, scratch, CLICKDUMMIES_RULE, this.changed(scratch)))
     }
   }
 

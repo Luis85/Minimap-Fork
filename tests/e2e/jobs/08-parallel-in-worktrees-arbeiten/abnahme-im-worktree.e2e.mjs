@@ -206,6 +206,9 @@ nordlicht(({ openProject, startPage }) => {
           async function quick() {
             await expect(page().getByRole('main')).toContainText(/1 nachgewiesen/)
             await expect(page().getByRole('main')).toContainText(/0 Dateien/)
+            // Bis alle Belege geladen sind, fragt die Abnahme über den Dialog (testarchitektur/113).
+            // ohne Namen: Die Leiste der Entscheidung trägt den Ladezustand, sie hat keine eigene Rolle.
+            await expect(find('.ticket-decisions')).toHaveAttribute('aria-busy', 'false')
             await byRole('button', 'Abnehmen').click()
             await expect(title).toHaveText(/Fremd/)
           }

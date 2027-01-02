@@ -12,7 +12,7 @@ import { nativeEvent } from '@src/shared/sessions/native-session'
 import { nativeAppData, testSessions } from '@tests/fakes/native-app-data'
 import { fakeNativeFolders } from '@tests/fakes/native-folders'
 import { fakeNativeProvider } from '@tests/fakes/native-agent-provider'
-import { jsonNativeHistory } from '@src/main/adapters/app-data/native-history'
+import { memoryHistory } from '@tests/fakes/native-history'
 import { attachEvidence } from '@src/main/ipc/plugins/harness-details/evidence'
 const sessionId = 'b26ed63f-8ae6-4daa-9320-9e234eacb754'
 function entry(id: string, count: number) {
@@ -116,7 +116,7 @@ it('liest nach Neustart den ältesten Diff nur zur passenden Datei und Folgenumm
     clipped: false
   }
   item.verifiedDiffs = [{ commandId: '0', files: [saved] }]
-  expect(jsonNativeHistory(data).replace([item])).toEqual({ value: true })
+  expect(memoryHistory(data).save(item)).toEqual({ value: true })
   const registry = testSessions(data, fakeNativeProvider(), fakeNativeFolders())
   const found = registry.relations(item.environment)
   if ('reason' in found) throw Error(found.reason)

@@ -15,6 +15,7 @@ import { noEcsModel } from '@tests/fakes/ecs-model'
 import { fakeViewWindows, noShow } from '@tests/fakes/views'
 import { fakeWindowCapture } from '@tests/fakes/window-capture'
 import { owner, U } from '@tests/support/agent-api-example'
+import { noChats } from '@tests/fakes/own-chat'
 
 const WARM_UP = 200
 const MEASURED = 1_000
@@ -26,6 +27,7 @@ it('das Tor kostet einen Aufruf aus dem Fenster im Median höchstens 5 ms', asyn
     ...noShow,
     services: noServices,
     autopilots: noProposals,
+    chats: noChats,
     catalog: noCatalog,
     views,
     capture: fakeWindowCapture().capture,

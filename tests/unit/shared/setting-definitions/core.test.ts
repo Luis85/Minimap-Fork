@@ -78,9 +78,25 @@ const CASES: Record<string, { kind: string; yes: unknown[]; no: unknown[] }> = {
 const names = Object.keys(CASES) as SettingKey[]
 const definitionOf = (name: string) => coreSettings[`core.${name}` as keyof typeof coreSettings]
 
+const updateKeys = ['core.updateAutomatically', 'core.updatePrereleases']
+
+it('ergänzt die zwei Update-Schalter für die ganze App ohne Rechte (updates/03)', () => {
+  for (const [key, value] of [
+    ['updateAutomatically', true],
+    ['updatePrereleases', false]
+  ] as const) {
+    const definition = definitionOf(key)
+    expect(definition).toMatchObject({ scope: 'app', kind: 'toggle', default: value })
+    expect(definition).not.toHaveProperty('rights')
+    expect(settingDefaults()[key]).toBe(value)
+    for (const input of flag.yes) expect(v.is(settingSchema(definition), input)).toBe(true)
+    for (const input of flag.no) expect(v.is(settingSchema(definition), input)).toBe(false)
+  }
+})
+
 it('sind genau die 22 aus dem Ticket, alle mit Geltung app und ohne Rechte wie in Tabelle A', () => {
   const plain = Object.entries(coreSettings).flatMap(([key, one]) => ('rights' in one ? [] : [key]))
-  expect(plain.sort()).toEqual(names.map((name) => `core.${name}`).sort())
+  expect(plain.filter((key) => !updateKeys.includes(key)).sort()).toEqual(names.map((name) => `core.${name}`).sort())
   expect(names).toHaveLength(22)
   for (const name of names) {
     expect(definitionOf(name), name).toMatchObject({ scope: 'app', kind: CASES[name]!.kind })

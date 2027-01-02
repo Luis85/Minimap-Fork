@@ -1,13 +1,15 @@
+import { glanceFrom } from './native-glance'
+import { nativeLogin } from './native-login'
 import { followSessionList } from './session-list-stream'
 import { nativeFollows } from './native-follows'
 import { isClaudeInstance } from '../../../shared/accounts/instance'
-import { remoteShares } from '../../remote-control'
-import { shareSources, type RemoteSources } from '../../device-sessions'
-import { verifyPreview } from '../../sessions'
+import { nativeDevices } from './native-devices'
+import type { RemoteSources } from '../../device-sessions'
 import type { DeviceAdminOf } from './paired-devices'
+import type { DeviceAdmin } from '../../remote-control'
 import type { AbsolutePath, SessionId } from '../../../shared/brands'
 import type { LaunchTransfer } from './handoff-terminal'
-import { createHandoffs } from '../../sessions'
+import { createHandoffs, verifyPreview } from '../../sessions'
 import { native, type NativeArchiveReply } from '../../../shared/contract/native'
 import type { NativeConnection } from '../../../shared/sessions/native-provider'
 import type { NativeSnapshot } from '../../../shared/sessions/native-session'
@@ -15,7 +17,7 @@ import { publish } from '../../page/publish'
 import { WindowPart, type ScopeOf } from '../../page/connection-scope'
 import type { Disposable } from '../../ports/disposable'
 import type { NativeAgentProvider, NativeReply } from '../../ports/native-agent-provider'
-import type { Connection, WindowConnection } from '../../ports/connection'
+import type { Connection } from '../../ports/connection'
 import type { WindowRegistry } from '../../ports/window-registry'
 import type { NativeSessions, NativeAutomations } from '../../sessions'
 import { createNativeTeam, createNativeMail, startNative } from '../../sessions'
@@ -24,7 +26,7 @@ import type { ChatPreview } from '../../chat-preview'
 import type { NativeExtensions } from '../../ports/native-extensions'
 import { routeExtensions } from './extensions'
 import { nativePreflight } from './native-preflight'
-import { nativeCommands } from './native-commands'
+import { nativeCommands, windowStartReply } from './native-commands'
 import { sendWindowTurn, type AgentOperationParts, type WindowGlance } from './agent-operations'
 import type { PromptTextOf } from '../../../shared/prompts/text-of'
 import { chainGates, type ContextGate } from '../../work-contexts'
@@ -42,7 +44,11 @@ export function routeNative(
   jobs?: NativeAutomations,
   preview?: ChatPreview,
   extensions?: NativeExtensions,
-  remote?: RemoteSources & { operations?: AgentOperationParts; admin: DeviceAdminOf },
+  remote?: RemoteSources & {
+    operations?: AgentOperationParts
+    admin: DeviceAdminOf
+    terminalAdmin?: DeviceAdmin | undefined
+  },
   glance?: WindowGlance,
   // Die Prompttexte aus dem einen Dienst, für die Zusammenfassung der Mail (cli-aufrufe/22).
   promptText?: PromptTextOf,
@@ -52,7 +58,7 @@ export function routeNative(
   const gate = gates.length > 0 ? chainGates(gates) : undefined
   const reads = remote?.operations && nativePreflight(remote.operations)
   const commands = remote?.operations && nativeCommands(remote.operations)
-  const shares = remoteShares(remote && shareSources(sessions, remote, gate))
+  const devices = nativeDevices(sessions, remote, gate)
   const transfers = createHandoffs(sessions)
   const overviews = new WindowPart<Disposable>()
   const team = createNativeTeam(sessions)
@@ -82,14 +88,6 @@ export function routeNative(
     const scope = scopeOf(page)
     return (id: SessionId) => scope.alive && rootOf(page) === item.entry.environment && !observing(page, id)
   }
-  /** Der Blick des Fensters, aus dem die Nachricht kommt, nur für einen Verweis „Bild“; ohne Aufnahme `unavailable`. */
-  function glanceFor(page: WindowConnection, draft: { references: readonly { kind: string }[] }) {
-    if (!glance || !draft.references.some((ref) => ref.kind === 'glance')) return undefined
-    return async () => {
-      const shot = await glance(page)
-      return 'reason' in shot ? ({ reason: 'unavailable' } as const) : shot
-    }
-  }
   function capabilities(page: Connection, id: ProviderId) {
     const root = rootOf(page)
     const provider = sessions.providerFor(id)
@@ -104,7 +102,7 @@ export function routeNative(
   }
 
   const managesLogin = (id: string) => !isClaudeInstance(id)
-  let owner: ReturnType<ScopeOf> | undefined
+  const login = nativeLogin(scopeOf)
   function access(
     page: Connection,
     id: ProviderId,
@@ -129,29 +127,6 @@ export function routeNative(
       return { state: 'unavailable', subscription: false, reason: 'busy' }
     if (method === 'signOut') mail.revokeProvider(id)
     return login(page, provider, method)
-  }
-
-  function login(
-    page: Connection,
-    provider: NativeAgentProvider,
-    method: 'signIn' | 'signOut' | 'cancelSignIn'
-  ): NativeConnection | Promise<NativeConnection> {
-    const scope = scopeOf(page)
-    if (owner && owner !== scope) return { state: 'signing-in', subscription: false, reason: 'busy' }
-    if (method === 'cancelSignIn' && !owner)
-      return { state: 'sign-in-required', subscription: false, reason: 'canceled' }
-    if (method !== 'signIn') return provider[method]()
-    if (owner) return { state: 'signing-in', subscription: false, reason: 'busy' }
-    owner = scope
-    const cancel = scope.own({
-      dispose: () => {
-        if (owner === scope) void provider.cancelSignIn()
-      }
-    })
-    return provider.signIn().finally(() => {
-      scope.disown(cancel)
-      if (owner === scope) owner = undefined
-    })
   }
 
   async function within<T>(
@@ -210,7 +185,7 @@ export function routeNative(
   const nativeRoutes = router.area(native, {
     deviceActivity: commands?.activity ?? (async () => ({ reason: 'not-loaded' as const })),
     remote: (input, page) =>
-      page.isClosed() || !remote ? ({ reason: 'unavailable' } as const) : shares.change(input, remote.admin(page)),
+      page.isClosed() || !remote ? ({ reason: 'unavailable' } as const) : devices.change(input, remote.admin(page)),
     mail: (id, page) => run(page, id, (item) => mail.state(item, mailOwner(page, item))),
     mailCommand: (input, page) =>
       write(page, input.sessionId, (item) =>
@@ -275,6 +250,12 @@ export function routeNative(
       return reads ? reads.overview(page) : sessions.overview.list(root)
     },
     rename: ({ sessionId, name }, page) => within(page, (root) => sessions.overview.rename(root, sessionId, name)),
+    adoptChats: (_, page) =>
+      within(page, (root) => {
+        const adopted = sessions.notices.adopt()
+        sessions.overview.changed(root)
+        return adopted
+      }),
     list: (_, page) => (reads ? reads.list(page) : within(page, sessions.list)),
     folders: (_, page) => (reads ? reads.folders(page) : within(page, sessions.folders)),
     open: (input, page) => {
@@ -300,16 +281,16 @@ export function routeNative(
         const scope = scopeOf(page)
         const options: Parameters<typeof startNative>[2] = {
           gate,
+          promptText,
           current: () => scope.alive && rootOf(page) === item.entry.environment && !observing(page, input.sessionId),
-          glanceOf: (draft) => glanceFor(page, draft)
+          glanceOf: glanceFrom(page, glance)
         }
-        return remote?.operations
-          ? sendWindowTurn(remote.operations, page, {
-              draft: input,
-              run: (signal) =>
-                startNative(item, input, { ...options, current: () => !signal.aborted && options.current() })
-            })
-          : startNative(item, input, options)
+        const run = (signal: AbortSignal) =>
+          startNative(item, input, { ...options, current: () => !signal.aborted && options.current() })
+        const reply = remote?.operations
+          ? await sendWindowTurn(remote.operations, page, { draft: input, run })
+          : await startNative(item, input, options)
+        return windowStartReply(reply, input.commandId, item.entry)
       }),
     interrupt: (input, page) =>
       write(page, input.sessionId, (item) =>
@@ -322,9 +303,16 @@ export function routeNative(
     compactions: (id, page) => run(page, id, (item) => item.compactions()),
     answer: (input, page) =>
       write(page, input.sessionId, (item) => (commands ? commands.answer(input, page) : item.answer(input))),
+    allowAll: ({ sessionId, on }, page) => write(page, sessionId, async (item) => item.allowAll(on)),
     close: (id, page) => write(page, id, (item) => item.close()),
     deleteHistory: (id, page) => within(page, (root) => sessions.deleteHistory(root, id)),
     archive: (id, page) => shelve(page, (root) => sessions.archive(root, id)),
+    seen({ sessionId, sequence }, page) {
+      const root = remote && rootOf(page)
+      const all = root ? sessions.relations(root) : missing
+      const chat = 'value' in all && all.value.find((one) => one.conversation.snapshot.sessionId === sessionId)
+      if (chat) remote?.reads.mark(chat, sequence)
+    },
     unarchive: (id, page) => shelve(page, (root) => sessions.unarchive(root, id)),
     files: (id, page) => run(page, id, (item) => item.files()),
     inventory: (id, page) => write(page, id, (item) => sessions.inventory(item)),
@@ -408,7 +396,7 @@ export function routeNative(
   })
   return {
     dispose() {
-      shares.dispose()
+      devices.dispose()
       tools.dispose()
       mail.dispose()
       nativeRoutes.dispose()

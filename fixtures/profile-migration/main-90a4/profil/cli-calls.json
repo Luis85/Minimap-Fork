@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "programs": {
+    "codex": "{{ordner:Programme/codex neu/codex}}",
+    "claude": "{{ordner:Programme/claude neu/claude}}"
+  },
+  "paths": {
+    "claude.chat": {
+      "entries": {
+        "safe-mode": "present"
+      }
+    },
+    "claude.probe": {
+      "entries": {
+        "safe-mode": "present"
+      }
+    }
+  }
+}

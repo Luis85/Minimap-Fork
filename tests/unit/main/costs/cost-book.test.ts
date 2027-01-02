@@ -7,7 +7,7 @@ import lines from '@fixtures/claude-data/usage.json'
 import { createAppData } from '@src/main/adapters/app-data'
 import { usageTranscripts } from '@src/main/adapters/claude-data'
 import { createCostBook, type CostBookRead } from '@src/main/costs'
-import { costBookFile } from '@src/main/adapters/app-data/cost-book-file'
+import { costBookChangesFile, costBookFile } from '@src/main/adapters/app-data/cost-book-file'
 import type { AppData } from '@src/main/ports/app-data'
 import type { UsageTranscripts } from '@src/main/ports/usage-transcripts'
 import { projectFolderName, type UsageState } from '@src/shared/claude-data/usage-session'
@@ -38,6 +38,7 @@ function setup({ saveEveryMs = 0 } = {}) {
   const log = { info: vi.fn(), warn: vi.fn() }
   const appData = createAppData((file) => join(userData, file))
   const bookPath = join(userData, costBookFile(ENVIRONMENT, 'posix'))
+  const changesPath = join(userData, costBookChangesFile(ENVIRONMENT, 'posix'))
   const open = (usage: UsageTranscripts = usageTranscripts(() => claude), data: AppData = appData) =>
     createCostBook({
       costProfile: jsonCosts(data, 'posix'),
@@ -55,7 +56,7 @@ function setup({ saveEveryMs = 0 } = {}) {
     writeFileSync(file, content)
     return file
   }
-  return { open, write, bookPath, clock, log, worktree, claude, appData }
+  return { open, write, bookPath, changesPath, clock, log, worktree, claude, appData }
 }
 
 const session = (read: CostBookRead, id: string) => read.sessions.find((usage) => usage.sessionId === id)
@@ -79,7 +80,7 @@ describe('Kostenbuch: vergessen', () => {
   })
 
   it('schreibt auch nach einem Lesen nichts, das währenddessen noch lief, und lässt andere Ordner in Ruhe', async () => {
-    const { open, bookPath } = setup()
+    const { open, bookPath, changesPath } = setup()
     let finish = (_state: UsageState) => {}
     const reading = new Promise<UsageState>((resolve) => (finish = resolve))
     const book = open({ read: () => reading } as UsageTranscripts)
@@ -88,13 +89,14 @@ describe('Kostenbuch: vergessen', () => {
     expect(existsSync(bookPath)).toBe(true)
     book.forget((folder) => folder === '/work/anders')
     book.noteLinks(ENVIRONMENT, { [ORIGIN]: { tickets: ['a/2'], features: [], epics: [] } })
-    expect(readFileSync(bookPath, 'utf8')).toContain('a/2')
+    expect(readFileSync(changesPath, 'utf8')).toContain('a/2')
     book.forget(inside)
     rmSync(bookPath)
+    rmSync(changesPath)
     finish({ sessions: {} })
     await pending
     book.dispose()
-    expect(existsSync(bookPath)).toBe(false)
+    expect([bookPath, changesPath].filter((path) => existsSync(path))).toEqual([])
   })
 })
 
@@ -349,11 +351,14 @@ describe('Kostenbuch: Reihenfolge und Schreiben', () => {
   })
 
   it('schreibt nur Änderungen und höchstens alle `saveEveryMs`; `flush` schreibt den Rest', async () => {
-    const { open, write, bookPath, clock } = setup({ saveEveryMs: 15_000 })
+    const { open, write, bookPath, changesPath, clock } = setup({ saveEveryMs: 15_000 })
     const file = write(`${ORIGIN}.jsonl`, text('thinking'))
     const book = open()
     await book.refresh(ENVIRONMENT)
-    const offset = () => JSON.parse(readFileSync(bookPath, 'utf8')).sessions[ORIGIN].main.mark.offset
+    const offset = () => {
+      const newest = existsSync(changesPath) ? changesPath : bookPath
+      return JSON.parse(readFileSync(newest, 'utf8')).sessions[ORIGIN].main.mark.offset
+    }
     expect(offset()).toBe(text('thinking').length)
     appendFileSync(file, text('nextDay'))
     clock.ms += 1_000
@@ -365,7 +370,9 @@ describe('Kostenbuch: Reihenfolge und Schreiben', () => {
     appendFileSync(file, text('fallback'))
     await book.refresh(ENVIRONMENT)
     book.dispose()
-    expect(offset()).toBe(text('thinking', 'nextDay', 'fallback').length)
+    // Beim Beenden steht alles im Bestand, den auch eine ältere App liest.
+    const stored = JSON.parse(readFileSync(bookPath, 'utf8'))
+    expect(stored.sessions[ORIGIN].main.mark.offset).toBe(text('thinking', 'nextDay', 'fallback').length)
   })
 
   it('schreibt nichts, wenn sich nichts änderte', async () => {

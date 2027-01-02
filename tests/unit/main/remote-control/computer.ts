@@ -4,6 +4,7 @@ import type { RemoteChat, RemoteControl } from '@src/main/ports/remote-control'
 import { remoteShares } from '@src/main/remote-control'
 import { shareSources, type RemoteSources } from '@src/main/device-sessions'
 import { startNative } from '@src/main/sessions'
+import type { ContextGate } from '@src/main/work-contexts'
 import { absolutePath } from '@src/shared/brands'
 import type { RemoteRow, RemoteView } from '@src/shared/remote'
 import type { HistoryEntry, Session } from '@src/shared/session'
@@ -30,29 +31,37 @@ export const startable: NativeCapabilities = {
 }
 
 /** Ein Rechner, der seine Freigabe noch nicht begonnen hat; `sources` ersetzt einzelne Quellen. */
-export function shareable({ sources: own, ...options }: NativeComputer & { sources?: Partial<RemoteSources> } = {}) {
+export function shareable({
+  sources: own,
+  context,
+  ...options
+}: NativeComputer & { sources?: Partial<RemoteSources>; context?: ContextGate } = {}) {
   const parts = nativeComputer(options)
   const { sessions, sources, stock } = parts
   const server = fakeRemoteShare()
   const host = vi.fn<RemoteControl>(async () => server)
-  const all = remoteShares(shareSources(sessions, Object.assign(sources, { host }, own)))
+  const made = shareSources(sessions, Object.assign(sources, { host }, own), context)
+  const all = remoteShares(made)
   /** Die Freigabe, wie ein Fenster sie ändert: Geräte über das Tor. */
   const shares = {
     change: (settings: Parameters<typeof all.change>[0]) => all.change(settings, stock.admin),
-    dispose: all.dispose
+    launch: all.launch,
+    dispose: all.dispose,
+    join: all.join,
+    leave: all.leave
   }
   /** Ein leerer Chat in `/root` und sein erster Auftrag, wie aus einem Fenster. */
-  async function open(prompt = 'Test') {
+  async function open(prompt = 'Test', profile: 'read-only' | 'approval' = 'read-only') {
     const opened = await sessions.open(root, undefined, parts.provider.id)
     if ('reason' in opened) throw Error(opened.reason)
     const { sessionId } = opened.value.snapshot
     const found = sessions.find(root, sessionId)
     if ('reason' in found) throw Error(found.reason)
-    const options = { model: 'm', effort: null, profile: 'read-only' as const }
+    const options = { model: 'm', effort: null, profile }
     const draft = { sessionId, commandId: 'one', options, references: [], prompt }
     return { sessionId, start: () => startNative(found.value, draft, { current: () => true }) }
   }
-  return { ...parts, server, host, shares, open }
+  return { ...parts, server, host, shares, open, wakesOf: made.wakesOf, answers: made.answers }
 }
 
 /** Ein Rechner mit laufender Freigabe; `chat` ist, was sein Server dem Handy anbietet. */
@@ -107,6 +116,6 @@ export async function route(chat: RemoteChat) {
     get: (path: string) => call(path),
     rows: async (): Promise<RemoteRow[]> => JSON.parse((await call('/sessions')).data),
     read: async (id: string): Promise<RemoteView> => JSON.parse((await call('/chat/' + id)).data),
-    post: async (path: '/prompt' | '/action' | '/start', body: object) => (await call(path, body)).status
+    post: async (path: '/prompt' | '/action' | '/start' | '/seen', body: object) => (await call(path, body)).status
   }
 }

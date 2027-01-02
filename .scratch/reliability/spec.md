@@ -1,7 +1,7 @@
 ---
 title: "Reliability"
 description: "Robustheit des Hauptprozesses: sauberes Beenden, Fehler als Daten, haltbares Schreiben, Absturzberichte und Diagnose."
-epic: "cross-cutting-concerns"
+epic: "software-design"
 ---
 
 # Reliability

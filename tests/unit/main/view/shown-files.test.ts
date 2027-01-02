@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createConnectionScopes } from '@src/main/page/connection-scope'
 import { createShownFiles } from '@src/main/view'
+import { absolutePath } from '@src/shared/brands'
 import { view } from '@src/shared/contract/view'
 import { fakePage } from '@tests/fakes/connection'
 
@@ -10,13 +11,15 @@ const shown = { environment: '/repo', entries: ['a.md'], other: false }
 function setup() {
   const page = fakePage(1)
   const other = fakePage(2)
-  const files = createShownFiles({
-    registry: { pages: () => [page, other] },
-    scopeOf: createConnectionScopes(vi.fn()).scopeOf
-  })
+  const scopes = createConnectionScopes(vi.fn())
+  const registry = {
+    pages: () => [page, other],
+    environmentOf: () => ({ path: absolutePath('/repo'), name: 'repo' })
+  }
+  const files = createShownFiles({ registry, scopeOf: scopes.scopeOf })
   const question = (index: number) =>
     page.send.mock.calls[index] as unknown as [string, { requestId: number; capture: number; last: boolean }]
-  return { files, page, other, question }
+  return { files, page, other, question, scopes, registry }
 }
 
 describe('createShownFiles', () => {
@@ -39,6 +42,30 @@ describe('createShownFiles', () => {
     files.answered(page, { requestId: again.requestId, shown })
     await expect(second).resolves.toEqual(shown)
     expect(other.send).not.toHaveBeenCalled()
+  })
+
+  it('bindet die zweite Frage an dieselbe Seite und denselben Verbindungsbereich', async () => {
+    for (const change of ['Neuladen', 'andere Seite', 'anderer Ordner']) {
+      const { files, page, question, scopes, registry } = setup()
+      const watch = files.watchShown(page.id)
+      const first = watch.next(false)
+      files.answered(page, { requestId: question(0)[1].requestId, shown })
+      await expect(first).resolves.toEqual(shown)
+      if (change === 'Neuladen') scopes.endScopeOf(page, 'reload')
+      if (change === 'andere Seite') registry.pages = () => [{ ...page, pageId: 7 }]
+      if (change === 'anderer Ordner') registry.environmentOf = () => ({ path: absolutePath('/neu'), name: 'neu' })
+      const last = watch.next(true)
+      expect(page.send, change).toHaveBeenCalledTimes(1)
+      await expect(last).resolves.toBeUndefined()
+    }
+  })
+
+  it('verwirft eine gerade eingetroffene Antwort beim Ende der Verbindung', async () => {
+    const { files, page, scopes, question } = setup()
+    const first = files.watchShown(page.id).next(false)
+    files.answered(page, { requestId: question(0)[1].requestId, shown })
+    scopes.endScopeOf(page, 'reload')
+    await expect(first).resolves.toBeUndefined()
   })
 
   it('zwei Aufnahmen desselben Fensters haben eigene Nummern', () => {

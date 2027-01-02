@@ -60,7 +60,79 @@
       ]
     }
   },
+  "overview": {
+    "requestKey": "k2",
+    "content": {
+      "type": "report",
+      "title": "Stand der Meldungen",
+      "revision": "27.12.2026",
+      "tables": [
+        {
+          "id": "counts",
+          "title": "Auf einen Blick",
+          "columns": [
+            { "key": "check", "label": "Bitte prüfen", "kind": "number" },
+            { "key": "work", "label": "In Arbeit", "kind": "number" }
+          ],
+          "rows": [{ "rowId": "now", "cells": [12, 3] }]
+        },
+        {
+          "id": "check",
+          "title": "Bitte prüfen",
+          "columns": [
+            { "key": "title", "label": "Meldung", "kind": "text" },
+            { "key": "ticket", "label": "Ticket", "kind": "text" }
+          ],
+          "rows": [
+            { "rowId": "FB-033", "cells": ["Blatt sitzt zu tief", "remote-control/230"] },
+            { "rowId": "FB-038", "cells": ["Kopierknopf", null] }
+          ]
+        }
+      ],
+      "findings": []
+    }
+  },
   "invalid": [
+    {
+      "name": "weder ein Befund noch eine Übersicht",
+      "content": { "type": "report", "title": "Bericht", "revision": "97a83bd4b", "findings": [] },
+      "path": "/content/findings",
+      "rule": "too_few"
+    },
+    {
+      "name": "zwei Übersichten mit derselben ID",
+      "content": {
+        "type": "report",
+        "title": "Bericht",
+        "revision": "97a83bd4b",
+        "findings": [],
+        "tables": [
+          { "id": "t", "title": "Eins", "columns": [{ "key": "a", "label": "A", "kind": "text" }], "rows": [] },
+          { "id": "t", "title": "Zwei", "columns": [{ "key": "a", "label": "A", "kind": "text" }], "rows": [] }
+        ]
+      },
+      "path": "/content/tables/1/id",
+      "rule": "unique_ids"
+    },
+    {
+      "name": "eine Zeile mit zu wenigen Zellen",
+      "content": {
+        "type": "report",
+        "title": "Bericht",
+        "revision": "97a83bd4b",
+        "findings": [],
+        "tables": [
+          {
+            "id": "t",
+            "title": "Eins",
+            "columns": [{ "key": "a", "label": "A", "kind": "text" }],
+            "rows": [{ "rowId": "r", "cells": [] }]
+          }
+        ]
+      },
+      "path": "/content/tables/0/rows/0/cells",
+      "rule": "too_few"
+    },
     {
       "name": "ein Befund ohne Quelle und ohne unverified",
       "content": {

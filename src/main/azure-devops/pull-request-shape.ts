@@ -69,6 +69,12 @@ export async function accountProblem(
   return me.value.id === account ? undefined : { reason: 'forbidden' as const }
 }
 
+/** Azure DevOps prüft den Merge nach jedem Push neu; bis dahin und bei anderen Hindernissen ist es offen. */
+function conflictOf({ mergeStatus }: AzurePullRequest): { conflict?: boolean } {
+  if (mergeStatus === 'conflicts') return { conflict: true }
+  return mergeStatus === 'succeeded' ? { conflict: false } : {}
+}
+
 function signalsOf(row: AzurePullRequest, me: AzurePerson | undefined, threads: readonly AzureThread[] | undefined) {
   return {
     ci: 'unknown' as const,
@@ -76,7 +82,8 @@ function signalsOf(row: AzurePullRequest, me: AzurePerson | undefined, threads: 
     changesRequested: row.reviewers.some(({ vote }) => vote < 0),
     unresolved: threads?.filter(({ open }) => open).length ?? 0,
     // Threads liest erst das Öffnen; davor ist ihre Zahl unbekannt.
-    partial: threads === undefined
+    partial: threads === undefined,
+    ...conflictOf(row)
   }
 }
 

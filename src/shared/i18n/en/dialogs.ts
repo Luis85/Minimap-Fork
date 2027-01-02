@@ -12,10 +12,69 @@ export const dialogs: DialogsMessages = {
     folderFailed: 'Could not open the diagnostics folder.',
     crashFolderFailed: 'Could not open the crash reports folder.'
   },
+  updates: {
+    restartPending: 'A restart was already requested. Try again later.',
+    preparing: 'Preparing to restart…',
+    restartFailed: 'Could not request a restart.',
+    waiting:
+      'Before installing the update, Minimap is checking for programs still running from the installation folder.',
+    missed: 'Update not installed',
+    missedDetail: (version) =>
+      `Minimap is still running the previous version. You can download version ${version} from GitHub and install it manually.`,
+    entryReady: (version) => `Update ready · ${version}`,
+    entryNotice: (version) => `Update available · ${version}`,
+    entryFailed: 'Update failed',
+    entryCached: 'Update not yet verified',
+    release: 'Open release on GitHub',
+    download: 'Download on GitHub',
+    nextQuit:
+      'Minimap will install the update when you next quit, once no other programs are running from the installation folder.',
+    unpacked: 'off (not an AppImage)',
+    off: 'off (local build)',
+    cached: (reason) =>
+      reason ? `Update downloaded, not yet verified: ${reason}` : 'Update downloaded, not yet verified',
+    unchecked: 'not checked yet',
+    checking: 'Checking for updates…',
+    current: 'Minimap is up to date.',
+    available: (version) => `Update available: version ${version}`,
+    downloading: (version) => `Downloading version ${version}…`,
+    ready: (version) => `Update available: version ${version} is ready to install.`,
+    failed: (reason) => `Update failed: ${reason}`,
+    retry: 'Try again',
+    close: 'Close',
+    deferredBusy:
+      'Minimap programs were still running at the last check. Minimap will check again before installing on quit.',
+    deferredUnknown:
+      'Minimap could not check running programs. Installation on quit will be postponed unless the check succeeds.'
+  },
+  updateFailure: {
+    replaced: 'Update not confirmed. Minimap will restart with the new file.',
+    restart: 'Update failed. Minimap will restart.',
+    reasons: {
+      'no-release': 'No release has been published yet',
+      offline: 'No internet connection',
+      unreachable: 'GitHub is unreachable',
+      'rate-limited': 'Too many requests to GitHub',
+      incomplete: 'Incomplete download',
+      checksum: 'Checksum mismatch',
+      invalid: 'Invalid update',
+      install: 'Installation failed',
+      busy: 'An active process is blocking the update',
+      unknown: 'Unknown error'
+    }
+  },
+  updateRestart: {
+    message: 'Restart and update',
+    processes: (names) =>
+      `The update will stop these processes in the installation folder: ${names}. Running agents may lose their connection.`,
+    unknown:
+      'Could not identify running processes. The update will stop all processes in the installation folder, including servers for running agents.',
+    cancel: 'Cancel'
+  },
   about: {
     message: 'Minimap',
-    detail: (minimap, electron, claude) =>
-      `Version ${minimap}\nElectron ${electron}\nClaude Code ${claude ?? 'not found'}`,
+    detail: (minimap, electron, claude, updates) =>
+      `Version ${minimap}\nElectron ${electron}\nClaude Code ${claude ?? 'not found'}\nUpdates: ${updates}`,
     logFolderFailed: 'Could not open the log folder.'
   },
   appStart: {
@@ -40,6 +99,10 @@ export const dialogs: DialogsMessages = {
     stopping: (count) => (count === 1 ? 'Ending 1 session …' : `Ending ${count} sessions …`),
     cancel: 'Cancel',
     stopFailed: (count) => (count === 1 ? 'Could not end 1 session.' : `Could not end ${count} sessions.`),
+    cancelled: 'Quit canceled.',
+    alreadyStopped: (count) => (count === 1 ? '1 session has already ended.' : `${count} sessions have already ended.`),
+    alreadyMoved: (count) => (count === 1 ? '1 sandbox has already moved.' : `${count} sandboxes have already moved.`),
+    moveFailed: 'Could not move a sandbox.',
     stopFailedItem: (title, reason) => `"${title}": ${reason}`,
     staysOpen: 'Minimap stays open.'
   },

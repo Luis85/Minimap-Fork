@@ -104,6 +104,9 @@ function eventOf(entry: Json): { id: string; ended: boolean } | undefined {
   return undefined
 }
 
+/** Fast keine Zeile enthält eine davon. So bleiben die großen ungeparst. */
+const ENDING_MARKS = ['<task-notification>', '"agentId"', '"resumedAgentId"']
+
 /**
  * Trägt in `endings` ein, was die Zeilen über Start und Ende sagen. Je Subagent
  * zählt der späteste Zeitpunkt: Nach `/bg` kopiert das neue Transkript alte
@@ -111,10 +114,7 @@ function eventOf(entry: Json): { id: string; ended: boolean } | undefined {
  */
 export function collectEndings(text: string, endings: Endings): void {
   for (const line of text.split('\n')) {
-    // Fast keine Zeile ist eine solche. So bleiben die großen ungeparst.
-    const relevant =
-      line.includes('<task-notification>') || line.includes('"agentId"') || line.includes('"resumedAgentId"')
-    if (!relevant) continue
+    if (!ENDING_MARKS.some((mark) => line.includes(mark))) continue
     const entry = parseLine(line)
     const event = entry && eventOf(entry)
     if (!event) continue
@@ -136,6 +136,7 @@ export function addEnding(endings: Endings, id: string, ending: Ending): void {
 export function followEndings(file: string): () => Promise<Endings> {
   const endings: Endings = new Map()
   return followLines(file, {
+    marks: ENDING_MARKS,
     take: (text) => collectEndings(text, endings),
     reset: () => endings.clear(),
     snapshot: () => new Map(endings)

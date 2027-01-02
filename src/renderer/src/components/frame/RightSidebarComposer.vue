@@ -8,6 +8,10 @@ import { useEnvironmentStore } from '../../stores/environment'
 import { useSidebarChatStore } from '../../stores/sidebar-chat'
 import NativeComposer from '../sessions/NativeComposer.vue'
 
+defineProps<{
+  /** Liest eine Datei aus dem Baum beim Loslassen (`useDragStore().marks`), für den Composer. */
+  droppedPath: (data: DataTransfer | null) => string | undefined
+}>()
 const chat = useSidebarChatStore()
 provide(pageAwareKey, true)
 const environment = useEnvironmentStore()
@@ -49,8 +53,10 @@ defineExpose({ focus: () => composer.value?.focus() })
       :capabilities="chat.capabilities"
       :can-send="chat.canSend"
       :busy="chat.starting"
+      :waits="chat.starting || chat.checking"
       :draft-provider="chat.providerId"
       :catalog="chat.catalog"
+      :dropped-path="droppedPath"
       @submit="chat.send()"
     />
   </div>

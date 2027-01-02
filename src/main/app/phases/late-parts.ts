@@ -8,8 +8,10 @@
 import type { AppCommands } from '../../ports/menu-host'
 import type { EventSink } from '../../ports/event-sink'
 import type { Git } from '../../ports/git'
+import type { ServeShare } from '../../ports/served-share'
 import type { OpenedSettings } from '../../settings'
 import type { NativeSessions, Sessions } from '../../sessions'
+import type { AgentBranches, AgentWakes, AskForPages, LinkOwnChat } from '../../device-sessions'
 import type { AppWindows } from '../../windows'
 import type { EnvironmentRuns } from '../../workflow'
 import type { composeAgentApiWiring } from '../agent-api-wiring'
@@ -36,7 +38,7 @@ export interface LateParts {
   /** Ein Token gilt in offenen und zuletzt geöffneten Ordnern, und ein Aufruf öffnet den seinen; das Öffnen braucht die Anbieter. */
   opener: Pick<
     ReturnType<typeof composeSandboxes>['opener'],
-    'recentEnvironments' | 'openEnvironments' | 'openWithoutWindow'
+    'recentEnvironments' | 'openEnvironments' | 'chosenEnvironments' | 'openWithoutWindow'
   >
   /** Die Anbieter melden ihre Turns; die Übersicht der Läufe braucht die Anbieter. */
   runtimes: Pick<ReturnType<typeof studioRuntimes>, 'turn'>
@@ -46,6 +48,16 @@ export interface LateParts {
   sessions: Sessions
   /** Die Sessions kennen die Chats, die Chats melden an die Sessions; auch Konten und Fenster fragen sie. */
   nativeSessions: NativeSessions
+  /** Die Agenten-API zweigt aus einem Chat ab; der Weg entsteht mit den Routen. Nur mit Fenstern. */
+  chatBranches: AgentBranches
+  /** Ebenso lässt sie einen Chat von Ereignissen wecken. Nur mit Fenstern. */
+  chatWakes: AgentWakes
+  /** Ebenso bittet sie darin um das Anlegen von Berichten. Nur mit Fenstern. */
+  chatPages: AskForPages
+  /** Ebenso verknüpft sie ihn mit dem, woran er arbeitet. Nur mit Fenstern. */
+  chatLinks: LinkOwnChat
+  /** `minimap serve --remote` gibt nach „bereit“ frei; der Weg entsteht mit den Routen (remote-control/147). */
+  serveShare: ServeShare
   /** Eine Sandbox beendet Sessions vor dem Löschen; die Sessions brauchen „Zuletzt geöffnet“ vom Öffnen. */
   actions: Pick<ReturnType<typeof wireSessions>['actions'], 'stop'>
   /** Eine gelöschte Sandbox verlässt das Kostenbuch; das Kostenbuch braucht die Worktrees. */
@@ -58,6 +70,7 @@ export interface LateParts {
   historyGuard: ReturnType<typeof nativeHistoryGuard>
   /** Ein Ordner schließt, Ollama fragt Werkzeuge; der Erweiterungs-Host braucht den Router der Fenster. Nur mit Fenstern. */
   hosted: ReturnType<typeof hostOf>
+  updates: Pick<import('../../updates').Updates, 'restarting'>
   /** Die Dienste je Umgebung gehören zu den Fenstern; die Läufe brauchen Ausführer und Ereignisse der Routen. Nur mit Fenstern. */
   workflowRuns: EnvironmentRuns['create']
   /** Fenster, Tray und Host fragen, ob die App endet; der Ablauf fragt sie alle. Nur mit Fenstern. */

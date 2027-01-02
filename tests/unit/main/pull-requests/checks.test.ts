@@ -7,7 +7,7 @@ import { absolutePath } from '@src/shared/brands'
 import { passed } from '@src/shared/pr-checks'
 import { createWorkflowRuns } from '@src/main/workflows'
 import { newRecord } from '@src/main/pull-requests/records'
-import { prChecks } from '@src/main/pull-requests/checks'
+import { allowed, prChecks } from '@src/main/pull-requests/checks'
 
 const root = absolutePath('/test')
 const path = '.scratch/example/issues/04-export.md'
@@ -112,5 +112,39 @@ describe('Lokale Pflichtprüfungen im Pull Request', () => {
     expect(checks.map((c) => c.state)).toEqual(['unavailable', 'unavailable'])
     expect(passed(checks)).toBe(false)
     expect(passed([])).toBe(true)
+  })
+})
+
+describe('Pflicht, die woanders läuft (checks/19)', () => {
+  const at = { head, base: 'b'.repeat(40) }
+  function gate(required: boolean) {
+    const { pr } = setup()
+    const row = { name: 'e2e', title: 'E2E', required, remote: 'CI / E2E', state: 'unavailable' as const }
+    const projectChecks = () => ({ standing: async () => ({ value: [row] }) }) as never
+    const { appData } = memoryAppData()
+    const parts = { workflows: jsonWorkflows(appData), files: memoryFiles({}), git: fakeGit(), projectChecks }
+    const seen =
+      (state: 'passed' | 'failed', on = head) =>
+      async () => ({
+        value: { head: on, checksPassed: state === 'passed', checks: [{ name: 'CI / E2E', state }] }
+      })
+    return {
+      seen,
+      ask: (inspect: Parameters<typeof allowed>[4]['inspect']) =>
+        allowed(parts, root, { ...pr, tickets: [] }, at, { inspect })
+    }
+  }
+
+  it('gibt den Merge nur frei, wenn die Plattform sie für genau diesen Commit bestanden nennt', async () => {
+    const { ask, seen } = gate(true)
+    expect(await ask(seen('passed'))).toBe(true)
+    expect(await ask(seen('failed'))).toBe(false)
+    expect(await ask(seen('passed', 'c'.repeat(40)))).toBe(false)
+    expect(await ask(async () => ({ reason: 'unavailable' }))).toBe(false)
+  })
+
+  it('fragt die Plattform nicht, wenn sie keine Pflicht ist', async () => {
+    const { ask } = gate(false)
+    expect(await ask(() => Promise.reject(new Error('gefragt')))).toBe(true)
   })
 })

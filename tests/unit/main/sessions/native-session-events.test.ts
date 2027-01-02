@@ -1,4 +1,4 @@
-import { jsonNativeHistory } from '@src/main/adapters/app-data/native-history'
+import { memoryHistory } from '@tests/fakes/native-history'
 /**
  * Native Sessions melden Status und Ende über die eine Quelle `session-events.ts` (session-ereignisse/02): jeder
  * Wechsel von `nativeStatus` sofort, gleiche Werte nicht doppelt, nichts beim Laden des Registers.
@@ -8,6 +8,7 @@ import { parse } from 'valibot'
 import { absolutePath } from '@src/shared/brands'
 import { testNativeSessions as createNativeSessions } from '@tests/fakes/native-registry'
 import { createSessionEvents } from '@src/main/sessions/session-events'
+import { createSessionRegister, type SessionRegister } from '@src/main/sessions/session-register'
 import { createSessionOwnership } from '@src/main/providers'
 import { accountId } from '@src/shared/sessions/native-values'
 import { fakeNativeFolders } from '@tests/fakes/native-folders'
@@ -29,13 +30,14 @@ const draftOf = (sessionId: NativeSnapshot['sessionId']) => ({
 function registryWith(
   mode: 'question' | 'complete' | 'wait',
   data = nativeAppData(),
-  provider = fakeNativeProvider(mode)
+  provider = fakeNativeProvider(mode),
+  sessionRegister?: SessionRegister
 ) {
   const sink = recordingEvents()
-  const source = createSessionEvents({ sink, environments: () => [] })
+  const source = createSessionEvents({ sink, environments: () => [], sessionRegister })
   const readText = vi.fn(async () => ({ text: 'alt', version: '1' }))
   const registry = createNativeSessions(
-    jsonNativeHistory(data),
+    memoryHistory(data),
     provider,
     fakeNativeFolders(),
     { readText },
@@ -280,4 +282,21 @@ describe('session.run-finished (session-ereignisse/03)', () => {
     await item.start({ ...draftOf(sessionId), commandId: 'two' })
     expect(finished(sink)).toHaveLength(2)
   })
+})
+
+it('trägt einen nativen Chat als eigenen ein, auch wenn die Zeile älter ist als das Feld (sessions/104)', async () => {
+  const book = createSessionRegister(
+    { read: () => ({ ok: true, value: undefined }), update: () => ({ ok: true }) },
+    { error: vi.fn() }
+  )
+  const { registry } = registryWith('wait', undefined, undefined, book)
+  const reply = await registry.open(root)
+  if ('reason' in reply) throw Error(reply.reason)
+  expect(book.get(reply.value.snapshot.sessionId)?.own).toBe(true)
+
+  const old = { kind: 'native', holder: 'core', provider: 'fake', place: { environment: root, cwd: root } } as const
+  const { id } = book.start(old)
+  expect(book.get(id)?.own).toBeUndefined()
+  book.start({ ...old, handle: id, own: true })
+  expect(book.get(id)?.own).toBe(true)
 })

@@ -2,7 +2,12 @@ import { chmodSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it, onTestFinished, vi } from 'vitest'
-import { geminiTurns, type GeminiPrintOptions, type GeminiPrintRunner } from '@src/main/adapters/gemini-provider/turns'
+import {
+  agyAgentCli,
+  geminiTurns,
+  type GeminiPrintOptions,
+  type GeminiPrintRunner
+} from '@src/main/adapters/gemini-provider/turns'
 import type { ProviderAuthStatus, TurnEvent, TurnInput } from '@src/shared/agent-provider'
 import { absolutePath } from '@src/shared/brands'
 import { sid } from '@tests/fakes/session-id'
@@ -405,3 +410,12 @@ it.for([undefined, { MINIMAP_MCP_PORT: '47615' }])(
     if (own) expect(inherited).toContain('MINIMAP_MCP_PORT=47615')
   }
 )
+
+it('startet nicht ohne Frist: Hier merkt niemand, dass ein Lauf sich nicht mehr rührt (remote-control/445)', async () => {
+  const print = vi.fn<GeminiPrintRunner>()
+  const cli = agyAgentCli('linux', print)
+  const plan = { program: '/usr/bin/agy', args: [], environment: {} } as unknown as Parameters<typeof cli.spawn>[0]
+  const options = { deadline: 'none' as const, signal: new AbortController().signal }
+  expect(await cli.spawn(plan, options, () => {})).toEqual({ reason: 'unsupported' })
+  expect(print).not.toHaveBeenCalled()
+})

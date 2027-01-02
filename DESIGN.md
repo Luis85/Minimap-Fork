@@ -37,6 +37,7 @@ colors:
   stage-orchid: "#e3a8d5"
   stage-moss: "#b4cb8e"
   stage-stone: "#c0b5aa"
+  stage-sky: "#9dbdf5"
   backdrop: "#0a0d13b8"
 typography:
   display:
@@ -150,10 +151,12 @@ Rules:
 - The Colour Is State Rule. Amber, blue, green and gray mean the four session statuses everywhere and nothing else: amber *needs you*, blue *running*, green *ready*, gray *ended*. One exception (worktree-management, decision Q50): a diff, in the Git Bar and in a worktree's view, marks added lines with a faint green ground (`diff-added-bg`) and removed lines with a faint red one (`diff-removed-bg`), in the same low strength. The sign (+/−) and the line numbers stay the first signal, the ground is the second.
 - The Word Beside the Colour Rule. A status colour never appears alone: the status word (*needs you*, *running*, *ready*, *ended*) is always on screen with it, and frames and dots are a second signal, not the first. One exception (app-rahmen/69, spec decision 13): in the collapsed Ribbon, Sessions and Inbox carry only an amber number on the top-right corner of their icon. That counts as the word because the same total stands as a word in the title bar (*3 need you*), the expanded Ribbon shows the word under each name, and each button's accessible name carries it (*Sessions, 2 need you*); the number itself is `aria-hidden`. A second exception (app-rahmen/97, tabs spec decisions 9 and 27): a tab in the bar over the main area that is narrower than 200 px shows only the amber dot and the count; the word (*2 need you*) stays in the tab's accessible name and its tooltip, and the total stays as a word in the title bar.
 - The Quiet End Rule. In a chat, a run that ends without errors shows only a small check in `hidden` grey, never a status colour; the sentence (*Task completed*) stays in the check's status for screen readers and in its tooltip. A run with errors or retries keeps its sentence on screen (native-agent-sessions/78).
+- The Error Announcement Rule. An error that answers something the user did carries `role="alert"`; what happens in the background carries `role="status"`. No error text stands without a role: the role sits on the message's own element or on the element that holds the whole message. The rule applies to new code and to code being changed (oberflaechen-architektur/73).
 - The One Light Rule. Each view has at most one primary (pale blue) button.
 - The Twelve Pixel Floor Rule. No text is smaller than 12px (U25).
 - The Weight, Not Size Rule. Hierarchy steps between 400 for text, 600-670 for labels, buttons and card titles, and 700 for headings, and between `muted` and `text`.
 - The No Drop Shadow Rule. Surfaces never cast shadows.
+- The Still Phone Rule. The phone page (Remote Control) has no hover and no pressed state. Highlighted is only what means something: the button whose menu or sheet is open, the chosen tab, filter or entry, the answer being sent, and what is locked. A tap answers by changing the view or by saying that it loads or sends. The keyboard focus ring stays (remote-control/259).
 Don't:
 - Don't use neon or "gamer" dark-mode styling: no glows, gradients or saturated colour on dark.
 - Keep session lists and tiles free of message bubbles and avatars. Inside an agent conversation, use right-aligned bubbles for the user's messages. Keep answers and tool results on the reading axis.

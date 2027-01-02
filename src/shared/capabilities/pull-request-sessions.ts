@@ -5,6 +5,7 @@
  */
 import * as v from 'valibot'
 import { MAX_PATH } from '../contract/values'
+import { prPlatformSchema } from '../pr-platform'
 import { defineCapability, method } from './define'
 
 const root = v.pipe(v.string(), v.nonEmpty(), v.maxLength(MAX_PATH), v.brand('AbsolutePath'))
@@ -17,19 +18,58 @@ export const pullRequestSessions = defineCapability({
     methods: {
       /**
        * Der Stand jetzt, nur für offene Pull Requests. `worktree`: wo der Branch des Pull Requests gerade ausgecheckt
-       * ist. `conflict`: Seine Angaben auf dem Rechner widersprechen sich.
+       * ist, `branch`: wie er auf GitHub heißt, `fork`: dort in einem Fork. `conflict`: Seine Angaben auf dem Rechner widersprechen sich.
        */
       place: method({
         input: v.object(pull),
-        output: v.object({ worktree: v.nullable(v.string()), sessions: v.array(v.string()) }),
+        output: v.object({
+          worktree: v.nullable(v.string()),
+          branch: v.nullable(v.string()),
+          fork: v.optional(v.literal(true)),
+          sessions: v.array(v.string())
+        }),
         reasons: ['busy', 'missing', 'conflict'],
+        sync: false
+      }),
+      /** Alle offenen auf einmal, für die Zeile jeder Session; was sich nicht zuordnen lässt, fehlt. */
+      places: method({
+        input: v.object({ root }),
+        output: v.array(v.object({ id: v.string(), worktree: v.nullable(v.string()), sessions: v.array(v.string()) })),
+        reasons: ['busy'],
+        sync: false
+      }),
+      /** Alle bekannten mit ihren ausdrücklich verknüpften Sessions, auch gemergte und geschlossene (remote-control/238). */
+      known: method({
+        input: v.object({ root }),
+        output: v.array(
+          v.object({
+            id: v.string(),
+            number: v.optional(v.number()),
+            platform: v.optional(prPlatformSchema.entries.kind),
+            /** Sein Branch liegt in einem Fork. */
+            fork: v.optional(v.literal(true)),
+            title: v.string(),
+            branch: v.optional(v.string()),
+            state: v.picklist(['open', 'merged', 'closed']),
+            sessions: v.array(v.string())
+          })
+        ),
+        reasons: ['busy'],
         sync: false
       }),
       /** Verknüpft eine Session wie der Rechner beim Start aus einem Pull Request; doppelt schadet nicht. */
       link: method({
         input: v.object({ ...pull, session: v.string() }),
         output: v.literal(true),
-        reasons: ['busy', 'missing', 'uncertain'],
+        reasons: ['busy', 'missing', 'conflict', 'uncertain'],
+        sync: false,
+        writes: { maybe: 'uncertain' }
+      }),
+      /** Löst diese Sessions; keine davon verknüpft schadet nicht. */
+      unlink: method({
+        input: v.object({ ...pull, sessions: v.array(v.string()) }),
+        output: v.literal(true),
+        reasons: ['busy', 'missing', 'conflict', 'uncertain'],
         sync: false,
         writes: { maybe: 'uncertain' }
       })

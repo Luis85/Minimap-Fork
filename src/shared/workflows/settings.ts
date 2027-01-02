@@ -54,8 +54,21 @@ const template = v.pipe(
 const rule = v.picklist(['confirmation', 'result', 'artifact', 'command', 'ticket'])
 const completion = v.union([rule, v.pipe(v.array(rule), v.nonEmpty()), factsSchema])
 
+/** Was ein Aufruf zurückbekommt (`./result.ts`): je Feld seine möglichen Quellen, die letzte erledigte gilt. */
+const result = v.pipe(
+  v.array(v.strictObject({ name: fieldName, from: v.pipe(v.array(referenceSchema), v.nonEmpty()) })),
+  v.nonEmpty(),
+  v.check((items) => new Set(items.map(({ name }) => name)).size === items.length)
+)
+
 /** Andere Einstellungen gehören dem jeweiligen Inspektor und bleiben beim Lesen erhalten. JSON-Felder enthalten JSON-Text. */
-export const definitionSettingsSchema = v.looseObject({ startFields: fields, variables: fields })
+export const definitionSettingsSchema = v.looseObject({
+  startFields: fields,
+  variables: fields,
+  result: v.optional(result)
+})
+type DefinitionSettings = v.InferOutput<typeof definitionSettingsSchema>
+export type NamedOutputs = NonNullable<DefinitionSettings['result']>
 export const taskSettingsSchema = v.looseObject({
   inputs,
   humanFields: v.optional(fields),

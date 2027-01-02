@@ -12,7 +12,7 @@ import type { DisableQuestion } from '../../composables/use-disable-question'
 import { useMessages } from '../../composables/use-i18n'
 import { providerName } from '../../sessions/session-identity'
 import { useProviderSettingsStore } from '../../stores/provider-settings'
-import ProviderDisableQuestion from './ProviderDisableQuestion.vue'
+import SettingsQuestion from './SettingsQuestion.vue'
 import SettingsRow from './SettingsRow.vue'
 
 const draft = defineModel<SavePreferences>({ required: true })
@@ -39,17 +39,19 @@ function stateOf(id: ProviderTarget['instanceId']): string {
       <span class="state">{{ stateOf(id) }}</span>
       <input type="checkbox" :checked="!draft.disabled.includes(id)" @change="question.toggle(id)" />
     </SettingsRow>
-    <ProviderDisableQuestion
+    <SettingsQuestion
       v-if="asking === id"
       :question="s.disableQuestion(providerName(id, p))"
+      :action="p.confirm"
       :saving="saving"
       @cancel="question.cancel"
       @confirm="question.confirm"
     />
   </template>
-  <ProviderDisableQuestion
+  <SettingsQuestion
     v-if="confirming && !asking"
     :question="p.confirmation"
+    :action="p.confirm"
     :saving="saving"
     @cancel="question.cancel"
     @confirm="question.confirm"

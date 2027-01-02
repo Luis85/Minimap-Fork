@@ -27,7 +27,7 @@ import {
   type NetworkGrants
 } from '../../../interaction-frame'
 import {
-  followDeliveries,
+  answersFromComputer,
   createInteractionSettings,
   createPublication,
   repeatsInController,
@@ -38,7 +38,10 @@ import {
   createDocs,
   createLiveState,
   createStoredController,
-  type DeliveryGrant,
+  createPageRetention,
+  pageKeeping,
+  type RetentionSetting,
+  type AnswerHolds,
   type Publication,
   type StoredController,
   type TemplateLibrary
@@ -47,9 +50,11 @@ import type { LiveRun } from '../../../agent-api'
 import { createStateSource } from '../../../page/state-source'
 import type { ScopeOf } from '../../../page/connection-scope'
 import type { InteractionProfile } from '../../../ports/interaction-profile'
+import type { SessionLives } from '../../../ports/interaction-store'
 import type { BrowserHost } from '../../../ports/browser-host'
 import type { HostPlatform } from '../../../ports/host-platform'
 import type {
+  FrozenFiles,
   FrozenSnapshots,
   GuestCopies,
   InteractionFileCopies,
@@ -86,8 +91,8 @@ export interface InteractionPorts {
    * ohne öffnet kein Gast und prüft keine Veröffentlichung.
    */
   interactionPackages?(appFiles: AppFiles): InteractionPackages & PackageDrafts
-  /** Die eingefrorenen Stände nur lesen, für die Kopie einer Fassung ins Studio (Ticket 20); ohne geht keine. */
-  interactionSnapshots?(appFiles: AppFiles): FrozenSnapshots
+  /** Die eingefrorenen Stände nur lesen: für die Kopie ins Studio (Ticket 20) und das Handy; ohne geht beides nicht. */
+  interactionSnapshots?(appFiles: AppFiles): FrozenSnapshots & FrozenFiles
   /**
    * Geprüfte Dateikopien je Gast in den App-Daten (Ticket 10); ohne bekommt keine Seite Dateien. `credentialFiles`: die
    * Liste „Dateien mit Zugangsdaten“, wie die Einstellungen sie jetzt halten (agenten-zugriff/73).
@@ -106,6 +111,14 @@ export interface InteractionPorts {
 
 type Own = PluginScope['own']
 
+/** Ohne Einstellungen, etwa in Tests: die Vorgabe. */
+const DEFAULT_RETENTION: RetentionSetting = {
+  get: () => 'session',
+  set: () => undefined,
+  wasRead: () => true,
+  isSaved: () => false
+}
+
 /** Eine Kennung nach `ID_PATTERN` aus einer zufälligen UUID, mit Vorsilbe. */
 const fresh = (prefix: string): string => `${prefix}${randomUUID().replaceAll('-', '')}`
 
@@ -119,9 +132,10 @@ export function composeInteractions(
     own,
     runs,
     globalDefault,
-    onDefaultChange,
-    deliveryGrant,
     library,
+    lives,
+    isDeleted,
+    retention: retentionSetting,
     credentialFiles
   }: {
     /** Die Dateien der Erweiterung im Profil (`Profile.interactions`). */
@@ -133,16 +147,21 @@ export function composeInteractions(
     runs: () => readonly LiveRun[]
     /** Die globale Vorgabe der Aktivierung (Einstellung `interactionsDefault`, Ticket 10); ohne aus. */
     globalDefault?: () => boolean
-    onDefaultChange?: (listener: () => void) => () => void
-    /** Keine Freigabe durch den Schalter der Umgebung (Q28, #343). */
-    deliveryGrant?: DeliveryGrant
     /** Die eigenen Vorlagen der Umgebungen (Ticket 23); ohne kennt der Katalog nur die der App. */
     library?: TemplateLibrary
+    /** Ob es eine Session noch gibt: Solange bleiben ihre Seiten (remote-control/255). */
+    lives?: SessionLives
+    /** Ob jemand sie löschte: Dann enden ihre offenen Fragen (remote-control/382). */
+    isDeleted?: SessionLives
+    /** Wie lange Seiten bleiben (remote-control/256); ohne gilt die Vorgabe. */
+    retention?: RetentionSetting
     /** Die Liste „Dateien mit Zugangsdaten“, wie die Einstellungen sie jetzt halten; ohne liest die Regel sie aus der Datei. */
     credentialFiles?: () => CredentialFiles
   }
 ) {
   const platform = pathPlatformFor(parts.platform.id)
+  const setting = retentionSetting ?? DEFAULT_RETENTION
+  const keeping = pageKeeping(setting, lives ?? (() => false), isDeleted)
   const controller = own(
     createStoredController(
       {
@@ -150,39 +169,15 @@ export function composeInteractions(
         newId: () => v.parse(interactionIdSchema, fresh('i')),
         newEventId: () => v.parse(interactionEventIdSchema, fresh('e'))
       },
-      profile.questions((stored, asked) => sameFolder(stored, asked, platform))
+      profile.questions((stored, asked) => sameFolder(stored, asked, platform), keeping.keeping)
     )
   )
   const settings = createInteractionSettings(profile.settings, globalDefault)
-  // Bis zur ausdrücklichen Erlaubnis (#343) bleibt die Antwort ohne offenes Warten ausstehend.
-  const following = followDeliveries({
-    deliveries: (id) => controller.deliveries(id),
-    grant: deliveryGrant,
-    enabled: settings.enabled,
-    log,
-    onChange(listener) {
-      const offChange = controller.onChange((interaction) => listener(interaction.owner.environmentId))
-      const offWait = controller.onWait(({ kind, interaction }) => {
-        if (kind === 'waiting') listener(interaction.owner.environmentId, interaction.id)
-      })
-      const recheck = () => {
-        if (deliveryGrant) listener(deliveryGrant.environment)
-      }
-      const choice = profile.settings.onChange(recheck)
-      const offDefault = onDefaultChange?.(recheck)
-      return () => {
-        offChange()
-        offWait()
-        choice.dispose()
-        offDefault?.()
-      }
-    }
-  })
-  own({ dispose: following })
   // Ein Stand der Pakete je Erweiterung: Veröffentlichung und Rahmen teilen ihn, damit ein Öffnen auf das Binden
   // einer geprüften Fassung wartet (Ticket 12). Reste eines früheren Laufs gehen beim Start weg.
   const packages = parts.interactionPackages?.(appFiles)
   void packages?.sweep(Date.now()).catch((error: unknown) => log.error('Interaktionspakete aufräumen', error))
+  const retention = own(createPageRetention({ controller, setting, keeping, packages, log }))
   const publication =
     packages && createPublication({ controller, drafts: packages, repeats: repeatsInController(controller) })
   // Eigene Komponenten (Ticket 59): je Umgebung in den App-Daten, nur über define_component geschrieben.
@@ -222,11 +217,11 @@ export function composeInteractions(
   // Worauf Workflow-Läufe warten (workflow-board/94), nur im Speicher: Der Port der Läufe schreibt, der Rahmen liest.
   const awaited = createAwaitedAnswers(createStateSource())
   /** Der App-Rahmen mit den Bereichen der Fenster; `changed` meldet `interactions.changed`. */
-  function frame({ scopeOf, changed }: Pick<FrameSources, 'scopeOf' | 'changed'>): InteractionFrame {
+  function frame({ scopeOf, changed, holds }: Pick<FrameSources, 'scopeOf' | 'changed' | 'holds'>): InteractionFrame {
     const copies = fileCopies && fileGrants && createGuestCopies(fileCopies, fileGrants)
     return composeInteractionFrame({
       parts,
-      controller,
+      controller: answersFromComputer(controller, profile.senders),
       log,
       own,
       packages,
@@ -234,6 +229,7 @@ export function composeInteractions(
       networkGrants,
       scopeOf,
       changed,
+      holds,
       publication,
       live,
       pins,
@@ -252,7 +248,8 @@ export function composeInteractions(
     live,
     pins,
     awaited,
-    components
+    components,
+    retention
   }
 }
 
@@ -277,6 +274,8 @@ interface FrameSources {
   pins?: InteractionPins | undefined
   /** Auf welche neuen Antworten Workflow-Läufe warten (workflow-board/94). */
   awaited: AwaitedAnswers
+  /** Warum Antworten noch nicht bei ihrem Agenten sind (remote-control/432). */
+  holds: AnswerHolds
 }
 
 type GuestProvision = Pick<NonNullable<FrameSources['copies']>, 'provide' | 'released'>
@@ -334,6 +333,7 @@ function composeInteractionFrame(sources: FrameSources): InteractionFrame {
       ...(live && { live }),
       ...(pins && { pinned: (id: string) => pins.has(id) }),
       awaited,
+      holds: sources.holds,
       newInstance: () => fresh('g'),
       opened: track
     })

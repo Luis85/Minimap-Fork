@@ -26,6 +26,10 @@ export function ownOutput(reply: DoorReply, json: boolean, words: Words, fields:
   return !reply.ok && hasOwnClass(reply.reason) ? { ...said, exitCode: ownExitCode(reply.reason) } : said
 }
 
+/** Ob in der Umgebung das Token einer Session liegt, die Minimap gestartet hat. */
+export const fromSession = (env: Readonly<Record<string, string | undefined>>): boolean =>
+  presentedToken(tokensFromEnvironment(env).agentToken) !== undefined
+
 /**
  * Warum der Befehl hier nicht geht: kein interaktives Terminal an der Eingabe, oder in der Umgebung liegt das Token
  * einer Session, die Minimap gestartet hat. Die Ausgabe darf umgeleitet sein.
@@ -34,6 +38,6 @@ export function terminalRefusal(run: {
   env: Readonly<Record<string, string | undefined>>
   interactive?: boolean | undefined
 }): TerminalRefusal | undefined {
-  if (presentedToken(tokensFromEnvironment(run.env).agentToken) !== undefined) return 'session-token'
+  if (fromSession(run.env)) return 'session-token'
   return run.interactive ? undefined : 'no-terminal'
 }

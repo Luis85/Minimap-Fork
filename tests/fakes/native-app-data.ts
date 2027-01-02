@@ -1,5 +1,5 @@
 import { testNativeSessions as createNativeSessions } from '@tests/fakes/native-registry'
-import { jsonNativeHistory } from '@src/main/adapters/app-data/native-history'
+import { memoryHistory } from '@tests/fakes/native-history'
 import { parse, record, string, unknown } from 'valibot'
 import type { AppData } from '../../src/main/ports/app-data'
 
@@ -22,5 +22,5 @@ export function testSessions(
   data: ReturnType<typeof nativeAppData>,
   ...parts: Remaining<Parameters<typeof createNativeSessions>>
 ) {
-  return createNativeSessions(jsonNativeHistory(data), ...parts)
+  return createNativeSessions(memoryHistory(data), ...parts)
 }

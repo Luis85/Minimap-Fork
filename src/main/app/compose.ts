@@ -44,7 +44,9 @@ function build(
   if (setup.locked) return setup.lifecycle
   // Ab hier kennt jeder Port für Dateien den Datenordner der App (agenten-zugriff/65).
   const late = lateParts()
-  const parts = withDataFolder(given, setup.appFiles, () => late.get('settings').credentialFiles())
+  const known = withDataFolder(given, setup.appFiles, () => late.get('settings').credentialFiles())
+  // Jeder Aufruf von Git steht mit seinem Befehl in der Aufzeichnung der Leistung (remote-control/361).
+  const parts = { ...known, gitCli: setup.mainThread.namedAll(known.gitCli, 'git') }
   const start = { parts, shell, failure, headless, serve, late }
   const base = composeBase(start, setup)
   const core = composeProviderPhase(start, base)

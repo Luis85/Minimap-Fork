@@ -88,8 +88,8 @@ export function boardChangeHandlers({ services }: BoardChangeHandlerParts) {
       kind: 'removeReference',
       path
     })),
-    'board.link-session': change<typeof ops.boardLinkSession>(({ session, column }) => ({
-      ...{ kind: 'linkSession', sessionId: session, stage: column }
+    'board.link-session': change<typeof ops.boardLinkSession>(({ session, column, linked }) => ({
+      ...{ kind: 'linkSession', sessionId: session, stage: column, linked }
     })),
     'board.unlink-session': change<typeof ops.boardUnlinkSession>(({ sessions }) => ({
       ...{ kind: 'unlinkSession', sessionIds: sessions }

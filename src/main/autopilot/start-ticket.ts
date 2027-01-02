@@ -35,11 +35,10 @@ import type { WorktreeForm } from '../../shared/new-session'
 import { pathPlatformFor, sameFolder } from '../../shared/path-containment'
 import { canStartSession, columnOf, inTriage, sessionMove } from '../../shared/workflow/board'
 import { adoptsConfigPrompts, builtinTemplates } from '../../shared/workflow/builtin-templates'
-import { filledPrompt, type StartPrompts } from './start-prompt'
+import { endNote, filledPrompt, type HandedPlace, type StartPrompts } from './start-prompt'
 import { featureOf, intoWorktree, neededFiles, startingTicket, sameRevision, type SelectedTicket } from './start-files'
 import type { Ticket, WorkflowConfig } from '../../shared/workflow/model'
 import { relativePath } from '../../shared/workflow/paths'
-import { questionNote } from '../../shared/workflow/builtin-templates'
 import { sessionName } from '../../shared/workflow/prompt'
 import {
   mergeTemplates,
@@ -54,7 +53,7 @@ import type { Connection } from '../ports/connection'
 import { lendWriter, startNewSession, type NewSessionDependencies, type StartInput } from '../sessions'
 import { DEFAULT_PROVIDER_ID } from '../../shared/agent-provider'
 import { linkStarted } from './link-started'
-import type { BoardWrite } from '../workflow'
+import { withTicketSessions, type BoardWrite } from '../workflow'
 
 import { ticketTurn, type TicketTurns } from './ticket-turn'
 /** Was der Start ohne Klick braucht. Kommt aus dem Zusammenbau (app/compose.ts). */
@@ -106,6 +105,8 @@ export interface TicketStartSettings extends AutopilotStartSettings {
   pullRequest?: import('../../shared/autopilot/pull-request').PrBinding
   selection?: { hash: string; eligible(): Promise<boolean> }
   verifyCopy?: boolean
+  /** Ein übergebener Pull Request (remote-control/24): Sein Worktree steht schon, die Commits gehören in seinen Branch. */
+  place?: HandedPlace
 }
 
 /** Ein gescheiterter Start. */
@@ -120,6 +121,8 @@ const early = (reason: Exclude<UnattendedStartReason, 'no-window'>): StartFailur
  */
 interface StartPlan extends SelectedTicket {
   entry: EntryPath
+  /** Das Ticket mit den Verknüpfungen, die der Rechner sich jetzt dazu merkt. */
+  now: () => Ticket
   needed: EntryPath[]
   config: WorkflowConfig
   owner: Connection
@@ -163,7 +166,9 @@ async function planStart(
   if (!entry) return early('ticket-unreadable')
   const found = await selectedTicket(deps.files, environmentPath, entry, existing, settings)
   if ('reason' in found) return found
-  const { ticket, base } = found
+  const { base } = found
+  const now = () => withTicketSessions(found.ticket, deps.board.sessions?.of(environmentPath) ?? [])
+  const ticket = now()
   const language = deps.language()
   const template = await templateOf(deps, environmentPath, { config, ticket, language }, settings)
   if (typeof template === 'string') return early(template)
@@ -174,7 +179,7 @@ async function planStart(
   const stage = sessionMove(ticket, config, templateTarget(template, config))
   if (staysInTrigger({ ticket, template, stage, config }, settings.trigger)) return early('no-move')
   const filled = filledPrompt(deps, template.prompt, { kind: 'ticket', ticket, feature }, config, language)
-  const prompt = promptForWorktree(filled + '\n\n' + questionNote(language, deps.withoutWindow), {
+  const prompt = promptForWorktree(filled + '\n\n' + endNote(language, settings.place, deps.withoutWindow), {
     inWorktree: true,
     ticket: entry,
     language
@@ -183,7 +188,7 @@ async function planStart(
   const needed = neededFiles(base === environmentPath, entry, feature)
   return {
     entry,
-    ...found,
+    ...{ ...found, ticket, now },
     needed,
     config,
     owner,
@@ -321,6 +326,7 @@ async function findWorktree(
   settings: TicketStartSettings
 ) {
   if (deps.terminalAllowed && !deps.terminalAllowed(root, root, settings.model, settings.provider)) return denied()
+  if (settings.place) return { existing: settings.place.worktree }
   const relative = relativePath(ticketPath)
   const found = relative === undefined ? undefined : await deps.worktrees.ticketWorktree(root, relative)
   // Fehlt sein Ordner oder ist Git nicht lesbar, keinen zweiten Worktree anlegen (Q12, Q77, Q84).
@@ -453,6 +459,8 @@ async function eligible(
 ) {
   if (settings.selection) return settings.selection.eligible()
   const { ticket, config } = plan
+  // Die Übergabe ist die Freigabe, und der Autopilot baut die Tickets in ihrer Reihenfolge.
+  if (settings.place) return ticket.status !== 'ready-for-human'
   if (inTriage(ticket) || ticket.status === 'ready-for-human') return false
   if (!ticket.blockedBy.length) return canStartSession(ticket, [], [])
   const snapshot = await deps.board.readWorkflow(deps.files, environmentPath, config.root)
@@ -486,7 +494,7 @@ async function launchSession(
   async function canLaunch() {
     if (deps.canLaunch && !(await deps.canLaunch())) return false
     const allowed = await eligible(deps, environmentPath, plan, settings)
-    const available = await (deps.ticketAvailable?.(environmentPath, plan.ticket, verify) ?? verify())
+    const available = await (deps.ticketAvailable?.(environmentPath, plan.now(), verify) ?? verify())
     return allowed && available && progress.verified && place.permitted(place.path)
   }
   if (settings.provider && settings.provider !== DEFAULT_PROVIDER_ID) {

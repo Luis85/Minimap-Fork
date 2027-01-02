@@ -19,6 +19,8 @@ export const labelName = v.pipe(payloadWord, v.maxLength(200), v.brand('LabelNam
 
 export const CHECK_RESULTS = ['passed', 'failed'] as const
 export const REVIEW_VERDICTS = ['approved', 'changes'] as const
+/** Ob, wer kommentiert, im Repository schreiben darf. */
+export const COMMENT_AUTHORS = ['writer', 'outsider'] as const
 
 /**
  * Warum das letzte Lesen scheiterte: ohne Netz, nicht angemeldet, Anfragegrenze, kein GitHub-Remote, sonst nicht

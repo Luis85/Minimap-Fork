@@ -61,7 +61,7 @@ function gate(store: WorkContextStore, projectOf: ProjectOf, announce: Announce)
     // Eine Sperre zeigt die Übergabe selbst; der Auftrag gilt als neu zu prüfen, nicht als Frage
     // des Berechtigungsprofils, das der Chat sonst auf „nur lesen“ zurücksetzen würde.
     if (!('value' in reserved)) return { reason: gateRefusal(reserved) }
-    if (reserved.value.kind !== 'ready') return unchanged(draft)
+    if (reserved.value.kind !== 'ready') return { ...unchanged(draft), repeated: reserved.value.kind === 'repeat' }
     const { text, contextId, derivationId } = reserved.value
     const settle: Settle = async (reply, handedOver) => {
       await store.settleContinuation(projectId, recipient.session, commandId, settledAs(reply, handedOver))

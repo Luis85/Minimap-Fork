@@ -57,6 +57,7 @@ const resolver = () =>
       requirementsImport: importParts(world.files),
       assistant: () => undefined,
       projectWrites: createSerially(),
+      contributedWorkflows: () => [],
       workflowRuns: noWorkflowRuns
     },
     {
@@ -178,6 +179,7 @@ it.each(kinds)('Karte und Konfiguration nennen %s keinen Worktree und keinen Ort
       requirementsImport: importParts(files),
       assistant: () => undefined,
       projectWrites: createSerially(),
+      contributedWorkflows: () => [],
       workflowRuns: noWorkflowRuns
     },
     { openEnvironments: () => [environment], extensionOn: () => true, pathPlatform, log: { error: () => {} } }

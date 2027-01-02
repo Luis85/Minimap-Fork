@@ -114,6 +114,8 @@ export function createMemory({ open, changed, again, ending, log }: MemoryParts)
           log.error('agents.journal', 'journal-full')
           return false
         }
+        // Endete er währenddessen, ist seine Umgebung vielleicht schon weg; dann ruht er ohnehin.
+        if (ending.aborted) return false
         failed(result !== 'failed')
         if (result !== 'failed' || isMessage(entry)) return false
         await new Promise<void>((resolve) => (resume = resolve))

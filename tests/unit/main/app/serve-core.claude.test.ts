@@ -37,6 +37,8 @@ async function serving(first: Partial<Account>) {
     held: chain.core,
     end,
     serverOn: true,
+    files: { log: '/logs/main.log', performance: '/logs/performance.log', events: '/events' },
+    performanceLog: { turn: vi.fn() },
     requests: { watch() {}, answer: () => 'gone' }
   })
   run.doorChanged({ state: 'open' })

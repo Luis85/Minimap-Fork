@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /** Ein Text der Suche, die Teile, die zur Eingabe passen, hervorgehoben. Klassen gibt der Nutzer mit. */
-import type { NamePart } from '../../search/name-parts'
+import type { NamePart } from '../../../../shared/search/name-parts'
 
 defineProps<{ parts: readonly NamePart[] }>()
 </script>

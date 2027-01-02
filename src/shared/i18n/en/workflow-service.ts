@@ -55,6 +55,9 @@ export const workflowService = {
   row: 'Table row',
   cwd: 'Working directory inside project',
   timeout: 'Timeout in milliseconds',
+  exitCode: 'Exit code as result',
+  exitCodeHint:
+    'The step also ends when the command fails. The next step decides by the output exitCode. Further outputs: output (text) and truncated (boolean).',
   compensates: 'Compensates',
   none: 'No compensation',
   confirm: 'Compensation requires its own permission and separate confirmation.',

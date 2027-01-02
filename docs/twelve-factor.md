@@ -10,7 +10,7 @@ Welche Faktoren der [Twelve-Factor App](https://12factor.net/) für eine Desktop
 | IV Unterstützende Dienste | erfüllt | Claude CLI, git, ripgrep hinter Ports (`src/main/ports/`, ADR 0015) |
 | V Build, Release, Run | erfüllt | electron-builder, versionierte Pakete, Selbst-Aktualisieren |
 | VI Prozesse ohne Zustand | erfüllt | kein Zustand auf Modulebene (Lint `moduleState`), Zustand in den App-Daten |
-| VII Port-Bindung | gilt nicht | kein Server, kein TCP im ausgelieferten Build ([ADR 0024](adr/0024-ein-vertrag-ueber-jede-verbindung-kein-daemon.md)) |
+| VII Port-Bindung | gilt für den Server | die Oberfläche spricht nicht über TCP ([ADR 0024](adr/0024-ein-vertrag-ueber-jede-verbindung-kein-daemon.md)); Remote Control bindet einen Port im lokalen Netz, siehe [Server ohne Fenster](#server-ohne-fenster) |
 | VIII Nebenläufigkeit | erfüllt | Prozessmodell in ADR 0024 und ADR 0008 |
 | IX Wegwerfbarkeit | umsetzen | Ablauf beim Beenden mit Frist vorhanden; Budget für Start und Beenden, architecture/121 |
 | X Dev/Prod-Parität | umsetzen | Ersatzteile bestehen die Suite ihres Adapters, architecture/122 |
@@ -23,6 +23,29 @@ Welche Faktoren der [Twelve-Factor App](https://12factor.net/) für eine Desktop
 - **Logs (Q33):** jede Zeile als JSON in die Datei und auf stdout, in jedem Build; Stufen `error`, `warn`, `info`, `debug` nur mit `MINIMAP_LOG_LEVEL=debug`; eine Kennung je Vorgang vom Router; `info` für Start, Beenden, Fenster und Terminals, ohne Inhalte von Nutzern.
 - **Wegwerfbarkeit (Q34):** erst messen (E2E, Fake-Stufe), dann Budget = Median + 50 % als Leistungsvertrag, der nur sinken darf.
 - **Parität (Q35):** ein Lint-Test erzwingt, dass jedes Ersatzteil unter `tests/fakes/` die Konformitätssuite seines Adapters besteht; fehlende Suiten in einer Liste, die nur schrumpft.
+
+## Server ohne Fenster
+
+Dieselben Faktoren für `minimap serve --remote`, geprüft am 29. Dezember 2026 auf `115c11bda4`: Code gelesen, dazu Messungen an einem laufenden Server auf Linux. Der Server ist kein Cloud-Dienst. Er läuft einmal je Profil auf dem Rechner eines Menschen und beaufsichtigt dort laufende Arbeit. Wo ein Faktor dem widerspricht, gilt die Entscheidung des Projekts.
+
+| Faktor | Stand am Server | Lücke und Ticket |
+|---|---|---|
+| I Codebasis | erfüllt | App und Server sind dasselbe Programm |
+| II Abhängigkeiten | teilweise | `git`, `claude` und `gh` müssen da sein, niemand prüft es vor dem Start: remote-control/395 |
+| III Konfiguration | teilweise | Adresse und Port stehen im Code: 390. Einstellungen mit Rechten wertete der Kern bei jedem Zugriff neu aus; in 373 geändert, Nachweis und Messung: 396 |
+| IV Unterstützende Dienste | erfüllt | hinter Ports, `gh` mit Zeitgrenze; wie das Handy eine langsame Antwort zeigt, behandelt 313 |
+| V Build, Release, Run | offen | Der Start aus dem Quellstand baut die CLI mit: 394. Eigener Ordner, richtige Version und Rückkehr: 366 |
+| VI Prozesse ohne Zustand | bewusst anders | Chats laufen als Kindprozesse des Kerns, ihr Stand liegt im Profil. `native-sessions.json` war 50 MB groß: 371, 375, performance/14 |
+| VII Port-Bindung | teilweise | bringt seinen HTTPS-Server selbst mit; Wahl und Gründe: 390 |
+| VIII Nebenläufigkeit | teilweise | ein Kern je Profil ist gewollt (ADR 0059). Das Board liest auf demselben Thread, der dem Handy antwortet: 350, danach 397 |
+| IX Wegwerfbarkeit | offen | geordnetes Ende vorhanden. „Bereit“ sagt nichts über die Last: 392. Kein Budget: 393. Neustart nach Absturz: 366 |
+| X Dev/Prod-Parität | teilweise | Quellstand und Paket starten auf verschiedenen Wegen: 394 |
+| XI Logs als Strom | offen | Die CLI verwirft die Zeilen des Kerns, im Journal fehlen sie: 391. Fehler als Ereignisse: 311 |
+| XII Admin-Prozesse | teilweise | `minimap token` und `minimap stop` gibt es. Prüfen ohne Start: 395. Geräte verwalten: 148 |
+
+**Reihenfolge (Vorschlag).** Zuerst, was Abbrüche und blinde Flecken behebt: 350, 311, 391, 392. Dann der dauerhafte Betrieb: 366 mit 148, 394, 390, 395. Danach messen und nachschärfen: 396, 393, 397.
+
+**Bewusst nicht übernommen.** Mehrere gleiche Prozesse nebeneinander (VIII) widersprechen „ein Kern je Profil“. Einstellungen über Umgebungsvariablen (III) schließt Q32 aus. Ein Prozess, den man jederzeit wegwerfen kann (IX), gilt nur bei Ruhe: Laufende Chats hält der Kern fest, außer das System beendet den Dienst (E284).
 
 ## Protokoll
 
@@ -47,6 +70,7 @@ ESLint hält die Grenze (`processEnv` und `minimapEnv` in `eslint.config.js`, Te
 | `MINIMAP_LANGUAGE` | Test | keine | `de`, `en` | Legt die Sprache für Tests und Screenshots fest und geht vor der Wahl im Menü. Die E2E-Suite setzt und löscht sie im laufenden Hauptprozess (`tests/e2e/support/driver.mjs`). Darum liest die Sprache sie bei jeder Frage neu (`envValue`). |
 | `MINIMAP_QUALIFICATION` | Test | keine | Text | Name des Prüfprofils für die Paketprobe `--qualify-session-storage`. Das Muster prüft `qualifyStorage`. |
 | `MINIMAP_LOG_LEVEL` | Diagnose | `info` | `error`, `warn`, `info`, `debug` | Wie viel das Protokoll schreibt (Q33, [Protokoll](#protokoll)). `debug` nur zur Diagnose. |
+| `MINIMAP_UPDATE_FOLDER` | Entwicklung | keine | Pfad | Der Ordner, über den der [Dienst der App](howto/app-dienst.md) mit der App spricht: das vorgemerkte Update, ob die Handyseite antworten muss, und was zuletzt scheiterte. Nur mit ihm beendet sich die App bei Ruhe von selbst und öffnet nach dem Start die vorher offenen Projekte. |
 | `MINIMAP_E2E_HIDE_CONPTY` | Test | `0` | `0`, `1` | Der PTY-Helfer unter Windows tut so, als fehle ConPTY. Das wirkt nur im E2E-Build (reliability/15). Der Helfer liest den Katalog in seinem eigenen Prozess. |
 | `MINIMAP_E2E_BACKGROUND` | Test | `0` | `0`, `1` | Fenster öffnen im Hintergrund, ohne unter macOS den Fokus des Nutzers zu nehmen. `tests/e2e/run.mjs` setzt sie unter macOS. Das wirkt nur im E2E-Build. |
 
@@ -72,6 +96,7 @@ ESLint hält die Grenze (`processEnv` und `minimapEnv` in `eslint.config.js`, Te
 |---|---|---|
 | `MINIMAP_E2E_*` (etwa `ROOT`, `STAGE`, `GREP`, `ARTIFACTS`, `OUT`, `DISPLAY`, `SCALE`) | Test | E2E-Treiber `tests/e2e/` |
 | `MINIMAP_LATENZ_*` | Diagnose | Messungen `scripts/measure/`, E2E-Stufe `latenz` |
+| `MINIMAP_LEISTUNG_*` | Diagnose | E2E-Stufe `leistung` |
 | `MINIMAP_TEST_WORKERS`, `MINIMAP_SERIAL_IO` | Test | `vitest.config.ts` |
 | `MINIMAP_SMOKE_XVFB` | Test | `scripts/package/smoke-linux-package.mjs` |
 | `MINIMAP_SCREENSHOT_OUTPUT_DIR`, `MINIMAP_WORKSPACE_LAYOUT_SHOTS` | Entwicklung | Screenshots der E2E-Suite |

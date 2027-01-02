@@ -18,7 +18,10 @@ const props = defineProps<{ id: string; revision: number; sections: EditorSectio
 const t = useMessages()
 const drafts = useWorkContextDraftsStore()
 const text = computed(() => t.value.workContexts.editor)
-const others = computed(() => otherDrafts(drafts.storedDrafts[props.id] ?? [], drafts.drafts[props.id]?.id))
+const others = computed(() => {
+  const own = drafts.needsReconciliation(props.id) ? undefined : drafts.drafts[props.id]?.id
+  return otherDrafts(drafts.storedDrafts[props.id] ?? [], own)
+})
 /** Ein Verwerfen dieses Fensters ließ die neuere Fassung eines anderen stehen: Der Nutzer entscheidet. */
 const isNewer = (draftId: string): boolean => drafts.newer.includes(draftId)
 /** Die Abschnitte, die der Nutzer zum Bearbeiten geöffnet hat; je Stand neu. */

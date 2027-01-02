@@ -1,6 +1,7 @@
 // Zusammenbau der Interaktionsseiten: Änderungen gehen gesammelt und ohne Pfad an die Fenster.
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { CHANGE_BATCH_MS, composeInteractions } from '@src/main/ipc/plugins/interactions/parts'
+import { createAnswerHolds } from '@src/main/interaction-mcp'
 import { Scope } from '@src/main/lifecycle'
 import type { AppFiles } from '@src/main/host'
 import { createConnectionScopes } from '@src/main/page/connection-scope'
@@ -29,7 +30,7 @@ describe('interactions.changed', () => {
     )
     let sent = 0
     const { scopeOf } = createConnectionScopes(log.error, lifecycle)
-    core.frame({ scopeOf, changed: () => void sent++ })
+    core.frame({ scopeOf, changed: () => void sent++, holds: createAnswerHolds(() => {}) })
     const caller = {
       environmentId: '/projekt',
       principal: 'claude',

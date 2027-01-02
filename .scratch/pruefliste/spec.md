@@ -1,7 +1,7 @@
 ---
 title: "Prüfliste"
 description: "Eine Liste aller Tickets eines Ordners, die in einer Prüfspalte auf den Menschen warten, über alle Features hinweg, die älteste zuerst."
-epic: "pruefen-und-abnehmen"
+epic: "feature-backlog"
 ---
 
 # Prüfliste

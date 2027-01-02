@@ -173,7 +173,7 @@ export const autopilotPropose = defineOperation({
     `a payload field (same names map by themselves). "parallel" is the most runs at once, 1 to ${MOST_PARALLEL}, ` +
     'default 1. Two options only for an event of a pull request: "startsPerDay", the most starts in 24 hours, 1 to ' +
     `${MOST_STARTS_PER_DAY}, default ${STARTS_PER_DAY}; "existing": true also takes the open pull requests that match ` +
-    'already (not for merged or review-submitted). With "proposal" (an id of your own) it replaces that proposal completely. ' +
+    'already (not for merged, review-submitted or commit-pushed). With "proposal" (an id of your own) it replaces that proposal completely. ' +
     'Refusals: unknown-source: not exactly one source, or no such id. unknown-event: no such event, its extension ' +
     'is off, or the source starts on no event and you gave none. invalid-filter: a field or value the event does not ' +
     'have. invalid-inputs: a start field or payload field that does not exist or has another type. missing-inputs: a ' +

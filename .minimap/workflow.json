@@ -49,59 +49,192 @@
   "worktreeDefault": true,
   "epics": [
     {
-      "id": "cross-cutting-concerns",
-      "title": "Cross Cutting Concerns",
-      "description": "Querschnitt jedes Features: Sicherheit, Compliance, Performance, Oberfläche, Robustheit. Architektur, Qualität, Tests und Infrastruktur stehen in Software Design."
+      "id": "agentic-development",
+      "title": "Sessions",
+      "description": "Sessions mit Agenten starten, verfolgen, beantworten und fortsetzen: als Chat, im Terminal und im eigenen Worktree.",
+      "features": [
+        "sessions",
+        "native-agent-sessions",
+        "composer",
+        "terminal",
+        "worktree-management",
+        "session-templates",
+        "session-ereignisse",
+        "agent-and-session-organization",
+        "agentenrechte"
+      ]
     },
     {
-      "id": "agentic-development",
-      "title": "Agentic Development",
-      "description": "watching agents, managing worktrees, session live scrolling"
+      "id": "minimap-agenten",
+      "title": "Minimap Agenten",
+      "description": "Eigene Agenten im Projekt anlegen, beauftragen und mit Menschen zusammenarbeiten lassen: Identität, Rechte, Harness, Inbox und Entscheidungen.",
+      "features": [
+        "minimap-agenten",
+        "agent-harness",
+        "agentenwerkzeuge",
+        "agent-inbox",
+        "agent-driven-interactions",
+        "kontakte",
+        "harness-evaluation",
+        "dreaming-and-agentic-improvement"
+      ]
     },
     {
       "id": "autopilot",
-      "title": "Autopilot",
-      "description": "Freigegebene Tickets ohne Klick umsetzen lassen: Der Wächter holt sie, ein Orchestrator setzt sie im Worktree bis in die Prüfspalte um, ohne Merge."
-    },
-    {
-      "id": "pruefen-und-abnehmen",
-      "title": "Prüfen und Abnehmen",
-      "description": "Agentenarbeit in Minimap prüfen und abnehmen: sehen, was zu prüfen ist, was sich geändert hat und was belegt ist, und mit einer Entscheidung oder konkreter Rückmeldung antworten."
-    },
-    {
-      "id": "early-access-release",
-      "title": "Early-Access-Release",
-      "description": "Der erste öffentliche Release: Release-Stand, Pakete, Abnahme, aktuelle Doku, Sicherheit, Meldeweg und eine Einrichtung, die Fremde ohne Hilfe schaffen."
+      "title": "Autopilot und Workflows",
+      "description": "Freigegebene Arbeit ohne Klick bis zur Prüfung bringen: Autopiloten, modellierte Abläufe, Routinen und ihre Grenzen.",
+      "features": [
+        "always-on-agents",
+        "workflows",
+        "routinen",
+        "autopilot-dialog",
+        "autopilot-ohne-fenster",
+        "laufgrenzen"
+      ]
     },
     {
       "id": "feature-backlog",
-      "title": "Feature Backlog",
-      "description": "A place to plan, track, and document work"
+      "title": "Backlog und Abnahme",
+      "description": "Arbeit planen, verfolgen und abnehmen: Board, Pull Requests, lokale Checks, Prüfliste, Belege, Todos, Releases im Backlog und Kennzahlen.",
+      "features": [
+        "workflow-board",
+        "verified-delivery",
+        "pruefliste",
+        "aenderungen-pruefen",
+        "checks",
+        "native-pull-requests",
+        "releases",
+        "projektkarte",
+        "projekt-dashboard",
+        "todos",
+        "entwicklungsmetriken"
+      ]
+    },
+    {
+      "id": "remote-control",
+      "title": "Von unterwegs",
+      "description": "Sessions, Pull Requests, Backlog und neue Aufträge vom Handy aus bedienen.",
+      "features": [
+        "remote-control"
+      ]
+    },
+    {
+      "id": "minimap-studio",
+      "title": "Minimap Studio",
+      "description": "Von der Idee zum prüfbaren Auftrag: Prototypen, Designsysteme, Produktmodelle und Whiteboards an einem Ort entwerfen und prüfen.",
+      "features": [
+        "design-studio",
+        "studio-methoden",
+        "agents-actors-and-personas",
+        "design-systems",
+        "studio-ecs",
+        "live-prototyping-and-designing",
+        "whiteboards",
+        "whiteboard-canvas",
+        "whiteboard-vorlagen",
+        "app-whiteboards"
+      ]
+    },
+    {
+      "id": "user-interface",
+      "title": "Arbeitsoberfläche",
+      "description": "Der Rahmen, in dem man arbeitet: Fenster, Navigation, Dateien, Suche, Tastatur und gemeinsame Bausteine.",
+      "features": [
+        "app-rahmen",
+        "dateien",
+        "suche",
+        "user-interface",
+        "page-widgets",
+        "hotkeys-anzeigen",
+        "outside-file-sync"
+      ]
+    },
+    {
+      "id": "anbieter",
+      "title": "Anbieter und Konten",
+      "description": "Claude, Codex, Gemini, Ollama und weitere Anbieter mit eigenen Konten und sichtbaren Kosten nutzen.",
+      "features": [
+        "agent-providers",
+        "mehrere-konten",
+        "kosten",
+        "ollama-integration",
+        "gemini-integration",
+        "cli-aufrufe",
+        "agenten-anbindung"
+      ]
     },
     {
       "id": "integrations",
-      "title": "Integrations",
-      "description": "All integrations Minimap provides"
+      "title": "Schnittstellen und Erweiterungen",
+      "description": "Minimap mit anderem verbinden: Erweiterungen, CLI, MCP, HTTP, Git, GitHub, Azure DevOps und Messwerte.",
+      "features": [
+        "agenten-zugriff",
+        "mcp-server",
+        "the-minimap-cli",
+        "erweiterungen",
+        "git",
+        "git-integration",
+        "github",
+        "azure-devops",
+        "opentelemetry"
+      ]
     },
     {
       "id": "releasing-and-publishing",
-      "title": "Releasing and publishing",
-      "description": "Release Workflow and distributing updated"
+      "title": "Release, Einstieg und Hilfe",
+      "description": "Minimap ausliefern und neue Nutzer ans Ziel bringen: Pakete, Updates, Einrichtung, Handbuch und Feedback.",
+      "features": [
+        "release",
+        "release-workflow",
+        "updates",
+        "setup-onboarding",
+        "sandbox-projekt",
+        "user-manuals"
+      ]
     },
     {
-      "id": "whiteboards",
-      "title": "Whiteboards",
-      "description": "Whiteboards im Ribbon öffnen, auf einer Canvas arbeiten, Boards gruppieren, anheften und sortieren sowie eigene Vorlagen verwalten."
+      "id": "experiences",
+      "title": "Experiences",
+      "description": "Minimap für Menschen, Entwickelnde und Agenten laufend besser bedienbar machen.",
+      "features": [
+        "user-experience",
+        "developer-experience",
+        "agent-experience"
+      ]
     },
     {
       "id": "software-design",
-      "title": "Software Design",
-      "description": "Architektur von Minimap: je Baustein eine Karte mit Grenzen, Schulden und Tickets für gezielte Sessions, dazu Architektur, Qualität, Tests und Infrastruktur."
+      "title": "Technik, Qualität und Sicherheit",
+      "description": "Das Fundament: Architektur, Daten, Tests, CI, Tempo, Robustheit, Sicherheit und Lizenzen.",
+      "features": [
+        "architecture",
+        "kern-und-ports",
+        "vertrag-und-ipc",
+        "prozesse-und-zusammenbau",
+        "oberflaechen-architektur",
+        "geteilte-domaene",
+        "daten-und-persistenz",
+        "infrastructure",
+        "quality",
+        "testing",
+        "testarchitektur",
+        "integrationsreview",
+        "security",
+        "compliance",
+        "reliability",
+        "performance",
+        "systemmonitor"
+      ]
     },
     {
       "id": "minimap-multiplayer",
       "title": "Minimap Multiplayer",
-      "description": "Minimap bleibt kostenlos, quelloffen und lokal nutzbar, während Teams mit einem optionalen SaaS-Abo für gemeinsame Arbeit das Projekt finanzieren."
+      "description": "Minimap bleibt kostenlos, quelloffen und lokal nutzbar, während Teams mit einem optionalen SaaS-Abo für gemeinsame Arbeit das Projekt finanzieren.",
+      "features": [
+        "teamboard",
+        "teamraeume",
+        "teamuebergaben"
+      ]
     },
     {
       "id": "delivery-system",

@@ -2,9 +2,10 @@
  * Phase 1 des Zusammenbaus: was alle brauchen. Profil, Einstellungen, Sprache und Prompttexte, Programmsuche und
  * Startdienst, der MCP-Endpunkt mit dem PTY-Port, Dialoge und Protokoll der Anbieter.
  */
+import { feedbackReady, feedbackText } from '../../../shared/feedback-text'
 import { messages } from '../../../shared/i18n/current'
 import { pathPlatformFor } from '../../../shared/path-containment'
-import { placesOf } from '../../agent-api'
+import { createFeedbackService, placesOf } from '../../agent-api'
 import { logUncaught } from '../../diagnostics'
 import type { AppIpcEvent } from '../../ipc/sender'
 import { broadcaster } from '../../page/publish'
@@ -35,7 +36,7 @@ export interface Start {
 }
 
 export function composeBase({ parts, shell, failure, headless, serve, late }: Start, setup: Setup) {
-  const { local, locks, appFiles, log, requests, traces, lifecycle, own } = setup
+  const { local, locks, appFiles, log, requests, traces, mainThread, lifecycle, own } = setup
   /** Die Ereignisse der Hülle, so angemeldet, dass der Abbau sie wieder abmeldet. */
   const on = <E extends keyof AppShellEvents>(event: E, listener: AppShellEvents[E]): void =>
     void own(shell.on(event, listener))
@@ -43,13 +44,26 @@ export function composeBase({ parts, shell, failure, headless, serve, late }: St
   const broadcast = broadcaster(() => late.get('windows').registry.pages())
 
   const paths = pathPlatformFor(parts.platform.id)
-  const profile = parts.profile(appFiles.file, log, paths)
+  const kept = parts.profile(appFiles.file, log, paths)
+  // Alle Chats in einer Datei: Ihr Laden und Sichern hielt den Hauptthread schon einmal auf (remote-control/313).
+  const profile = {
+    ...kept,
+    history: mainThread.named(kept.history, { load: 'chats.load', save: 'chats.save', remove: 'chats.remove' })
+  }
   // Die Prompttexte (cli-aufrufe/17) in der Sprache der App: ein Dienst für die Routen und die Wege, die sie nehmen.
   const { settings, connectSettings, language, prompts } = settingsParts(
     { profile, log, shell, parts, file: appFiles.file, paths },
     () => broadcast
   )
   late.bind({ settings })
+  const feedback = createFeedbackService({
+    store: profile.feedbackDrafts,
+    github: parts.github.feedback,
+    text: (fields) =>
+      feedbackReady(fields)
+        ? feedbackText(fields, appFiles.info().version, parts.platform.id, messages().feedback)
+        : undefined
+  })
   // Die eine Programmsuche je Anbieter (cli-aufrufe/07) und die Abweichungen je Weg (08); jeder Start fragt sie neu.
   const { programs, callOverrides, stored } = callSettings(
     profile.calls,
@@ -103,8 +117,8 @@ export function composeBase({ parts, shell, failure, headless, serve, late }: St
     failure.report = (reason) =>
       dialog.fatal(messages().dialogs.appStart.failed, messages().dialogs.appStart.detail(reason, appFiles.logFolder()))
   return {
-    ...{ local, locks, appFiles, log, requests, traces, lifecycle, own, on, broadcast },
-    ...{ profile, settings, connectSettings, language, prompts, programs, callOverrides, plainCalls },
+    ...{ local, locks, appFiles, log, requests, traces, mainThread, lifecycle, own, on, broadcast },
+    ...{ profile, feedback, settings, connectSettings, language, prompts, programs, callOverrides, plainCalls },
     sessionDialog: systemParts.dialog,
     ...{ endpointParts, mcpEndpoint, pty, sessionTokens, offers, loggedParts, dialog },
     // Was der Hauptprozess hält, entsteht hier und wird weitergereicht (architecture/65).

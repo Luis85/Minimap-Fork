@@ -418,6 +418,8 @@ const allowedCalls = {
       "MemberExpression[property.name='clipboard'][object.type='MemberExpression'][object.property.name='navigator']"
     ],
     in: ['src/renderer/**'],
+    // Die Handyseite läuft im Browser des Handys, ohne `api` (remote-control/28).
+    allowed: ['src/renderer/src/phone/clipboard.ts'],
     message: 'Die Zwischenablage geht über api.clipboard.'
   },
   componentApi: {
@@ -568,8 +570,19 @@ const allowedCalls = {
   webviewStorage: {
     globals: ['localStorage', 'sessionStorage', 'indexedDB'],
     in: ['src/renderer/**'],
-    // Die Handyseite läuft im Browser des Handys, ohne App-Daten: Sie merkt sich dort nur ihren Zugang (remote-control/03).
-    allowed: ['src/renderer/src/phone/token-store.ts'],
+    // Die Handyseite läuft im Browser des Handys, ohne App-Daten: Sie merkt sich dort ihren Zugang (remote-control/03)
+    // ihre Vorgaben für neue Chats (remote-control/45), ihre letzte Arbeit (remote-control/131), einen laufenden
+    // Start (remote-control/296) und, nur für den Tab, wo sie stand (remote-control/18).
+    allowed: [
+      'token-store',
+      'defaults-store',
+      'place-store',
+      'pulls-store',
+      'last-store',
+      'target-store',
+      'start-store',
+      'frame/keyboard-store'
+    ].map((name) => `src/renderer/src/phone/${name}.ts`),
     message: (name) =>
       `${name} ist der Speicher des Webview: Er hängt am Ursprung der Seite und unterscheidet sich je Engine. Gemerkt wird über api.* (App-Daten im Hauptprozess).`
   },
@@ -598,7 +611,7 @@ const allowedCalls = {
       'src/renderer/src/components/preview/FilePreviewCode.vue',
       'src/renderer/src/components/preview/MarkdownView.vue',
       // Nachrichten der Handyseite aus `preview/markdown-message.ts`, dazu ohne Ziele (`inertHtml`).
-      'src/renderer/src/phone/views/MessageText.vue'
+      'src/renderer/src/phone/components/chat/MessageText.vue'
     ]
   }
 }
@@ -731,11 +744,11 @@ export default tseslint.config(
     // tests/lint/typenpaket.test.ts); dort bleibt von einer Konstante, die nur ein Typ nennt, `declare const` übrig.
     // fixtures/erweiterungen/entfernen-probe ist ein Mini-Projekt für die Probe „Entfernen“ (erweiterungen/22).
     ignores:
-      'out out-e2e out-e2e-real out-e2e-impact dist artifacts coverage reports .vitest .stryker-tmp .tsbuildinfo .fallow .scratch .claude/worktrees tests/lint/typbasiert-proben packages/extension-api/types fixtures/erweiterungen/entfernen-probe'
+      'out out-e2e out-e2e-real out-e2e-impact dist artifacts coverage reports .vitest .stryker-tmp .tsbuildinfo .fallow .scratch .minimap/checks .claude/worktrees tests/lint/typbasiert-proben packages/extension-api/types fixtures/erweiterungen/entfernen-probe'
         .split(' ')
         .map((folder) => `${folder}/**`)
-        // Erzeugt mit `npm run diagrams:build`.
-        .concat('.claude/skills/explain-system/diagrams.mjs')
+        // Erzeugt mit `npm run diagrams:build` und `npm run pr-record:build`.
+        .concat('.claude/skills/explain-system/diagrams.mjs', '.claude/skills/claim-pr/pr-record.mjs')
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,

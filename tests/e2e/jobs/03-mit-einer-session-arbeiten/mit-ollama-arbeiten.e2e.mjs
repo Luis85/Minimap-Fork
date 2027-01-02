@@ -6,6 +6,7 @@
 import { readFile, rm, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { byRole, e2eRoot, expect, page, restartApp, test } from '../../support/harness.mjs'
+import { removeNativeChats } from '../../support/native-chats.mjs'
 import { project } from '../../support/shared.mjs'
 import { agentsFile, restoreAgents } from '../../support/start-state.mjs'
 import { openProject, openProjectWindow } from '../../support/session-tree.mjs'
@@ -24,7 +25,8 @@ test.describe('Mit einer Session arbeiten › Mit Ollama arbeiten', () => {
   test.afterEach(async () => {
     await restoreAgents()
     await restartApp()
-    for (const file of ['ollama-native-sessions.json', 'ollama-layouts.json', 'ollama'])
+    await removeNativeChats('ollama-')
+    for (const file of ['ollama-layouts.json', 'ollama'])
       await rm(join(profile, file), { recursive: true, force: true })
     await rm(note, { force: true })
   })
@@ -95,7 +97,8 @@ test.describe('Mit einer Session arbeiten › Mit Ollama arbeiten', () => {
         await composer.fill('Weitere Notiz ' + round)
         await composer.press('Enter')
       }
-      if (round === 1) await byRole('button', 'Einmal erlauben').click()
+      // Der Chat behält „Mit Dateifreigabe“ über den Neustart und fragt darum in jeder Runde (remote-control/16).
+      await byRole('button', 'Einmal erlauben').click()
       await expect(
         page().getByText('The title of the README.md file is "Minimap".', { exact: true }).filter({ visible: true })
       ).toHaveCount(round)

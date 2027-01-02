@@ -24,9 +24,9 @@ Wunsch des Nutzers am 2026-12-10: „Man kann sich vertan haben, das muss änder
 
 - [x] Änderung `unlinkSession` am Ticket (mehrere IDs, Feld `sessions` fällt weg, wenn es leer wird) mit Fixture; Anfrage, die IDs aus `sessions:` der `spec.md` entfernt.
 - [x] Der Store hängt eine Session um oder löst sie; die alte Verknüpfung geht erst nach der neuen.
-- [x] Dialog im Ändern-Modus: zeigt die jetzige Verknüpfung, bietet „Verknüpfung lösen“; Wahl eines anderen Ziels hängt um.
+- [x] Dialog im Ändern-Modus: zeigt die jetzige Verknüpfung, bietet „Verknüpfung lösen“; Wahl eines anderen Ziels hängt um. (Seit remote-control/536: Die Wahl fügt hinzu, der Dialog nennt jede Verknüpfung mit eigenem „Lösen“.)
 - [x] Chip und Kontextmenü des Baums öffnen den Dialog.
-- [x] Ziehen im Baum: jede oberste Session (nicht im Feld) auf Ticket, Feature oder „Ohne Ticket“.
+- [x] Ziehen im Baum: jede oberste Session (nicht im Feld) auf Ticket, Feature oder „Ohne Ticket“. (Seit remote-control/536 zieht nur die Verknüpfung um, unter der die Session steht; die übrigen bleiben.)
 - [x] Unit-Tests je Schicht; `GLOSSARY.md` nachgeführt.
 
 ## Comments

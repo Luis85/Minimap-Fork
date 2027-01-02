@@ -8,6 +8,7 @@ import type { EnvironmentFiles } from '@src/main/ports/environment-files'
 import type { Git } from '@src/main/ports/git'
 import type { PullRequestGit } from '@src/main/ports/pull-request-git'
 import { createPullRequests } from '@src/main/pull-requests'
+import type { RecordFolders } from '@src/main/pull-requests/record-folders'
 import { loadState, remember, saveState } from '@src/main/pull-requests/state'
 import { createWorkContexts } from '@src/main/work-contexts'
 import type { AbsolutePath } from '@src/shared/brands'
@@ -23,12 +24,14 @@ export interface GivenService {
   remote?: Partial<PullRequestGit>
   /** Wo Branches ausgecheckt sind und was der Aufrufer davon sieht. */
   git?: { worktrees?: Readonly<Record<string, AbsolutePath>>; view?: Git['view'] }
+  /** Wer weiß, ob sich an den Akten etwas getan hat; ohne liest jeder Abruf neu. */
+  recordFolders?: RecordFolders
   /** Pull Requests mit privatem Stand, etwa Notizen, im Projekt dieses Ordners. */
   personal?: { root: AbsolutePath; items: readonly PullRequest[] }
 }
 
 /** Der Dienst über diesen Teilen; was ein Test nicht nennt, antwortet nicht. */
-export function pullRequestService({ files, remote = {}, git: given = {}, personal }: GivenService) {
+export function pullRequestService({ files, remote = {}, git: given = {}, personal, recordFolders }: GivenService) {
   const git = fakeGit()
   const worktrees = Object.entries(given.worktrees ?? {})
   git.workflow.listWorktrees = async () => ({
@@ -54,7 +57,7 @@ export function pullRequestService({ files, remote = {}, git: given = {}, person
     saveState(prProfile, `project:${personal.root}`, state)
   }
   return createPullRequests({
-    ...{ git, files, workContexts },
+    ...{ git, files, workContexts, recordFolders },
     prProfile,
     workflows: jsonWorkflows(appData),
     ports: {

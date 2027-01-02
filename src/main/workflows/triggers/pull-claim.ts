@@ -51,7 +51,8 @@ export function createPullClaims({ claims, facts, environment, changed }: Parts)
 
   /** Der Grund, der zuerst zählt: GitHub antwortet nicht oder kein Platz ist frei, sonst der älteste fremde Anspruch. */
   function reasonOf({ status, deferred = [] }: Activation): ClaimWait | undefined {
-    const pulls = status === 'active' ? deferred.flatMap(({ pull }) => pull ?? []) : []
+    // Wer nur einen Commit prüft, übernimmt nichts und fragt darum nach keinem Anspruch (checks/05).
+    const pulls = status === 'active' ? deferred.flatMap(({ pull }) => (pull && !pull.commit ? [pull] : [])) : []
     const [first] = pulls
     if (!first) return undefined
     const reading = facts?.()?.latest(environment)
@@ -62,7 +63,7 @@ export function createPullClaims({ claims, facts, environment, changed }: Parts)
 
   /** `undefined`: Bekannt ist nichts, was gegen den Start spricht. */
   function verdict(pull: PullOrigin | undefined): 'wait' | 'drop' | undefined {
-    const found = pull && wait(pull)
+    const found = pull && !pull.commit && wait(pull)
     if (!found) return undefined
     return found.reason === 'claimed' && pull.mergedInto ? 'drop' : 'wait'
   }
@@ -71,7 +72,7 @@ export function createPullClaims({ claims, facts, environment, changed }: Parts)
     verdict,
     /** Ob dieser Rechner den Pull Request noch nehmen darf; was an keinem hängt, darf. Es fragt nur, was sonst starten könnte. */
     room(pull: PullOrigin | undefined, rank: StackRank): boolean {
-      if (!pull) return true
+      if (!pull || pull.commit) return true
       const number = Number(pull.number)
       const place = claims?.()?.place(environment, number, rank)
       if (place === 'full') asked.add(number)
@@ -79,6 +80,7 @@ export function createPullClaims({ claims, facts, environment, changed }: Parts)
     },
     /** Holt den Anspruch; `undefined` heißt: Dieser Rechner hält ihn. */
     async take(pull: PullOrigin, rank: StackRank): Promise<'wait' | 'drop' | undefined> {
+      if (pull.commit) return undefined
       const own = await claims?.()?.take(environment, Number(pull.number), rank)
       return own ? undefined : (verdict(pull) ?? 'wait')
     },

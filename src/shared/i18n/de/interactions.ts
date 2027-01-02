@@ -1,5 +1,6 @@
 /** Der App-Rahmen der Interaktionsseiten (agent-driven-interactions/04, bedienung.md). */
 import type { NextVersion } from '../../interactions/frame'
+import { answerHolds } from './answer-holds'
 import type { InteractionState } from '../../interactions/interaction'
 import type { SentAnswer } from '../../interactions/custom-page'
 import type { QuickTypeName } from '../../interactions/quick/index'
@@ -104,6 +105,16 @@ export const interactions = {
     release: 'Noch einmal freigeben'
   },
   notSent: 'Nicht gesendet',
+  /** Der eigene Text zu einer Frage, die ein anderes Gerät zuerst beantwortete (remote-control/431). */
+  unsent: {
+    answered: 'Nicht gesendet, die Frage ist schon beantwortet',
+    changed: 'Die Frage wurde geändert.',
+    keep: 'Text behalten',
+    copy: 'Kopieren',
+    copied: 'Kopiert',
+    copyFailed: 'Nicht kopiert',
+    close: 'Schließen'
+  },
   outdated: 'Veraltet',
   /** Eine Grenze der Frage ist erreicht, etwa die Zahl der Markierungen (Ticket 18). */
   limitReached: 'Höchstzahl erreicht',
@@ -135,6 +146,7 @@ export const interactions = {
   components: 'Komponenten',
   /** Neben dem Statuswort, solange ein Zustellauftrag der Frage (auch eine Korrektur) unbestätigt ist. */
   deliveryPending: 'Zustellung ausstehend',
+  deliveryHold: answerHolds,
   backToDecisions: 'Zu den Entscheidungen',
   chat: interactionChat,
   /** Markierungen, Live-Übertragung und Kommunikationsleiste (Ticket 18). */

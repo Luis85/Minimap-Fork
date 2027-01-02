@@ -1,10 +1,12 @@
 ---
 title: "Studio für interaktive Produktmodelle"
 description: "Ideen mit Agenten in verständliche Abläufe, Objekte und prüfbare Aufträge übersetzen und das Produkt über seine Entwicklung hinweg nachvollziehen."
-epic: "software-design"
+epic: "minimap-studio"
 ---
 
 # Studio für interaktive Produktmodelle
+
+[Quellnavigation im Inventar](specs/quellnavigation.md) · Nächstes Inkrement nach #317 und #280.
 
 **Regelentwürfe und Wiedergabe.** [Prüfweg mit Abbildungen](research/revisionen-und-regeln.md) für typisierte Revisionen, bearbeitbare Bedingungen, Reihenfolge, Wiederholung und Wirkungsanalyse. Das Speichern einer Tabelle aktiviert sie nicht.
 

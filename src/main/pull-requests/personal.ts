@@ -4,7 +4,7 @@ import type { PersonalTarget, PrResult, PullRequest } from '../../shared/pull-re
 import type { PersonalGit } from '../ports/personal-git'
 import type { PrParts, createPullRequests } from './index'
 
-type Service = Pick<ReturnType<typeof createPullRequests>, 'list' | 'create' | 'permits'>
+type Service = Pick<ReturnType<typeof createPullRequests>, 'listNow' | 'create' | 'permits'>
 type Result = PrResult<PersonalTarget>
 interface Scope {
   parts: PrParts
@@ -124,7 +124,7 @@ async function prepareNew(scope: Scope): Promise<Result> {
   return 'reason' in result ? result : readTarget(scope, found.value, result.value)
 }
 async function readTarget(scope: Scope, path: AbsolutePath, saved: Binding): Promise<Result> {
-  const list = await scope.service.list(scope.root)
+  const list = await scope.service.listNow(scope.root)
   if ('reason' in list) return list
   const pr = list.value.items.find((item) => item.id === saved.id)
   return pr ? advance(scope, path, saved, pr) : { reason: 'missing' }

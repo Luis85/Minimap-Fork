@@ -4,7 +4,10 @@
  * `files.changed`) nichts um; sie bekommen ihn als `AppParts.watcher`. `watch` des Adapters ruft nur er.
  *
  * Wurzeln: Mit `anchor` meldet `environment-watch.ts` den Ordner einer offenen Umgebung an (ein Worktree, den ein
- * Fenster zeigt, ist auch eine); wer darunter beobachtet, hängt an ihrem Wächter. Wer außerhalb beobachtet (etwa ein
+ * Fenster zeigt, ist auch eine); wer darunter beobachtet, hängt an ihrem Wächter. Liegen angemeldete Wurzeln
+ * ineinander, gilt die nächste: Board und Studio melden jeden Worktree an, den sie beobachten (`watchApart`). Sonst
+ * hingen alle Worktrees am Wächter des Hauptordners, und chokidar geht je gelöschter Datei alle Ordner eines Wächters
+ * durch: Verschwanden mehrere Worktrees, stand die App sekundenlang still (performance/17). Wer außerhalb beobachtet (etwa ein
  * Worktree an anderer Stelle, das Git-Verzeichnis eines Worktrees oder die Datei eines Browser-Tabs), bekommt einen
  * Wächter mit seiner eigenen Wurzel, über denselben Weg; wer später darüber beobachtet, übernimmt ihn. Ein Verbraucher,
  * dessen Weg durch einen Verweis führt oder der Verweisen folgt, behält seine eigene Wurzel.
@@ -224,12 +227,25 @@ export function createWatchHubs({ watcher, realpath }: HubParts): WatchHubs {
     return hub
   }
 
+  /** Die nächste angemeldete Wurzel über `root`. */
+  function nearestAnchor(root: string): string | undefined {
+    return [...anchors.keys()]
+      .filter((anchor) => placeUnder(anchor, root, { depth: 0 }))
+      .reduce<string | undefined>((best, one) => (best && best.length > one.length ? best : one), undefined)
+  }
+
+  /** Ob ein Wächter mit der Wurzel `hub` nicht über die nächste angemeldete Wurzel des Verbrauchers hinausgeht. */
+  function withinAnchor(hub: string, root: string): boolean {
+    const anchor = nearestAnchor(root)
+    return anchor === undefined || !!placeUnder(anchor, hub, { depth: 0 })
+  }
+
   /** Ein neuer Wächter übernimmt die Verbraucher der Wächter darunter. */
   function absorb(hub: Hub): void {
     for (const other of hubs.values()) {
       if (other === hub || other.followLinks || !placeUnder(hub.root, other.root, { depth: 0 })) continue
       for (const consumer of [...other.consumers]) {
-        const placed = hub.place(consumer)
+        const placed = withinAnchor(hub.root, consumer.root) && hub.place(consumer)
         if (!placed) continue
         other.consumers.delete(consumer)
         hub.take(consumer, placed, consumer.owed ?? 'rescan')
@@ -242,26 +258,22 @@ export function createWatchHubs({ watcher, realpath }: HubParts): WatchHubs {
   function hubAbove(consumer: Consumer): [Hub, Placed] | undefined {
     for (const root of upwards(consumer.root).reverse()) {
       const hub = hubs.get(keyOf(root, !!consumer.rule.followLinks))
-      const placed = hub?.place(consumer)
-      if (hub && placed) return [hub, placed]
+      const placed = hub && withinAnchor(hub.root, consumer.root) && hub.place(consumer)
+      if (placed) return [hub, placed]
     }
     return undefined
   }
 
-  /** Die oberste angemeldete Wurzel über dem Verbraucher, an deren Wächter er hängen kann. */
-  function anchorAbove(consumer: Consumer, anchored: { root: string; real: string | undefined }[]) {
-    if (consumer.rule.followLinks) return undefined
-    const above = anchored
-      .filter(({ root }) => placeUnder(root, consumer.root, consumer.rule))
-      .sort((a, b) => a.root.length - b.root.length)
-    for (const { root, real } of above) {
-      const hub = hubAt(root, real, false)
-      const placed = hub.place(consumer)
-      if (placed) return [hub, placed] as const
-      // Hier passt er nicht; übernommen hat der Wächter vielleicht andere.
-      if (hub.consumers.size === 0) hub.close()
-      else hub.update()
-    }
+  /** Der Wächter der nächsten angemeldeten Wurzel, wenn der Verbraucher an ihm hängen kann. */
+  function anchorAbove(consumer: Consumer, anchored: ReadonlyMap<string, string | undefined>) {
+    const root = nearestAnchor(consumer.root)
+    if (consumer.rule.followLinks || root === undefined || !anchored.has(root)) return undefined
+    const hub = hubAt(root, anchored.get(root), false)
+    const placed = hub.place(consumer)
+    if (placed) return [hub, placed] as const
+    // Hier passt er nicht; übernommen hat der Wächter vielleicht andere.
+    if (hub.consumers.size === 0) hub.close()
+    else hub.update()
     return undefined
   }
 
@@ -274,12 +286,12 @@ export function createWatchHubs({ watcher, realpath }: HubParts): WatchHubs {
   async function join(consumer: Consumer): Promise<void> {
     const [real, anchored] = await Promise.all([
       realOf(consumer.root, realpath),
-      Promise.all([...anchors].map(async ([root, anchor]) => ({ root, real: await anchor.real })))
+      Promise.all([...anchors].map(async ([root, anchor]) => [root, await anchor.real] as const))
     ])
     if (consumer.closed) return
     consumer.real = real
-    // Der oberste Wächter darüber, dann die oberste angemeldete Wurzel, sonst die eigene.
-    const [hub, placed] = hubAbove(consumer) ?? anchorAbove(consumer, anchored) ?? ownHub(consumer)
+    // Der oberste Wächter bis zur nächsten angemeldeten Wurzel, dann diese, sonst die eigene.
+    const [hub, placed] = hubAbove(consumer) ?? anchorAbove(consumer, new Map(anchored)) ?? ownHub(consumer)
     hub.take(consumer, placed, 'ready')
     hub.update()
   }

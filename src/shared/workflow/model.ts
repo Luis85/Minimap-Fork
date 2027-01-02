@@ -184,6 +184,8 @@ export interface Ticket {
   references: string[]
   /** Die IDs aus `sessions:`, als Marke gelesen (`sessionIdsIn`). */
   sessions: SessionId[]
+  /** Welche davon bloß verknüpft sind (remote-control/536): Sie arbeiten nicht am Ticket und halten es nicht. */
+  onlyLinked?: SessionId[]
   /** Die Statuszeile vor dem Archivieren (Frontmatter `archived_from`), sonst leer. */
   archivedFrom: string
   /** Die Statuszeile vor dem Schließen (Frontmatter `resolved_from`), für „Wieder öffnen“, sonst leer. */
@@ -277,6 +279,8 @@ export interface WorkflowSnapshot {
    * (`openBlockers`): Nur so zählt ein Blocker mit Worktree als erledigt (always-on-agents Q50, Q58).
    */
   doneInMain?: string[] | undefined
+  /** Die Ordner der Worktrees, deren Tickets in diesem Stand mitzählen; ohne Angabe nur der Hauptordner. */
+  worktrees?: string[] | undefined
 }
 
 /**
@@ -300,7 +304,11 @@ export type BoardTicketChange =
   /** Referenzen als Änderung, nicht als ganze Liste: Was andere ergänzt haben, bleibt. */
   | { kind: 'addReference'; path: string }
   | { kind: 'removeReference'; path: string }
-  | { kind: 'linkSession'; sessionId: SessionId; stage?: string | undefined }
+  /**
+   * Schreibt eine Session ans Ticket. Sie arbeitet dann daran, wie nach jedem Start; `linked`: Der Nutzer verknüpft sie
+   * bloß (remote-control/536), das merkt sich nur der Rechner.
+   */
+  | { kind: 'linkSession'; sessionId: SessionId; stage?: string | undefined; linked?: true | undefined }
   /**
    * Löst eine Session vom Ticket (sessions/55), unter allen ihren IDs (heutige
    * und frühere). Die Spalte bleibt; wird die Liste leer, fällt das Feld weg.

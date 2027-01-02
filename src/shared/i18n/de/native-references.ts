@@ -3,6 +3,10 @@ export const nativeReferences = {
   worktree: 'Die Datei stammt aus einem anderen Arbeitsordner. Wähle die Datei hier mit @ aus.',
   addBoth: 'Datei hinzufügen oder Skill auswählen',
   search: { files: 'Dateien suchen', skills: 'Skills suchen' },
+  /** Ein Eintrag aus Minimap, vom Handy angehängt. */
+  items: { session: 'Session', ticket: 'Ticket', feature: 'Feature', epic: 'Epic', file: 'Datei' },
+  /** Was der Nutzer am Handy sah, als er schrieb (remote-control/291). */
+  view: 'Ansicht am Handy',
   files: 'Dateien',
   skills: 'Skills',
   add: 'Datei hinzufügen',
@@ -31,6 +35,7 @@ export const nativeReferences = {
   noPath: 'Der lokale Dateipfad ist nicht verfügbar.',
   missing: 'Die ausgewählte Datei fehlt. Prüfe deine Bezüge.',
   outside: 'Die Datei ist in diesem Arbeitsordner nicht zugänglich.',
+  workContextChanged: 'Der Arbeitsstand hat sich geändert. Prüfe den Kontext und sende erneut.',
   stale: 'Der Zeilenbezug ist veraltet oder die Projektanweisung hat sich geändert. Wähle den Bezug erneut aus.',
   unsupported: 'Diese Eingabe ist bei der verbundenen Laufzeit nicht verfügbar.'
 }

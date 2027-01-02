@@ -19,10 +19,10 @@ import { useNativeStream } from './use-native-stream'
 type Conversation = InferOutput<typeof conversation>
 
 export function useConversation(sessionId: SessionId, observed: (event?: NativeEvent) => void, pane?: PaneId) {
-  const persisted = useNativeDraft(sessionId, pane)
   const stream = useNativeStream()
   const store = useNativeChatStore()
   const plans = planMonitor(store.draftFor(sessionId))
+  const persisted = useNativeDraft(sessionId, pane, plans.reset)
   const snapshot = shallowRef<NativeSnapshot>()
   const disconnected = ref(false)
   const observing = ref(false)
@@ -38,7 +38,10 @@ export function useConversation(sessionId: SessionId, observed: (event?: NativeE
   function reset(value: Conversation) {
     if (disposed || value.snapshot.sessionId !== sessionId || value.snapshot.sequence < (snapshot.value?.sequence ?? 0))
       return
-    if (!observing.value) plans.reset(value.history)
+    if (!observing.value) {
+      persisted.remember(value)
+      plans.reset(value.history)
+    }
     stream.reset(value.history)
     usage.value = lastTokens(value.history)
     snapshot.value = value.snapshot
@@ -52,7 +55,10 @@ export function useConversation(sessionId: SessionId, observed: (event?: NativeE
     if (event.kind === 'started') return false
     const next = applyNativeEvent(state, event)
     if ('reason' in next) return false
-    if (!observing.value) plans.append(event)
+    if (!observing.value) {
+      persisted.append(event)
+      plans.append(event)
+    }
     grants.value = nextGrants(grants.value, state, event)
     if (event.kind === 'usage') usage.value = tokensOf(event)
     stream.append(event)
@@ -71,7 +77,7 @@ export function useConversation(sessionId: SessionId, observed: (event?: NativeE
     if ('reason' in result || disposed) return false
     observing.value = !!result.value.observing
     grants.value = result.value.grants ?? []
-    if (!observing.value) persisted.restore(result.value.draft, result.value.history)
+    if (!observing.value) persisted.restore(result.value.draft, result.value)
     reset(result.value)
     return true
   }
@@ -89,6 +95,11 @@ export function useConversation(sessionId: SessionId, observed: (event?: NativeE
       if (!(await reload()) || revision() <= before) return false
     }
     return true
+  }
+  /** „Alles erlauben“ und „Wieder fragen“ stehen in keinem Ereignis: Meldet der Hauptprozess einen Stand, gelten seine. */
+  async function readGrants() {
+    const result = await api.native.snapshot(sessionId).catch(() => undefined)
+    if (result && 'value' in result && !disposed) grants.value = result.value.grants ?? []
   }
   async function sync(after?: number) {
     if (loading || disposed) return
@@ -131,6 +142,7 @@ export function useConversation(sessionId: SessionId, observed: (event?: NativeE
     if (state.sequence >= revision()) {
       observed()
       snapshot.value = state
+      void readGrants()
     }
   })
   onScopeDispose(() => {

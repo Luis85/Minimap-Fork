@@ -1,0 +1,37 @@
+{
+  "version": 1,
+  "{{schluessel:Projekt Übersicht}}": [
+    {
+      "ticket": ".scratch/übersicht/issues/01.md",
+      "title": "Erstes",
+      "start": 1796893200000,
+      "end": 1796893200005,
+      "result": "in-review",
+      "sessionId": "00000000-0000-4000-8000-000000000003"
+    },
+    {
+      "ticket": ".scratch/übersicht/issues/02.md",
+      "start": 1796893200006,
+      "end": 1796893200007,
+      "result": "start-failed",
+      "reason": "no-template"
+    }
+  ],
+  "{{schluessel:werkzeug}}": [
+    {
+      "ticket": ".scratch/übersicht/issues/01.md",
+      "title": "Erstes",
+      "start": 1796893200000,
+      "end": 1796893200005,
+      "result": "in-review",
+      "sessionId": "00000000-0000-4000-8000-000000000003"
+    },
+    {
+      "ticket": ".scratch/übersicht/issues/02.md",
+      "start": 1796893200006,
+      "end": 1796893200007,
+      "result": "start-failed",
+      "reason": "no-template"
+    }
+  ]
+}

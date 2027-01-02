@@ -7,6 +7,8 @@ import { rendererSources } from './quellen'
 /** Hier dürfen feste Werte stehen, mit Grund. Der Schlüssel ist ein Muster (nur der Dateiname), kein fester Pfad. */
 const owners: Record<string, string> = {
   '**/tokens.css': 'Das Design-System: Hier stehen die Variablen.',
+  '**/theme.css':
+    'Das Thema von Nuxt UI für die Handyseite: Hier stehen seine Farbstufen und Variablen (remote-control/132).',
   '**/colors.ts': 'Die sechs Presets der Canvas sind Daten der Datei, nicht der Gestaltung der App.',
   '**/terminal-look.ts': 'Farben und Schrift von xterm.js, das keine CSS-Variablen liest.',
   '**/diagram.ts': 'Läuft im Arbeits-Thread ohne DOM und misst mit derselben Schrift wie --sans und --mono.'

@@ -24,6 +24,7 @@ import {
   type Situation
 } from '@tests/files/data-folder-world'
 import { codex, ownAgent } from '@tests/support/agent-api-example'
+import { noChats } from '@tests/fakes/own-chat'
 
 const FILE = `ordner/${SECRET_NAME}.md`
 const OPEN: ViewSubject = { kind: 'file', entry: 'README.md' }
@@ -84,9 +85,10 @@ async function setup(situation: Situation, shownOf: (entry: string, context: Dat
       files,
       shownFiles: {
         watchShown: () => ({
+          current: () => true,
           next: async (last) => {
             asked.push(last)
-            const reply = answers[asked.length - 1]
+            const reply = answers[last ? 1 : 0]
             return reply ? { environment, ...reply } : undefined
           }
         })
@@ -95,6 +97,7 @@ async function setup(situation: Situation, shownOf: (entry: string, context: Dat
       services: noServices,
       ...(root !== undefined && { boardRoot: async () => root }),
       autopilots: { proposals: () => undefined, nameOf: () => 'Codex' },
+      chats: noChats,
       core: windowlessCore(),
       catalog: { available: () => KERNEL_OPERATIONS }
     }),
@@ -314,12 +317,12 @@ describe('view.capture', () => {
   it('verweigert auch bei einem Verweis in den Datenordner nur die Aufnahme für den Agenten', async () => {
     const { answer, inWindow, shots, asked } = await setup('beside', (_, { environment }) => ({
       subject: OPEN,
-      answers: [{ entries: [], other: true, companionRoots: [join(environment, 'ordner')] }]
+      answers: [{ entries: [], other: true, companionRoots: [join(environment, 'ordner')] }, CLEAR]
     }))
     expect(await answer('view.capture')).toEqual(refused)
     expect(shots).toEqual([])
     expect(await inWindow('view.capture')).toMatchObject({ ok: true, images: [{}] })
-    expect(asked).toEqual([false])
+    expect(asked).toEqual([false, false, true])
   })
 
   it.each([{ roots: null }, { roots: [] }, { roots: [''] }, { roots: ['relativ'] }])(
@@ -354,8 +357,9 @@ describe('view.capture', () => {
     }))
     expect(await answer('view.capture')).toEqual({ reason: 'capture-failed' })
     expect(shots).toEqual(before ? [] : [1])
-    expect(await inWindow('view.capture')).toMatchObject({ ok: true, images: [{}] })
-    expect(asked).toEqual(before ? [false] : [false, true])
+    expect(await inWindow('view.capture')).toEqual({ reason: 'capture-failed' })
+    expect(asked).toEqual(before ? [false, false] : [false, true, false, true])
+    expect(shots).toEqual(before ? [] : [1, 1])
   })
 
   it('verlangt eine Umgebung oder eine ausdrückliche Unsicherheit am Eingang', () => {
@@ -375,8 +379,9 @@ describe('view.capture', () => {
 
   it('antwortet das Fenster nicht, gibt es kein Bild', async () => {
     for (const answers of [[null], [CLEAR, null]]) {
-      const { answer } = await setup('above', () => ({ subject: OPEN, answers }))
+      const { answer, inWindow } = await setup('above', () => ({ subject: OPEN, answers }))
       expect(await answer('view.capture')).toEqual({ reason: 'capture-failed' })
+      expect(await inWindow('view.capture')).toEqual({ reason: 'capture-failed' })
       await world?.dispose()
     }
   })
@@ -387,9 +392,9 @@ describe('view.capture', () => {
   })
 })
 
-it('der Nutzer sieht im eigenen Fenster alles, und niemand fragt seine Seite (agenten-zugriff/43)', async () => {
-  const { inWindow, asked } = await setup('above', (entry) => ({ subject: { kind: 'file', entry }, answers: [null] }))
+it('der Nutzer sieht im eigenen Fenster den Datenordner, seine Seite wird zweimal gefragt (agenten-zugriff/43)', async () => {
+  const { inWindow, asked } = await setup('above', (entry) => ({ subject: { kind: 'file', entry } }))
   expect(secret(await inWindow('view.show'))).not.toEqual([])
   expect(await inWindow('view.capture')).toMatchObject({ ok: true, images: [{}] })
-  expect(asked).toEqual([])
+  expect(asked).toEqual([false, true])
 })

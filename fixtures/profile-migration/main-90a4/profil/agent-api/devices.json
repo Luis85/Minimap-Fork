@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "devices": [
+    {
+      "id": "00000000-0000-4000-8000-000000001201",
+      "name": "Handy 1",
+      "hash": "711430f6164e93803d93428bc1fab80f41e213bb197689307de8606d437c3038",
+      "pairedAt": 1797757200000,
+      "until": 1805533200000,
+      "control": true,
+      "start": false
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000001202",
+      "name": "Handy 2",
+      "hash": "4d2f4b668cfc48e6059d36e91326bf87de39ba819f35450477bc1ce614a63bbd",
+      "pairedAt": 1797757200000,
+      "until": 1805533200000,
+      "control": false,
+      "start": false
+    }
+  ]
+}

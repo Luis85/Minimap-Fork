@@ -1,4 +1,4 @@
-import { jsonNativeHistory } from '@src/main/adapters/app-data/native-history'
+import { memoryHistory } from '@tests/fakes/native-history'
 import { it, expect, vi } from 'vitest'
 import { absolutePath } from '@src/shared/brands'
 import { testNativeSessions as createNativeSessions } from '@tests/fakes/native-registry'
@@ -30,7 +30,7 @@ async function setup(answers: string[], id = 'codex', waiting = false) {
       emit(event.kind === 'text-delta' ? { ...event, text: answers.shift() ?? 'ungültig' } : event)
     )
   const start = vi.spyOn(provider, 'start')
-  const sessions = createNativeSessions(jsonNativeHistory(nativeAppData()), provider, fakeNativeFolders())
+  const sessions = createNativeSessions(memoryHistory(nativeAppData()), provider, fakeNativeFolders())
   const opened = await sessions.open(root)
   if ('reason' in opened) throw Error(opened.reason)
   const { sessionId, sequence } = opened.value.snapshot

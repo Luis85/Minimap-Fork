@@ -113,7 +113,8 @@ export const snapshot = schemaOf<WorkflowSnapshot>()(
     unreadable: v.array(v.string()),
     truncated: v.optional(v.object({ features: v.boolean(), ticketsOf: v.array(v.string()) })),
     reviewSince: v.optional(v.record(v.string(), v.number())),
-    doneInMain: v.optional(v.array(v.string()))
+    doneInMain: v.optional(v.array(v.string())),
+    worktrees: v.optional(v.array(v.string()))
   })
 )
 

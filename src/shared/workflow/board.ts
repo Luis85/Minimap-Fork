@@ -185,6 +185,10 @@ export function isReviewColumn(column: string, config: WorkflowConfig): boolean 
   return at === indexOf(config, mapping.resolved) - 1
 }
 
+/** Gebaut ist, was in einer Prüfspalte steht oder geschlossen ist; Autopilot und Backlog zählen gleich. */
+export const isBuiltColumn = (column: string, config: WorkflowConfig): boolean =>
+  column === config.mapping.resolved || isReviewColumn(column, config)
+
 /**
  * Die Spalte „Nachprüfen“, in die eine Bau-Session ein umgesetztes Ticket
  * stellt (workflow-board/40): die erste Spalte, für die `isReviewColumn` gilt.
@@ -264,7 +268,7 @@ export function canStartSession(ticket: Ticket, tickets: readonly Ticket[], done
 
 /**
  * Wie es um die Sessions eines Tickets steht: der dringendste Status der
- * verknüpften Sessions in den Wörtern des Glossars (*braucht dich*, *frei*,
+ * Sessions, die an ihm arbeiten, in den Wörtern des Glossars (*braucht dich*, *frei*,
  * *läuft*, *beendet*), `none` ohne bekannte Session.
  */
 export type TicketSessionState = SessionStatus | 'none'
@@ -285,13 +289,20 @@ export function sessionLookup<T extends LinkedSession>(sessions: readonly T[]): 
 /** Ohne Status (`'none'`) gilt `unknownRank`: vor den beendeten, hinter allen anderen. */
 const urgency = (state: TicketSessionState): number => (state === 'none' ? unknownRank : sessionRank[state])
 
-/** Die verknüpften Sessions eines Tickets, die es noch gibt, die dringendste zuerst; jede nur einmal. */
-export function linkedSessions<T extends LinkedSession>(
-  ticket: Pick<Ticket, 'sessions'>,
+/** Die Sessions eines Tickets, dazu, welche davon nur mit ihm verknüpft sind. */
+export type TicketSessions = Pick<Ticket, 'sessions' | 'onlyLinked'>
+
+/** Die Kennungen der Sessions, die am Ticket arbeiten; nur sie halten es und melden „braucht dich“ (remote-control/536). */
+export const workingIds = ({ sessions, onlyLinked }: TicketSessions): SessionId[] =>
+  onlyLinked ? sessions.filter((id) => !onlyLinked.includes(id)) : sessions
+
+/** Die Sessions, die am Ticket arbeiten und die es noch gibt, die dringendste zuerst; jede nur einmal. */
+export function sessionsAtWork<T extends LinkedSession>(
+  ticket: TicketSessions,
   find: (id: string) => T | undefined
 ): T[] {
   const found = new Map<string, T>()
-  for (const id of ticket.sessions) {
+  for (const id of workingIds(ticket)) {
     const session = find(id)
     if (session) found.set(session.id, session)
   }
@@ -299,10 +310,10 @@ export function linkedSessions<T extends LinkedSession>(
 }
 
 export function ticketSessionState(
-  ticket: Pick<Ticket, 'sessions'>,
+  ticket: TicketSessions,
   find: (id: string) => LinkedSession | undefined
 ): TicketSessionState {
-  return linkedSessions(ticket, find)[0]?.status ?? 'none'
+  return sessionsAtWork(ticket, find)[0]?.status ?? 'none'
 }
 
 /**
@@ -313,10 +324,10 @@ export function ticketSessionState(
  * *frei* und eine eben gefundene ohne Status. Die dringendste zuerst.
  */
 export function liveSession<T extends LinkedSession & Partial<Pick<Session, 'location'>>>(
-  ticket: Pick<Ticket, 'sessions'>,
+  ticket: TicketSessions,
   find: (id: string) => T | undefined
 ): T | undefined {
-  return linkedSessions(ticket, find).find(isLiveSession)
+  return sessionsAtWork(ticket, find).find(isLiveSession)
 }
 
 /**
@@ -386,7 +397,7 @@ export function nextStart(
   sunset = false
 ): NextStart {
   const refusal = sunset ? 'sunset' : startRefusal(ticket, tickets, doneInMain)
-  const session = linkedSessions(ticket, find)[0]
+  const session = sessionsAtWork(ticket, find)[0]
   return {
     phase: sessionPhase(ticket, config),
     canStart: refusal === undefined,
@@ -418,9 +429,10 @@ export function matchesFeature(feature: Feature, query: string): boolean {
   return [feature.title, feature.id, feature.path, feature.description].join(' ').toLocaleLowerCase().includes(wanted)
 }
 
-/** Das Ticket, mit dem eine Session verknüpft ist. */
+/** Das Ticket, an dem eine Session arbeitet; sonst das erste, mit dem sie verknüpft ist. */
 export function ticketOfSession(tickets: readonly Ticket[], sessionId: SessionId): Ticket | undefined {
-  return tickets.find(({ sessions }) => sessions.includes(sessionId))
+  const linked = tickets.filter(({ sessions }) => sessions.includes(sessionId))
+  return linked.find(({ onlyLinked }) => !onlyLinked?.includes(sessionId)) ?? linked[0]
 }
 
 /** Die nächste freie Nummer in einem Feature. */

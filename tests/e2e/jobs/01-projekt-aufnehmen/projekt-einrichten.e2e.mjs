@@ -3,7 +3,7 @@
 // Startterminal, ob man dem Ordner vertraut.
 import { access, readFile } from 'node:fs/promises'
 import { join } from 'node:path'
-import { byRole, expect, find, inPage, keys, test } from '../../support/harness.mjs'
+import { byRole, clickClosingWindow, expect, find, inPage, keys, test } from '../../support/harness.mjs'
 import { environmentReady, pick, switchToNewWindow, withDialogs } from '../../support/shared.mjs'
 import { nordlicht } from '../../support/nordlicht.mjs'
 import { useStartState, folder } from './ausgangslage.mjs'
@@ -27,7 +27,7 @@ nordlicht(({ start, startPage }) => {
         await startPage()
         await withDialogs(async ({ choose }) => {
           await pick(choose, folder(freshName))
-          await byRole('button', /^Ordner öffnen/).click()
+          await clickClosingWindow(byRole('button', /^Ordner öffnen/))
           await switchToNewWindow([start.window], environmentReady)
         })
         await expect(setupDialog()).toBeVisible()

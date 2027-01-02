@@ -16,6 +16,7 @@ import type { RunPlaces } from './job-window'
 import type { FactSources } from '../triggers/facts-wait'
 import type { AwaitingEnvironments } from '../triggers/awaited-answers'
 import type { DecisionSource } from '../triggers/decision-wait'
+import type { WorkflowRun } from '../../../shared/workflows/journal'
 import type { WorkflowDefinition } from '../../../shared/workflows/model'
 
 type Library = ReturnType<typeof createWorkflowLibrary>
@@ -43,6 +44,8 @@ export interface MonitorParts extends FactSources, ClaimSource, RunPlaces {
   lane?: Omit<Seat, 'detach'> | undefined
   executors: WorkflowExecutor[]
   changed: (runId: string) => void
+  /** Hört jeden beendeten Lauf, bevor das Journal ihn irgendwann entfernt (checks/07). */
+  runEnded?: ((run: WorkflowRun) => void) | undefined
   /** Ereignisse der Läufe, Aufgaben und Aktivierungen (architecture/128). */
   events?: Pick<EventSink, 'publish'> | undefined
   /** Die Eingreifer der App vor Lauf und Aufgabe (architecture/136); ohne sie fragt niemand. */

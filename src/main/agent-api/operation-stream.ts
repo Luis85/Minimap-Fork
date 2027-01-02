@@ -17,11 +17,21 @@
  *   anderen Ende geht davor noch alles hinaus, was sie gemeldet hat.
  */
 import * as v from 'valibot'
-import type { AgentApiReason, AgentStream } from '../../shared/agent-api/define-operation'
+import type { Caller } from '../../shared/agent-api/caller'
+import type { AgentApiReason, AgentOperation, AgentStream } from '../../shared/agent-api/define-operation'
 import type { RefusalDetail } from '../../shared/agent-api/refusal-detail'
 import type { HeldLines } from '../../shared/util/async-iterable'
 import { untilAborted } from '../../shared/util/until-aborted'
 import type { Disposable } from '../ports/disposable'
+
+/**
+ * Benennt jeden Vorgang für Protokoll und Aufzeichnung; Anfragen vom Handy stehen für sich (remote-control/361). Ohne
+ * Wächter läuft er einfach.
+ */
+export const timedWork =
+  (during: <T>(name: string, run: () => T) => T = (_, run) => run()) =>
+  <T>({ id }: AgentOperation, { kind }: Caller, run: () => T): T =>
+    during(kind === 'device' ? `phone:${id}` : id, run)
 
 /** So viele Byte ungelesener Änderungen hält ein Strom, bevor er sie durch eine neue Momentaufnahme ersetzt. */
 export const STREAM_BUFFER_BYTES = 1024 * 1024
@@ -75,6 +85,8 @@ interface StreamParts<Refused> {
   /** Bricht ab, wenn niemand mehr zuhört. */
   signal: AbortSignal
   bufferBytes: number
+  /** Führt das Lesen einer Momentaufnahme als benannten Vorgang aus (remote-control/361). */
+  timed?: (<T>(run: () => T) => T) | undefined
   /** So groß darf eine Momentaufnahme sein, sonst `reply-too-large`; ohne Angabe jede (das Fenster, workflow-board/71). */
   snapshotBytes?: number | undefined
 }
@@ -105,7 +117,7 @@ function bytesOf(element: StreamElement): number | undefined {
 export async function openStream<Refused extends { reason: string; detail?: RefusalDetail }>(
   parts: StreamParts<Refused>
 ): Promise<HeldLines<StreamElement> | AsyncIterable<StreamElement> | Refused | { reason: AgentApiReason }> {
-  const { operation, signal, bufferBytes, snapshotBytes } = parts
+  const { operation, signal, bufferBytes, snapshotBytes, timed = (run) => run() } = parts
   const life = new AbortController()
   const watched: Disposable[] = []
   const queue: {
@@ -200,7 +212,11 @@ export async function openStream<Refused extends { reason: string; detail?: Refu
     const fellBehind = behind === 'missed'
     // Ab hier zählt wieder jede Änderung: Läuft der Puffer beim Lesen über, folgt gleich noch eine Momentaufnahme.
     behind = undefined
-    const read = await untilAborted((async () => source.snapshot())(), life.signal, undefined)
+    const read = await untilAborted(
+      timed(async () => source.snapshot()),
+      life.signal,
+      undefined
+    )
     if (state.end) return undefined
     if (!read) return void end(failed)
     const value = v.safeParse(operation.snapshot, read.value)
@@ -246,7 +262,8 @@ export async function openStream<Refused extends { reason: string; detail?: Refu
       check()
       if (state.end) {
         state.told = true
-        return yield state.end
+        yield state.end
+        return
       }
       if (element) yield element
     }
@@ -259,7 +276,7 @@ export async function openStream<Refused extends { reason: string; detail?: Refu
   const source = state.end
     ? failed
     : await untilAborted<StreamSource | Refused | typeof failed>(
-        (async () => parts.open(life.signal))(),
+        timed(async () => parts.open(life.signal)),
         life.signal,
         failed
       )

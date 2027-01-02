@@ -88,12 +88,14 @@ export const useWorkContextVersionsStore = defineStore('work-context-versions', 
   async function restore(id: string, base: number, from: number, selection: RestoreSelection): Promise<boolean> {
     if (restoring.value) return false
     const key = JSON.stringify([id, base, from, selection])
+    const valid = contexts.stillPresent(id)
     restoring.value = true
     const reply = await api.workContexts
       .restore({ id, operationId: operationOf(operations, key), base, from, selection })
       .catch(() => ({ reason: 'storage' as const }))
     restoring.value = false
-    if (!('reason' in reply) || !UNCERTAIN.includes(reply.reason)) operations.delete(key)
+    if (!valid() || !('reason' in reply) || !UNCERTAIN.includes(reply.reason)) operations.delete(key)
+    if (!valid()) return false
     const context = contexts.show(contexts.settle(reply))
     if (!context) {
       problem.value = 'reason' in reply ? reply : null

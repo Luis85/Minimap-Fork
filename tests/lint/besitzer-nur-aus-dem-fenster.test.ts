@@ -16,6 +16,8 @@ const CALLER = 'src/shared/agent-api/caller.ts'
 
 /** Hat ein Feld dieses Namens, das nichts mit dem Aufrufer zu tun hat. */
 const HANDOFF = 'src/shared/interactions/quick/handoff.ts'
+/** Nennt dasselbe Feld in der Liste der lesbaren Felder einer Frage (remote-control/431). */
+const OUTLINE = 'src/shared/interactions/outline.ts'
 
 const COMPARISONS = new Set([ts.SyntaxKind.EqualsEqualsEqualsToken, ts.SyntaxKind.ExclamationEqualsEqualsToken])
 const compared = ({ parent }: ts.Node) => ts.isBinaryExpression(parent) && COMPARISONS.has(parent.operatorToken.kind)
@@ -49,9 +51,19 @@ function inPrivateFunction(node: ts.Node): boolean {
 const isFieldName = ({ parent }: ts.Node) =>
   ts.isCallExpression(parent) && ts.isIdentifier(parent.expression) && parent.expression.text === 'lineField'
 
+/** Ein Eintrag der Liste `DETAILS`: ein Feldname, den die Gliederung liest. */
+function isReadField(node: ts.Node): boolean {
+  let list = node.parent
+  while (ts.isArrayLiteralExpression(list) || ts.isSpreadElement(list)) list = list.parent
+  return ts.isVariableDeclaration(list) && ts.isIdentifier(list.name) && list.name.text === 'DETAILS'
+}
+
 /** In `src/shared` ein Typ, der Vergleich in `caller.ts` oder der Name jenes Felds. */
 const allowedInShared = (file: string, node: ts.Node) =>
-  ts.isLiteralTypeNode(node.parent) || (file === CALLER && compared(node)) || (file === HANDOFF && isFieldName(node))
+  ts.isLiteralTypeNode(node.parent) ||
+  (file === CALLER && compared(node)) ||
+  (file === HANDOFF && isFieldName(node)) ||
+  (file === OUTLINE && isReadField(node))
 
 /** Die Zeilen von `file`, in denen `'owner'` steht und nicht stehen darf; Kommentare zählen nicht. */
 function forbidden(file: string, text: string): number[] {
@@ -121,6 +133,8 @@ describe('`owner` entsteht nur in der Route eines Fensters (agenten-zugriff/43)'
     ])
     expect(forbidden('src/shared/agent-api/kinds.ts', "lineField('owner')")).toEqual([1])
     expect(forbidden(HANDOFF, "const kind = 'owner'")).toEqual([1])
+    expect(forbidden(OUTLINE, "export const caller = { kind: 'owner' }")).toEqual([1])
+    expect(forbidden(OUTLINE, "const DETAILS = ['why', ...['owner']]")).toEqual([])
     expect(forbidden(CALLER, "export type Caller = { kind: 'owner' }\nconst is = kind !== 'owner'")).toEqual([])
     expect(forbidden('src/shared/git/worktree.ts', "type Row = Pick<Worktree, 'path' | 'owner'>")).toEqual([])
   })

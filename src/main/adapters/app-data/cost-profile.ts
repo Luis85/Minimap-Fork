@@ -6,7 +6,7 @@ import type { PathPlatform } from '../../../shared/path-containment'
 import { APP_FILES, type AppData, type AppFile } from '../../ports/app-data'
 import type { CostProfile, PriceWrite } from '../../ports/cost-profile'
 import { writeFailure, type StoredWrite } from '../../ports/stored-content'
-import { costBookFile, readCostBookFile, costBookValue } from './cost-book-file'
+import { costBooks } from './cost-book-store'
 import { createEpicSessions } from './epic-sessions'
 
 type Data = Pick<AppData, 'read' | 'update'>
@@ -21,12 +21,7 @@ const replace = (data: Data, file: AppFile, value: Record<string, unknown>) =>
 export function jsonCosts(data: Data, platform: PathPlatform): CostProfile {
   return {
     epics: createEpicSessions(data, platform),
-    readBook(environment) {
-      const read = data.read(costBookFile(environment, platform))
-      return read.ok ? { ok: true, value: readCostBookFile(read.value, environment, platform) } : read
-    },
-    saveBook: (environment, value) =>
-      replace(data, costBookFile(environment, platform), costBookValue(environment, value)),
+    ...costBooks(data, platform),
     readPrices() {
       const read = data.read(APP_FILES.prices)
       return read.ok ? { ok: true, value: readPriceFile(read.value) } : read

@@ -121,6 +121,14 @@ it('reserviert den Arbeitsordner nur bei bestätigtem Schreibprofil', async () =
   expect(claim).toHaveBeenCalledWith(root, 'root', true)
 })
 
+it('bestätigt eine wiederholte Kennung nur für den bereits begonnenen Text', async () => {
+  const { item, draft, start } = await setup('complete')
+  expect(await item.start(draft)).toHaveProperty('value')
+  expect(await item.start({ ...draft, prompt: 'Anderer Text' })).toStrictEqual({ reason: 'wrong-request' })
+  expect(await item.start({ ...draft, expectedSequence: 0 })).toHaveProperty('value')
+  expect(start).toHaveBeenCalledOnce()
+})
+
 it('bindet Folgeaufträge an einen konkreten Abschluss und blockiert die Wiederholung im zweiten Fenster', async () => {
   const { item, draft, start } = await setup('complete')
   await item.start(draft)
@@ -136,6 +144,34 @@ it('bindet Folgeaufträge an einen konkreten Abschluss und blockiert die Wiederh
   expect(await item.start({ ...next, expectedSequence: after.sequence })).toHaveProperty('value')
   expect(await item.start({ ...next, commandId: 'three' })).toHaveProperty('reason')
   expect(start).toHaveBeenCalledTimes(2)
+})
+
+it('nimmt einen Folgeauftrag mit Einzelfreigaben an, einen ohne Rückfragen nie', async () => {
+  const { item, draft, provider } = await setup('complete')
+  provider.capabilities = async () => ({
+    value: {
+      version: '1',
+      models: [{ id: 'm', efforts: [], defaultEffort: null }],
+      profiles: ['read-only', 'approval', 'full'],
+      features: {
+        stream: 'confirmed',
+        sandbox: 'confirmed',
+        'file-approval': 'confirmed',
+        'command-approval': 'confirmed',
+        bypass: 'confirmed'
+      }
+    }
+  })
+  await item.start(draft)
+  const after = { runId: item.snapshot.lastRun!.runId, sequence: item.snapshot.sequence }
+  const next = (profile: 'approval' | 'full') => ({
+    ...draft,
+    commandId: profile,
+    after,
+    options: { ...draft.options, profile }
+  })
+  expect(await item.start(next('full'))).toEqual({ reason: 'unsupported' })
+  expect(await item.start(next('approval'))).toHaveProperty('value')
 })
 
 it('prüft entzogene Rechte nach der Dateiprüfung erneut und gibt die Anfrage wieder frei', async () => {
@@ -188,7 +224,8 @@ it('erlaubt nach fehlender Ordnerbindung einen neuen Versuch und sendet die Frei
   expect(answer).not.toHaveBeenCalled()
   expect(await approve()).toEqual({ value: true })
   expect(readText).toHaveBeenCalledBefore(answer)
-  expect(await approve()).toEqual({ reason: 'busy' })
+  // Dieselbe Freigabe noch einmal ist kein Fehler (remote-control/364), der Anbieter bekommt sie nicht.
+  expect(await approve()).toEqual({ value: true })
   expect(answer).toHaveBeenCalledOnce()
 })
 

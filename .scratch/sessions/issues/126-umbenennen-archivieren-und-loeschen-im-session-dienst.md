@@ -36,3 +36,4 @@ Beim Löschen sind bis zu drei Orte beteiligt: `native-sessions.json`, der Anbie
 ## Comments
 
 - 2026-12-28: Aus 108 abgetrennt nach dem Gegenlesen des Architekten.
+- 2026-12-30: Für native Chats ist das Löschen mit Vermerk und Aufräumen nach einem Abbruch schon gebaut (ADR 0067, remote-control/382). Der Vermerk liegt beim Speicher der Chats, nicht am Eintrag des Registers. Dieses Ticket ruft den Weg auf und baut keinen zweiten; das vierte Kriterium ist bei der Triage anzupassen. Siehe [Entwurf](../../architecture/specs/session-dienst.md).

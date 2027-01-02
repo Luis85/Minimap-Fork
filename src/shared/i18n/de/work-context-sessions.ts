@@ -6,6 +6,7 @@ export const workContextSessions = {
   none: 'Noch keine Sessions zu diesem Arbeitsstand',
   newSession: 'Neue Session',
   newChat: 'Neuer Chat',
+  linkUnconfirmed: 'Zuordnung des Chats nicht bestätigt. Prüfe den Arbeitsstand vor dem Senden.',
   openMain: (title: string) => `${title} in Hauptansicht öffnen`,
   draft: 'Entwurf',
   /** Im leeren Chat. */
@@ -15,6 +16,7 @@ export const workContextSessions = {
   view: 'Grundkontext ansehen',
   remove: 'Kontext entfernen',
   review: 'Neu prüfen',
+  attachmentBusy: 'Der Anhang wurde nicht geändert – prüfe nach dem laufenden Vorgang den Arbeitsstand im Chat.',
   without: 'Ohne Kontext',
   choose: 'Arbeitsstand auswählen',
   /** Ein anderes Schreibziel für eine verknüpfte Session (S-30). */

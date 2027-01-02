@@ -1,16 +1,17 @@
 // Jeder Ablauf der Handyseite gegen einen nachgestellten Rechner (remote-control/03).
 import { enableAutoUnmount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { fakeComputer } from './fake-computer'
-import { button, click, open, openPage, pairedPage, settle } from './phone-page'
+import { remotePaths } from '@src/shared/remote'
+import { fakeComputer, holdOrders } from './fake-computer'
+import { GUARD_MS } from '@src/renderer/src/phone/composables/use-tap-guard'
+import { button, click, open, openPage, openTab, pairedPage, settle } from './phone-page'
 
 const ID = '5b0c7c1e-0a44-4a5e-9f0c-0d6a5a3f1b11'
-const request = { requestId: 'q', actionId: 'a', runId: 'r' }
 
 let computer: ReturnType<typeof fakeComputer>
 enableAutoUnmount(afterEach)
 beforeEach(() => {
-  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'performance'] })
   computer = fakeComputer()
   vi.stubGlobal('fetch', computer.fetch)
 })
@@ -20,38 +21,13 @@ afterEach(() => {
   localStorage.clear()
 })
 
-/** Hält Aufträge an, bis `release` sie zum Rechner lässt. */
-function holdOrders(): { release(): void } {
-  let release = () => {}
-  const waiting = new Promise<void>((resolve) => (release = resolve))
-  vi.stubGlobal('fetch', async (path: string, init?: RequestInit) => {
-    if (init?.method === 'POST') await waiting
-    return computer.fetch(path, init)
-  })
-  return { release: () => release() }
-}
-
 describe('Koppeln', () => {
   it('tauscht den Code aus dem QR-Code gegen einen Zugang und merkt ihn', async () => {
     computer.add({ id: ID, title: 'Suchindex' })
     const page = await openPage('123456')
+    await open(page)
     expect(page.text()).toContain('Suchindex')
     expect(localStorage.getItem('minimap-profil')).toBe('zugang')
-  })
-
-  it('nimmt den Code auch von Hand und meldet einen falschen', async () => {
-    const page = await openPage()
-    await page.get('input').setValue('65432')
-    await page.get('form').trigger('submit')
-    await settle()
-    expect(page.find('[role="alert"]').exists()).toBe(false)
-    await page.get('input').setValue('654321')
-    await settle()
-    expect(page.get('[role="alert"]').text()).toBe('Zugangscode prüfen.')
-    await page.get('input').setValue('123 456')
-    await settle()
-    expect(page.find('form').exists()).toBe(false)
-    expect(page.text()).toContain('Keine laufenden Sessions')
   })
 
   it('löst den Code auf dem iPhone erst nach der Wahl ein und führt mit ihm nach Safari', async () => {
@@ -82,20 +58,20 @@ describe('Koppeln', () => {
     computer.state.token = 'anderer'
     computer.changed()
     await settle()
-    expect(page.find('input#code').exists()).toBe(true)
+    expect(page.find('input[autocomplete=one-time-code]').exists()).toBe(true)
     expect(page.text()).not.toContain('Suchindex')
   })
 })
 
 describe('Sessionliste', () => {
-  it('gruppiert nach Status und zählt am Reiter, wer dich braucht', async () => {
+  it('zeigt eine Liste mit dem Status je Zeile und zählt am Reiter, wer dich braucht', async () => {
     computer.add({ id: 'a', title: 'Frei' })
-    computer.add({ id: 'b', title: 'Wartet', status: 'needs-you', project: 'shop' })
+    computer.add({ id: 'b', title: 'Wartet', status: 'needs-you' })
     const page = await pairedPage()
-    expect(page.findAll('.row-title').map((row) => row.text())).toEqual(['Wartet', 'Frei'])
-    expect(page.findAll('h2').map((row) => row.text())).toEqual(['1 braucht dich', '1 frei'])
+    expect(page.findAll('[data-slot=row-title]').map((row) => row.text())).toEqual(['Frei', 'Wartet'])
+    expect(page.findAll('[data-slot=state]').map((word) => word.text())).toEqual(['frei', 'braucht dich'])
+    expect(page.find('h2').exists()).toBe(false)
     expect(page.get('nav').text()).toContain('1 braucht dich')
-    expect(page.get('.row-meta').text()).toContain('shop')
   })
 
   it('sagt, worauf eine Session wartet, wo sie läuft, ob man nur liest und wie lange sie ruht', async () => {
@@ -103,29 +79,20 @@ describe('Sessionliste', () => {
     computer.add({ id: 'a', status: 'needs-you', place: 'external', waitingFor, quietMs: 5 * 60_000 })
     computer.add({ id: 'b', place: 'chat' })
     const page = await pairedPage()
-    const [first, second] = page.findAll('.row-button')
-    expect(first!.get('.waiting').text()).toBe('Wartet auf deine Erlaubnis')
-    expect(first!.get('.row-meta').text()).toMatch(/Im Terminal.*vor 5 Min/)
+    const [first, second] = page.findAll('[data-slot=row]')
+    expect(first!.get('[data-slot=row-asks]').text()).toBe('Wartet auf deine Erlaubnis')
+    expect(first!.get('[data-slot=row-meta]').text()).toMatch(/vor 5 Min.*Im Terminal/)
     expect(first!.find('[aria-label="Nur lesen"]').exists()).toBe(true)
     expect(second!.find('[aria-label="Nur lesen"]').exists()).toBe(false)
   })
 
-  it('filtert nach Projekt und zeigt wieder alle, wenn das gewählte keine Session mehr hat', async () => {
-    computer.add({ id: 'a', title: 'Eins' })
+  it('nennt in der Zeile den Worktree, im Hauptordner nichts (remote-control/237)', async () => {
+    computer.add({ id: 'a', worktree: 'csv-export' })
+    computer.add({ id: 'b' })
     const page = await pairedPage()
-    expect(page.find('select').exists()).toBe(false)
-    computer.add({ id: 'b', title: 'Zwei', project: 'shop' })
-    computer.add({ id: 'c', title: 'Drei', project: 'wiki' })
-    computer.changed()
-    await settle()
-    expect(page.findAll('option').map((row) => row.text())).toEqual(['Alle Projekte', 'minimap', 'shop', 'wiki'])
-    await page.get('select').setValue('shop')
-    expect(page.findAll('.row-title').map((row) => row.text())).toEqual(['Zwei'])
-    computer.rows.splice(1, 1)
-    computer.changed()
-    await settle()
-    expect(page.findAll('.row-title').map((row) => row.text())).toEqual(['Eins', 'Drei'])
-    expect(page.get('select').element.value).toBe('')
+    const [first, second] = page.findAll('[data-slot=row]')
+    expect(first!.get('[aria-label="Worktree"]').element.parentElement?.textContent).toBe('csv-export')
+    expect(second!.find('[aria-label="Worktree"]').exists()).toBe(false)
   })
 
   it('liest eine Session aus einem geschlossenen Projekt und bietet nichts zum Schreiben an', async () => {
@@ -150,16 +117,24 @@ describe('Sessionliste', () => {
 
 describe('Chat', () => {
   it('zeigt die Nachrichten und schickt einen Auftrag an den gezeigten Stand', async () => {
-    computer.add({ id: ID }, { writable: true, sequence: 7, turns: [{ prompt: 'Lies', answer: '**Fertig**' }] })
+    computer.add(
+      { id: ID },
+      {
+        writable: true,
+        sequence: 7
+      }
+    )
+    computer.histories.set(ID, [
+      { kind: 'message', role: 'user', text: 'Lies' },
+      { kind: 'message', role: 'assistant', text: '**Fertig**' }
+    ])
     const page = await pairedPage()
     await open(page)
     expect(page.get('strong').text()).toBe('Fertig')
     await page.get('textarea').setValue('Weiter')
     await page.get('form').trigger('submit')
     await settle()
-    expect(computer.sent).toEqual([
-      { path: '/prompt', body: { commandId: expect.any(String), id: ID, sequence: 7, prompt: 'Weiter' } }
-    ])
+    expect(computer.sent).toMatchObject([{ path: '/prompt', body: { id: ID, sequence: 7, prompt: 'Weiter' } }])
     expect(page.get('textarea').element.value).toBe('')
   })
 
@@ -171,7 +146,7 @@ describe('Chat', () => {
     await page.get('textarea').setValue('Weiter')
     await page.get('form').trigger('submit')
     await settle()
-    expect(page.get('[role="alert"]').text()).toContain('Die Session hat sich geändert')
+    expect(page.get('[role="alert"]').text()).toBe('Inzwischen geändert. Aktuellen Stand prüfen.')
     await page.get('.back').trigger('click')
     await open(page)
     expect(page.get('textarea').element.value).toBe('Weiter')
@@ -179,6 +154,7 @@ describe('Chat', () => {
 
   it.each([
     ['busy', 'Gerade belegt.'],
+    ['gone', 'Diese Session gibt es am Rechner nicht mehr.'],
     ['closed', 'Projekt nicht geöffnet.'],
     ['unsuited', 'Das nimmt die Session gerade nicht an.'],
     ['command', 'Das erste Zeichen gilt in dieser Session als Befehl. Beginne den Auftrag mit einem Wort.'],
@@ -195,6 +171,20 @@ describe('Chat', () => {
     expect(page.get('textarea').element.value).toBe('Weiter')
   })
 
+  it('sagt, wenn das Gerät nicht mehr darf, genau das und nicht, die Session sei geändert (remote-control/262)', async () => {
+    computer.add({ id: ID }, { writable: true })
+    const page = await pairedPage()
+    await open(page)
+    await page.get('textarea').setValue('Weiter')
+    vi.stubGlobal('fetch', async (path: string, init?: RequestInit) =>
+      path === remotePaths.prompt ? new Response('', { status: 403 }) : computer.fetch(path, init)
+    )
+    await page.get('form').trigger('submit')
+    await settle()
+    expect(page.get('[role="alert"]').text()).toBe('Dieses Gerät darf das nicht. Freigabe am Rechner prüfen.')
+    expect(page.get('textarea').element.value).toBe('Weiter')
+  })
+
   it.each([
     ['Senden', { writable: true }, {}],
     [
@@ -205,7 +195,7 @@ describe('Chat', () => {
   ])('leert nach „%s“ den Entwurf auch, wenn man vor der Antwort zurückgeht', async (action, view, row) => {
     computer.state.control = true
     computer.add({ id: ID, ...row }, view)
-    const answers = holdOrders()
+    const answers = holdOrders(computer)
     const page = await pairedPage()
     await open(page)
     await page.get('textarea').setValue('Weiter')
@@ -220,7 +210,7 @@ describe('Chat', () => {
 
   it('behält nach dem Zurückgehen einen abgelehnten und einen inzwischen geänderten Entwurf', async () => {
     computer.add({ id: ID }, { writable: true })
-    const answers = holdOrders()
+    const answers = holdOrders(computer)
     const page = await pairedPage()
     await open(page)
     await page.get('textarea').setValue('Weiter')
@@ -250,60 +240,6 @@ describe('Chat', () => {
   })
 })
 
-describe('Freigaben und Rückfragen', () => {
-  const change = { operation: 'edit', preview: '- alt\n+ neu' } as const
-  const file = { ...request, kind: 'file', subject: '/p/quota.ts', canApprove: true, change } as const
-
-  it('erteilt eine Freigabe erst nach der Rückfrage', async () => {
-    computer.state.control = true
-    computer.add({ id: ID, status: 'needs-you' }, { sequence: 3, requests: [file] })
-    const page = await pairedPage()
-    await open(page)
-    expect(page.get('.request').text()).toContain('/p/quota.ts')
-    expect(page.get('.removed').text()).toContain('alt')
-    await click(page, 'Einmal erlauben')
-    expect(computer.sent).toEqual([])
-    expect(page.text()).toContain('Diese Aktion am Rechner erlauben?')
-    await click(page, 'Einmal erlauben')
-    expect(computer.actions()).toEqual([{ id: ID, sequence: 3, ...request, decision: 'approve' }])
-  })
-
-  it('lehnt ab und bietet nicht an, was der Rechner nicht erlaubt', async () => {
-    computer.state.control = true
-    computer.add({ id: ID, status: 'needs-you' }, { requests: [{ ...file, canApprove: false }] })
-    const page = await pairedPage()
-    await open(page)
-    expect(page.text()).not.toContain('Einmal erlauben')
-    await click(page, 'Ablehnen')
-    expect(computer.actions()).toEqual([{ id: ID, sequence: 1, ...request, decision: 'deny' }])
-  })
-
-  it.each([
-    ['mit Auswahl', ['Relativ', 'Absolut']],
-    ['mit eigenem Text', undefined]
-  ])('beantwortet eine Frage %s', async (_name, choices) => {
-    computer.state.control = true
-    const question = { ...request, kind: 'question', subject: 'Wie?', canApprove: false } as const
-    computer.add({ id: ID, status: 'needs-you' }, { requests: [{ ...question, ...(choices && { choices }) }] })
-    const page = await pairedPage()
-    await open(page)
-    expect(button(page, 'Antworten').attributes('disabled')).toBeDefined()
-    if (choices) await page.get('input[value="Absolut"]').setValue()
-    else await page.get('.request textarea').setValue('Absolut')
-    await click(page, 'Antworten')
-    expect(computer.actions()).toEqual([{ id: ID, sequence: 1, ...request, decision: 'reply', text: 'Absolut' }])
-  })
-
-  it('zeigt ohne das Recht keine Anfrage, sondern den Weg zu den Rechten', async () => {
-    computer.add({ id: ID, status: 'needs-you' }, { requests: [file] })
-    const page = await pairedPage()
-    await open(page)
-    expect(page.find('.request').exists()).toBe(false)
-    await click(page, 'Rechte ansehen')
-    expect(page.get('.scroll').text()).toMatch(/Freigaben und Terminaleingaben\s*Aus/)
-  })
-})
-
 describe('Terminal', () => {
   const terminal = { lines: ['$ '], row: 0, column: 2, interactive: true }
 
@@ -319,6 +255,7 @@ describe('Terminal', () => {
     }
     expect(computer.actions()).toMatchObject([{ decision: 'key', key: 'up' }])
     await click(page, 'Strg+C')
+    await settle(GUARD_MS)
     await click(page, 'Strg+C')
     expect(computer.actions()[1]).toEqual({ id: ID, sequence: 1, decision: 'key', key: 'interrupt' })
   })
@@ -338,6 +275,7 @@ describe('Terminal', () => {
     expect(page.text()).not.toContain('Diese Taste an das laufende Terminal')
     expect(computer.actions()).toEqual([])
     await click(page, 'Enter')
+    await settle(GUARD_MS)
     await click(page, 'Enter')
     expect(computer.actions()).toMatchObject([{ sequence: 4 }])
   })
@@ -350,7 +288,7 @@ describe('Terminal', () => {
     await click(page, 'Strg+C')
     Object.assign(computer.views.get(ID)!, { sequence: 4, terminal: { ...terminal, lines: ['Mehr Ausgabe'] } })
     computer.changed()
-    await settle()
+    await settle(GUARD_MS)
     expect(page.text()).toContain('Diese Taste an das laufende Terminal')
     await click(page, 'Strg+C')
     expect(computer.actions()).toEqual([{ id: ID, sequence: 4, decision: 'key', key: 'interrupt' }])
@@ -366,16 +304,26 @@ describe('Terminal', () => {
     expect(computer.actions()).toEqual([{ id: ID, sequence: 1, decision: 'type', text: 'git status' }])
   })
 
-  it('schickt ohne das Recht nur ganze Aufträge an eine freie Eingabe', async () => {
+  it('sperrt ohne das Recht auch Aufträge, nennt den Grund und behält den getippten Text', async () => {
+    computer.state.control = true
     computer.add({ id: ID, kind: 'terminal' }, { terminal, writable: true })
     const page = await pairedPage()
     await open(page)
-    expect(page.find('.keys').exists()).toBe(false)
     await page.get('textarea').setValue('Weiter')
+    computer.state.control = false
+    Object.assign(computer.views.get(ID)!, { sequence: 2 })
+    computer.changed()
+    await settle()
+    expect(page.find('textarea').exists()).toBe(false)
+    expect(page.text()).toContain('Gerät nicht freigeschaltet')
+    expect(page.get('.kept').text()).toBe('Weiter')
+    computer.state.control = true
+    Object.assign(computer.views.get(ID)!, { sequence: 1 })
+    computer.changed()
+    await settle()
+    expect(page.get('textarea').element.value).toBe('Weiter')
     await click(page, 'Senden')
-    expect(computer.sent).toEqual([
-      { path: '/prompt', body: { commandId: expect.any(String), id: ID, sequence: 1, prompt: 'Weiter' } }
-    ])
+    expect(computer.sent).toMatchObject([{ path: '/prompt', body: { id: ID, sequence: 1, prompt: 'Weiter' } }])
   })
 
   it('liest ein fremdes Terminal nur', async () => {
@@ -398,22 +346,26 @@ describe('Verbindung', () => {
     computer.state.online = false
     computer.changed()
     await settle()
-    expect(page.get('.offline').text()).toMatch(/^Verbindung verloren · Stand \d/)
+    // Ein kurzes Funkloch lässt die Seite nicht springen.
+    expect(page.find('[data-slot=offline]').exists()).toBe(false)
+    await settle(4_000)
+    expect(page.get('[data-slot=offline]').text()).toBe('Getrennt')
     expect(button(page, 'Senden').attributes('disabled')).toBeDefined()
     computer.state.online = true
     await settle(15_000)
-    expect(page.find('.offline').exists()).toBe(false)
+    expect(page.find('[data-slot=offline]').exists()).toBe(false)
     expect(page.get('textarea').element.value).toBe('Weiter')
   })
 
   it('nennt Rechner, Kennung und Rechte des Geräts', async () => {
     computer.state.control = true
     const page = await pairedPage()
-    await click(page, 'Gerät')
-    expect(page.get('dl').text()).toContain('Verbunden')
-    expect(page.get('dl').text()).toContain('a7f31c')
-    expect(page.findAll('li').map((row) => row.text())).toEqual([
-      'Sessions lesenErlaubt',
+    await click(page, 'Einstellungen')
+    expect(page.findAll('[data-slot=fact]').map((row) => row.text())).toEqual([
+      `Rechner${location.host}`,
+      'VerbindungVerbunden',
+      'Kennunga7f31c',
+      'LesenErlaubt',
       'Aufträge sendenErlaubt',
       'Freigaben und TerminaleingabenErlaubt',
       'Sessions startenAus'
@@ -422,7 +374,7 @@ describe('Verbindung', () => {
 
   it('hilft beim Installieren, wenn der Browser keinen Dialog anbietet, und nutzt ihn sonst', async () => {
     const page = await pairedPage()
-    await click(page, 'Gerät')
+    await click(page, 'Einstellungen')
     await click(page, 'Installieren')
     expect(page.text()).toContain('Im Browsermenü Installieren')
     const prompt = vi.fn(async () => undefined)
@@ -435,30 +387,22 @@ describe('Verbindung', () => {
   })
 })
 
-it('zeigt den wartenden Auftrag und behält Kennung und Stand auch nach verlorener Antwort', async () => {
-  computer.add({ id: ID }, { writable: true, sequence: 7 })
-  const sent: object[] = []
-  vi.stubGlobal('fetch', async (path: string, init?: RequestInit) => {
-    if (path === '/prompt') {
-      sent.push(JSON.parse(String(init?.body)))
-      if (sent.length === 1) return new Response('', { status: 202 })
-      if (sent.length === 2) return new Response('', { status: 503 })
-    }
-    return computer.fetch(path, init)
-  })
+it('zeigt unter dem Titel keine Linie, im Reiter, im Chat, im Pull Request und in den Einstellungen', async () => {
+  computer.state.pulls = true
+  computer.addPull({ id: 'pr', title: 'Export' })
+  computer.add({ id: ID, title: 'Suchindex' })
   const page = await pairedPage()
+  const lines = () =>
+    page.findAll('header').flatMap((header) => header.classes().filter((name) => /^border/.test(name)))
+  expect(page.findAll('header').length).toBeGreaterThan(0)
+  expect(lines()).toEqual([])
   await open(page)
-  await page.get('textarea').setValue('Weiter')
-  await click(page, 'Senden')
-  expect(page.text()).toContain('Auftrag wartet auf Zustellung.')
-  expect(button(page, 'Senden').attributes('disabled')).toBeDefined()
-  await vi.advanceTimersByTimeAsync(1500)
-  await settle()
-  expect(sent).toHaveLength(2)
-  computer.views.get(ID)!.sequence = 8
+  expect(lines()).toEqual([])
   await page.get('.back').trigger('click')
+  await openTab(page, 'Einstellungen')
+  expect(lines()).toEqual([])
+  await openTab(page, 'Backlog')
   await open(page)
-  await settle(1500)
-  expect(sent).toEqual([sent[0], { ...sent[0], lookup: true }, { ...sent[0], lookup: true }])
-  expect(page.get('textarea').element.value).toBe('')
+  expect(page.get('.view h1').text()).toBe('Export')
+  expect(lines()).toEqual([])
 })

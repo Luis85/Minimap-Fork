@@ -20,6 +20,7 @@ import { noEcsModel } from '@tests/fakes/ecs-model'
 import { recordingEvents } from '@tests/fakes/event-sink'
 import { fakeViewWindows, noShow } from '@tests/fakes/views'
 import { noProposals } from '@tests/fakes/autopilot-proposals'
+import { noChats } from '@tests/fakes/own-chat'
 import { fakeWindowCapture } from '@tests/fakes/window-capture'
 
 const U = absolutePath('/u')
@@ -42,6 +43,7 @@ function setup() {
   const handlers = agentApiHandlers({
     ...noShow,
     autopilots: noProposals,
+    chats: noChats,
     views: windows.views,
     capture: fakeWindowCapture().capture,
     ecsModel: noEcsModel,
@@ -129,7 +131,11 @@ describe('view.show (agenten-zugriff/08)', () => {
 
   it('das Schema der Antwort hat kein Feld für Inhalte und nimmt keins an', () => {
     expect(Object.keys(viewSnapshotSchema.entries).sort()).toEqual(
-      ['environment', 'observedAt', 'panes', 'subject', 'text', 'visibility', 'window'].sort()
+      [
+        ...['environment', 'observedAt', 'panes', 'subject', 'text', 'visibility', 'window'],
+        // Was Handys zeigen (remote-control/252): Kennung, Titel und Status, kein Inhalt.
+        ...['ambiguous', 'latest', 'phones']
+      ].sort()
     )
     const value = {
       window: { kind: 'window', windowId: 'w' },

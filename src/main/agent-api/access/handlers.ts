@@ -25,7 +25,7 @@ export interface AccessHandlerParts {
   /** Das Journal der Erteilungen; ohne antwortet `access.journal` mit `journal-unreadable`. */
   grants?: Pick<GrantJournal, 'page'> | undefined
   /** Erteilen und Vorab-Erteilen; ohne scheitert beides (`operation-failed`). */
-  granting?: (Pick<WindowAccessService, 'grant'> & Pick<GrantingRegister, 'preGrant'>) | undefined
+  granting?: (Pick<WindowAccessService, 'grant' | 'list'> & Pick<GrantingRegister, 'preGrant' | 'decline'>) | undefined
   /** Die Client-Tokens und wie ihre Ordner verglichen werden; ohne antworten sie `not-loaded`. */
   clientTokens?: { tokens: Pick<ManagedClientTokens, 'create' | 'list' | 'revoke'>; platform: PathPlatform } | undefined
 }

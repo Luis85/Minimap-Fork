@@ -1,8 +1,10 @@
 import { planRunning, type NativePlan, type PlanAction } from '../../../shared/sessions/native-plan'
+import type { SavedDraft } from '../../../shared/sessions/native-draft'
 import type { NativeDraft } from '../../../shared/contract/native'
 import type { NativeEvent, NativeSnapshot } from '../../../shared/sessions/native-session'
-import type { NativeCapabilities } from '../../../shared/sessions/native-provider'
+import { followsAlone, type NativeCapabilities } from '../../../shared/sessions/native-provider'
 import { emptyComposer } from './native-draft'
+import { editedId, manualStart } from './native-queue-edits'
 import { imageFile } from '../../../shared/sessions/native-context'
 
 export interface ReviewSource {
@@ -29,15 +31,53 @@ interface Message {
   options: NativeDraft['options']
 }
 
+interface QueuedMessage extends Message {
+  id: string
+  attempted?: string
+  refusedCommandId?: string
+  edited?: boolean
+  savingId?: boolean
+  editorKey?: string
+}
+
+/** Eine geänderte Nachricht darf beim nächsten Laden nicht unter der
+ * bereits für einen Sendeversuch verwendeten Kennung verschwinden. */
+export function editQueued(queue: Draft['queue'], item: QueuedMessage, text: string) {
+  if (text === item.text) return
+  if (item.attempted === item.id) {
+    const id = editedId(item.id)
+    replaceAttempt(queue, item.id, id)
+    item.id = id
+  }
+  item.edited = true
+  item.text = text
+}
+
+/** Auch nach der erfolgreichen Entnahme kann eine ältere Entwurfsfassung noch die
+ * ursprüngliche Kennung enthalten. Sie bezeichnet weiterhin denselben Auftrag. */
+export function replaceAttempt(queue: Draft['queue'], old: string, id: string) {
+  const attempts = (queue.attempts ??= new Map<string, string>())
+  for (const [first, current] of attempts) {
+    if (current === old) attempts.set(first, id)
+  }
+  attempts.set(old, id)
+}
+
 export interface Draft extends Omit<Message, 'options'> {
-  mail?: import('../../../shared/sessions/native-draft').SavedDraft['mail']
+  mail?: SavedDraft['mail']
   review?: PendingReview
   options?: NativeDraft['options']
   planning?: boolean
   plan?: NativePlan | undefined
   collisions: File[]
   queue: {
-    items: (Message & { id: string })[]
+    items: QueuedMessage[]
+    attempts?: Map<string, string>
+    confirmed?: Pick<SavedDraft, 'items' | 'revision'>
+    /** Abweichende Altfassungen bleiben im Entwurf, bis der Nutzer über sie entscheidet. */
+    recovery?: SavedDraft['items']
+    /** Eine andere Instanz wartet noch auf den Start. Bis zur Entscheidung weder starten noch entfernen. */
+    unconfirmed?: SavedDraft['items']
     waiting: string | null
     sending: boolean
     failed: boolean
@@ -80,13 +120,21 @@ export function confirmedRun(
   latest: NativeSnapshot | undefined
 ) {
   const state = value.snapshot
-  if (state !== latest || state.phase !== 'active' || state.pending.length || state.control) return null
+  if (state !== latest || state.phase !== 'active' || state.control) return null
   return value.history.at(-1)?.commandId === commandId ? state.runId : null
 }
 
-export function queueReady(item: Message, current: Draft['options'], automatic = false) {
-  if (missingAttachments(item) || requiresChoice(item, current)) return false
-  return !automatic || item.options.profile === 'read-only'
+export function followsAutomatically(item: (Message & { id?: string }) | undefined) {
+  return !!item && followsAlone(item.options.profile) && (!item.id || !manualStart(item.id))
+}
+
+export function queueReady(
+  item: Message & { savingId?: boolean; id?: string },
+  current: Draft['options'],
+  automatic = false
+) {
+  if (item.savingId || missingAttachments(item) || requiresChoice(item, current)) return false
+  return !automatic || followsAutomatically(item)
 }
 export function canSteer(draft: Draft) {
   return (
@@ -150,11 +198,27 @@ export function createNativeInput(
     ]
   }
 }
-export function consume(draft: Draft, message: Message) {
-  if (draft.text === message.text) draft.text = ''
-  if (draft.quote === message.quote) draft.quote = ''
+/** Ein Zwischenruf bestätigt nur Text. Bei einem Auftrag gilt die Bestätigung
+ * für jeden Teil einzeln, die direkte Übernahme in die Warteschlange ist synchron. */
+export function consume(
+  draft: Draft,
+  message: Message | Pick<Message, 'text'>,
+  unchanged = { text: true, quote: true }
+) {
+  if (unchanged.text && draft.text === message.text) draft.text = ''
+  if (!('quote' in message)) return
+  if (unchanged.quote && draft.quote === message.quote) draft.quote = ''
   draft.attachments = draft.attachments.filter((file) => !message.attachments.includes(file))
-  draft.references = draft.references.filter((item) => !message.references.includes(item))
+  // Beim Ersetzen einer gleichnamigen Datei bleibt ihr Verweis derselbe.
+  draft.references = draft.references.filter(
+    (item) =>
+      !message.references.includes(item) ||
+      (item.kind === 'attachment' && draft.attachments.some((file) => file.name === item.name))
+  )
+}
+
+export function queueFull({ items, recovery, unconfirmed }: Draft['queue']) {
+  return items.length + (recovery?.length ?? 0) + (unconfirmed?.length ?? 0) >= 50
 }
 
 export function enqueue(draft: Draft, state: NativeSnapshot) {
@@ -163,7 +227,7 @@ export function enqueue(draft: Draft, state: NativeSnapshot) {
     state.phase !== 'active' ||
     !draft.options ||
     draft.options.profile === 'workspace' ||
-    draft.queue.items.length >= 50
+    queueFull(draft.queue)
   )
     return
   const { queue } = draft
@@ -171,10 +235,9 @@ export function enqueue(draft: Draft, state: NativeSnapshot) {
   if (
     !planRunning(draft.plan) &&
     !queue.items.length &&
-    !state.pending.length &&
     !state.control &&
-    message.options.profile === 'read-only' &&
-    state.config.profile === 'read-only'
+    followsAlone(message.options.profile) &&
+    followsAlone(state.config.profile)
   )
     queue.waiting = state.runId
   queue.items.push({ ...message, id: crypto.randomUUID() })
@@ -204,14 +267,17 @@ export function removeQueued({ queue }: Draft, index: number) {
   if (queue.sending) return
   queue.items.splice(index, 1)
   if (index === 0) queue.failed = false
-  if (queue.items[0]?.options.profile !== 'read-only') queue.waiting = null
+  if (!followsAutomatically(queue.items[0])) queue.waiting = null
 }
 
 function progress(event: NativeEvent) {
+  // Eine Rückfrage und ihre Antwort gehören zum Lauf; ein Nein hält an, damit nichts darauf aufbaut.
+  if (event.kind === 'resolved') return event.decision !== 'deny' && event.decision !== 'unknown'
   if (event.kind === 'unknown-message') return !event.interactive
   if (event.kind === 'tool') return ['running', 'completed'].includes(event.tool.status) && !event.tool.exitCode
   // Eine Verdichtung im Lauf ist Fortschritt wie eine Messung, kein Ende (Ticket 71); ebenso Überlegung und Verbrauch.
   return (
+    event.kind === 'requested' ||
     event.kind === 'text-delta' ||
     event.kind === 'reasoning' ||
     event.kind === 'usage' ||

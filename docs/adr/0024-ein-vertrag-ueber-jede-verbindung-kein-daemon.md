@@ -157,3 +157,5 @@ agenten-zugriff/38 ergänzt den Nachtrag vom 20. Dezember. Dort gehört zu jeder
 - **Leser der CLI.** Strg+C beendet die CLI auch dann, wenn niemand ihre Ausgabe liest; eine angefangene Zeile hat noch 500 ms. Geht der Leser (`| head -1`), merkt die CLI es erst an der nächsten Zeile. Bis dahin behält die App den Abonnenten. Node zeigt das Ende einer Pipe, in die ein Programm nur schreibt, nicht von selbst, und eine Leerzeile zum Prüfen stünde in der Ausgabe.
 - **Schalter.** Die Tür folgt `mcpServerMinimap` auch während eines Stroms (`gateWhileOn` in `src/main/app/agent-api-parts.ts`): Geht er aus, endet der Strom mit `server-disabled`.
 - **MCP.** Weder der Endpunkt noch der Server über stdio bietet einen Strom als Werkzeug an. Der Rahmen `list` nennt ihn, denn die Hilfe der CLI liest daraus.
+
+[`0071-der-server-ist-die-engine`](0071-der-server-ist-die-engine.md) hebt „kein Daemon“ für einen ausdrücklich gestarteten Server im Hintergrund auf und macht den eigenen Kern-Prozess zum Ziel eines zweiten Schritts.

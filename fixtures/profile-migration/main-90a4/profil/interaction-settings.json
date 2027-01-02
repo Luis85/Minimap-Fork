@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "{{schluessel:Projekt Übersicht}}": {
+    "enabled": true
+  },
+  "{{schluessel:werkzeug}}": {
+    "enabled": false
+  }
+}

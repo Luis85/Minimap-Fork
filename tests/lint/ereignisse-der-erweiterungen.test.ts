@@ -42,16 +42,21 @@ describe('Ereignisse der Kern-Erweiterungen: Regeln für jeden Eintrag von coreP
     expect(RESERVED.sort()).toEqual(
       [
         'access',
+        'app',
         'core',
         'environment',
+        'epic',
         'ext',
         'extension',
+        'feature',
         'files',
         'mcp-endpoint',
+        'routine',
         'session',
         'setting',
         'terminal',
         'ticket',
+        'work-context',
         'workflow'
       ].sort()
     )

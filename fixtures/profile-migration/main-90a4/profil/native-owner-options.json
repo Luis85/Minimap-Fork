@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "format": 1,
+  "sessions": {
+    "00000000-0000-4000-8000-000000000015": {
+      "turn": "auftrag-15",
+      "after": null,
+      "options": {
+        "model": "opus",
+        "effort": "high",
+        "profile": "approval"
+      }
+    },
+    "00000000-0000-4000-8000-000000000016": {
+      "turn": "auftrag-16",
+      "after": null,
+      "options": {
+        "model": "opus",
+        "effort": "high",
+        "profile": "workspace"
+      }
+    }
+  }
+}

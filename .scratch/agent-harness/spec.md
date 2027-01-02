@@ -1,7 +1,7 @@
 ---
 title: "Agent Harness"
 description: "Grundsätze, Ebenen und gemeinsame Bausteine, mit denen Minimap die Schleifen der Agenten umgibt, ohne eine eigene zu bauen; Ausnahme ist Ollama (ADR 0029)."
-epic: "agentic-development"
+epic: "minimap-agenten"
 ---
 
 # Agent Harness
@@ -61,7 +61,7 @@ Die Tabelle ordnet zu, wer am 23. Dezember 2026 zuständig ist.
 
 | Harness-Anliegen | Heute zuständig | Lücke |
 |---|---|---|
-| Steuerung durch den Menschen: Lenken, Einreihen, Unterbrechen, Bezüge | Composer: [NativeComposer](../../src/renderer/src/components/sessions/NativeComposer.vue), G8–G10 und G27 sowie [57](../agents-actors-and-personas/issues/57-profil-composer.md) in agents-actors-and-personas, Board-Chat in Draft-PR #79 | Rücknahme nach Shell-Befehlen und nach einem Neustart, siehe [08](issues/08-ruecknahme-je-turn.md) |
+| Steuerung durch den Menschen: Lenken, Einreihen, Unterbrechen, Bezüge | Composer: [NativeComposer](../../src/renderer/src/components/sessions/NativeComposer.vue), G8–G10 und G27 sowie [composer/03](../composer/issues/03-profil-composer.md) in agents-actors-and-personas, Board-Chat in Draft-PR #79 | Rücknahme nach Shell-Befehlen und nach einem Neustart, siehe [08](issues/08-ruecknahme-je-turn.md) |
 | Was das Modell auf Ebene T sieht | [session-templates](../session-templates/spec.md), [always-on-agents/05](../always-on-agents/issues/05-vorlagen-fuer-den-autopilot.md), Skills und `AGENTS.md` im Repo | keine Messung, siehe [harness-evaluation](../harness-evaluation/spec.md) |
 | Auftrag, Versuch, Wirkung, Wiederanlauf | [agents-actors-and-personas](../agents-actors-and-personas/specs/agent-runtime.md) 54–56, für Minimap-Agenten das eigene Modul aus [M1](../agents-actors-and-personas/specs/minimap-agenten.md) | Laufzeit noch nicht gebaut |
 | Verhaltensmodell (Mini-Brain, Behavior Tree) | [agents-actors-and-personas](../agents-actors-and-personas/specs/minimap-agenten.md) M2 und M4, Spike [70](../agents-actors-and-personas/issues/70-spike-takt-und-nachspielen.md) | noch nicht gebaut |

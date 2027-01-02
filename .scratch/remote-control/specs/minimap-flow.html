@@ -1,0 +1,278 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Minimap · Vom Auftrag zum Nachweis</title>
+<style>
+*{box-sizing:border-box} :root{font:16px/1.45 system-ui,sans-serif;color:#142d30;background:#eeefea;--ink:#142d30;--muted:#526563;--line:#dde5de;--green:#006253;--lime:#c0e8c8;--orange:#8d4300;--accent:#004e43}body{margin:0}button,input,textarea,select{font:inherit;color:inherit}button,select{cursor:pointer}button,input,textarea,select{min-height:44px;border-radius:12px;padding:10px 12px;border:1px solid var(--line);background:#fff;max-width:100%}button{font-weight:600;transition:background .15s}button:hover{background:#e8f2ed}button:disabled{opacity:.42;cursor:default}button:focus-visible,summary:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid #db8630;outline-offset:2px}h1,h2,h3,p{margin:0}h1,h2,h3{line-height:1.15;letter-spacing:-.04em}h1{font-size:clamp(2rem,4.3vw,4.6rem);font-weight:620;max-width:13ch}h2{font-size:1.65rem;font-weight:650}h3{font-size:1.1rem}p,span,div{overflow-wrap:anywhere}small,.sm{font-size:.84rem;line-height:1.5;color:var(--muted)}.num{font-variant-numeric:tabular-nums}header{max-width:1340px;margin:auto;padding:20px 4%;display:flex;align-items:center;justify-content:space-between;gap:12px}.logo{display:flex;align-items:center;gap:9px;font-weight:720;letter-spacing:-.04em;font-size:1.15rem}svg{flex:none}.plain{border:0;background:transparent;color:var(--green)}.kicker{font-size:.7rem;font-weight:730;text-transform:uppercase;letter-spacing:.13em;color:var(--green)}.layout{max-width:1340px;margin:auto;padding:2vh 4% 5vh;display:grid;grid-template-columns:1fr minmax(355px,412px) .87fr;gap:clamp(20px,4vw,70px);align-items:start}.left{padding-top:24px}.left>p{margin:14px 0 24px;max-width:33ch;color:var(--muted)}nav{display:grid;gap:3px}nav button{display:flex;align-items:center;text-align:left;gap:12px;background:none;border:0;padding:9px 10px;font-size:.95rem;font-weight:500;min-height:48px}nav button span{font-size:.8rem;color:var(--muted);font-variant-numeric:tabular-nums}nav button[aria-current=step]{background:var(--ink);color:white}nav button[aria-current=step] span{color:var(--lime)}.phone{background:white;border-radius:34px;overflow:hidden;border:1px solid #cbd6cc;box-shadow:0 12px 50px #122f3010;min-width:0}.top{padding:10px 14px;display:flex;align-items:center;border-bottom:1px solid var(--line);gap:10px}.top .plain{padding:8px;min-width:44px;font-size:1.35rem}.top b{flex:1;font-size:.94rem}.top small{color:var(--green)}#screen{padding:23px 20px;display:flex;flex-direction:column;gap:16px;min-height:min(653px,74vh)}.grow{flex:1}.stack{display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}.actions{display:grid;gap:8px;margin-top:auto;grid-template-columns:minmax(0,1fr)}.primary{background:var(--green);color:white;border-color:transparent}.primary:hover{background:var(--accent)}.warn{color:var(--orange)}.money{font-size:1.75rem;font-weight:660;letter-spacing:-.055em;font-variant-numeric:tabular-nums}.box,.alert{padding:15px 16px;border-radius:16px;background:#eef6ef}.alert{background:#fff1df;color:#773a00}.row{display:flex;align-items:baseline;gap:10px;justify-content:space-between}.row>:last-child{flex:none;font-variant-numeric:tabular-nums}.line{padding:11px 0;border-bottom:1px solid var(--line);font-size:.95rem}button.line{padding:12px 0;text-align:left;width:100%;border:0;border-bottom:1px solid var(--line);border-radius:0;font-weight:550}.pill{font-size:.75rem;color:#005647;background:#dcf4e3;border-radius:20px;padding:4px 10px;display:inline-block;width:fit-content}.meter{height:8px;border-radius:8px;overflow:hidden;display:flex;background:#d3e2d7;margin:11px 0 7px}.meter i{background:var(--green)}.meter em{background:#d3802e}label{display:grid;gap:6px;min-width:0;font-size:.86rem;font-weight:640}label input,label select,label textarea{width:100%;min-width:0;font-weight:400;font-size:1rem}textarea{resize:vertical;min-height:92px}.choice{text-align:left;display:grid;gap:4px}.choice[aria-pressed=true]{border:2px solid var(--green);padding:9px 11px;background:#f2faf3}.choice small{font-weight:400}.choice b{font-size:1rem}.choice .row{flex-wrap:wrap}.letter{border-radius:18px 18px 4px 18px;background:#ecf2ee;align-self:flex-end;padding:14px;max-width:95%}.info{padding-top:32px;display:grid;gap:20px}.info p{font-size:.94rem;color:var(--muted)}.info h3{margin-bottom:10px}.info section{border-top:1px solid #c7d1ca;padding-top:17px}.jump{color:var(--green);display:block;text-align:left;padding:9px 0;min-height:44px;border:none;background:none;width:100%}details{min-width:0}summary{cursor:pointer;font-weight:590;min-height:44px;padding:12px 0;font-size:.92rem}details>p{padding:0 0 10px}pre{margin:0 0 10px;white-space:pre-wrap;overflow-wrap:anywhere;font:13px/1.65 ui-monospace,monospace;color:#e5eee9;background:var(--ink);padding:14px;border-radius:12px}pre .add{color:#a7eeb5}pre .del{color:#ffbda6}.hint{font-size:.82rem;color:var(--muted)}#mobile{display:none}.tiny{font-size:.8rem;color:var(--muted)}.check{font-size:1.13rem;color:var(--green);font-weight:640}.buttons{display:flex;gap:6px;flex-wrap:wrap}.buttons button{flex:1;font-size:.9rem}.notice{font-size:.85rem;color:var(--orange)}.notes{padding-top:8px}.info .tiny{font-size:.8rem}
+@media(max-width:1000px){.layout{grid-template-columns:1fr minmax(330px,410px);max-width:870px}.info{padding-top:0;grid-column:1/-1;grid-template-columns:1fr 1fr}.info .kicker{grid-column:1/-1}}
+@media(max-width:690px){body{background:#f2f4ee}header{padding:6px 12px}.layout{grid-template-columns:minmax(0,1fr);padding:0 0 22px;gap:12px;max-width:450px}.left{display:none}#mobile{display:block;margin:0 12px;background:transparent;border-color:#c3d0c6;width:calc(100% - 24px);font-size:.9rem}.phone{border-radius:22px;border-width:1px 0;box-shadow:none}.top{padding:5px 10px}#screen{padding:18px 16px;min-height:min(600px,72vh);gap:14px}.info{padding:10px 18px;display:block}.info section{margin-top:13px}.info .tiny{margin-top:12px}h2{font-size:1.5rem}.row{gap:6px}.money{font-size:1.5rem}.logo{font-size:1.05rem}header .plain{font-size:.85rem}.line{font-size:.9rem}.top small{font-size:.75rem}}
+.rail section{position:relative;padding:0 0 16px 18px;border-left:2px solid #d5e6db}.rail section:before{content:"";position:absolute;width:10px;height:10px;border-radius:20px;top:5px;left:-6px;background:#006253}.rail section:last-child{padding-bottom:0}.rail p{margin-top:5px} #screen:focus{outline:none}.progressHead h2{margin:6px 0}
+.segments{display:flex;gap:4px;margin:10px 0 6px}
+.segments i{flex:1;background:#e1e7e4;height:7px;border-radius:4px}
+.segments .finished{background:var(--green)}
+.segments .working{background:#ce801d}
+.person{border-bottom:1px solid var(--line)}
+.person summary{display:grid;grid-template-columns:34px minmax(0,1fr) auto;align-items:center;gap:9px}
+.person summary::-webkit-details-marker{display:none}
+.person small{display:block;font-weight:400;font-size:.79rem}
+.person summary>small{font-variant-numeric:tabular-nums}
+.person summary>small:after{content:' ›';color:var(--green)}
+.person[open] summary>small:after{content:' ⌄'}
+.avatar{display:grid;place-items:center;border-radius:50%;width:34px;height:34px;background:#d9efe8;color:#005647;font-size:.76rem}
+.person:nth-child(2) .avatar{background:#e8e4fa;color:#544183}
+.person:nth-child(3) .avatar{background:#fae8d2;color:#854400}
+.sample{height:44px;background:white;border:1px solid #914600;border-radius:10px;margin:8px 0}
+#screen .alert .jump{color:#703600;padding-bottom:0}
+</style>
+<body>
+<header><div class="logo"><svg width="30" height="30" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" fill="#004e43" rx="9"/><path d="M7 23V10l9 8 9-8v13" stroke="#bfecc4" stroke-width="3" fill="none" stroke-linejoin="round"/><circle cx="16" cy="8" r="2" fill="white"/></svg>Minimap <small> · Konzept</small></div><button class="plain" id="reset">↺ Neu starten</button></header>
+<main class="layout">
+<aside class="left"><div class="kicker">Mobile · Klickmodell</div><h1>Vom Auftrag zum Nachweis</h1><p>Aufwand abschätzen, das Budget steuern und Ergebnisse nachvollziehen. Jeder Schritt lässt sich direkt öffnen.</p><nav id="nav" aria-label="Ansichten"></nav></aside>
+<select id="mobile" aria-label="Ansicht wählen"></select>
+<article class="phone"><div class="top"><button class="plain" id="back" aria-label="Zurück">←</button><b id="context"></b><small id="count"></small></div><div id="screen" tabindex="-1"></div></article>
+<aside class="info"><div class="kicker">So funktioniert es</div><section id="guide"></section><section><h3>Andere Wege testen</h3><button class="jump" data-demo="team">Team mit offener Freigabe →</button><button class="jump" data-demo="compare">Modell ohne festes Limit →</button><button class="jump" data-demo="split">Arbeit auf zwei Modelle verteilen →</button><button class="jump" data-demo="stop">Vorzeitig beenden →</button><button class="jump" data-demo="report">Abschlussbeleg prüfen →</button><button class="jump" data-demo="restore">Stand wiederherstellen →</button><button class="jump" data-demo="routine">Routine einrichten →</button></section><p class="tiny">Offline-Demo mit erfundenen Daten. Es werden keine Aufträge gestartet, Dateien verändert oder Nachrichten versendet. Direktsprünge laden das jeweilige Beispiel.</p></aside>
+</main>
+<script>
+const $=id=>document.getElementById(id)
+const titles=['Auftrag','Modellvergleich','Budget','Ausführung','Budgetpause','Entscheidung','Nachweis','Übergabe']
+const guides=[
+['Den Umfang klären','Die Schätzung bleibt lokal. Bei einem neuen Konto fehlt die Vergleichsbasis. Dann zeigt Minimap ein ausdrücklich benanntes Szenario.'],
+['Nur passende Modelle','Die Restmenge eines Abos kommt vom Anbieter. Die Schätzung pro Auftrag braucht getrennte, belastbare Daten und lässt sich nicht aus Dollar ableiten.'],
+['Vor jedem Aufruf prüfen','Das Limit umfasst die gesamte Aufgabe, alle Wiederholungen und Unteraufträge. Die nächste Obergrenze muss vor dem Aufruf garantiert sein.'],
+['Verbrauch verstehen','Jeder Versuch wird genau einmal verbucht. Bis zur endgültigen Messung bleibt die Obergrenze des Aufrufs reserviert.'],
+['Den Stand bewahren','Es beginnt kein neuer kostenpflichtiger Schritt. Die Frage bleibt im Chat und in der Inbox erreichbar. Ein automatischer Auslöser kann sie nicht umgehen.'],
+['Bewusst fortsetzen','Das Budget bleibt bei einem Modellwechsel oder einer Teilung erhalten. Eine Erhöhung oder ein Wechsel erfordert deine Bestätigung.'],
+['Belege statt Behauptungen','Die Ausführung erfasst Änderungen und Testergebnisse am geprüften Stand. Fremde Änderungen, fehlende Nachweise und gekürzte Ausgaben bleiben erkennbar.'],
+['Ohne Chat weiterarbeiten','Der Bericht enthält die Aufgabe, den Stand, prüfbare Änderungen, Testergebnisse, Kosten und offene Punkte. Du entscheidest, ob du ihn weitergibst.']]
+const steps={home:0,routine:0,compare:1,budget:2,live:3,pause:4,raise:5,split:5,stop:5,report:6,handoff:7}
+const jumps=['home','compare','budget','live','pause','split','report','handoff']
+const models=['Atlas','Pico','Orbit']
+const money=n=>(n/100).toFixed(2).replace('.',',')+' $'
+const escape=s=>s.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')
+const button=(key,label,style='')=>'<button class="'+style+'" data-go="'+key+'">'+label+'</button>'
+const primary=(key,label)=>button(key,label,'primary')
+const actions=(...a)=>'<div class="actions">'+a.join('')+'</div>'
+const line=(a,b)=>'<div class="line row"><span>'+a+'</span><b>'+b+'</b></div>'
+const fresh=()=>({stage:0,note:false,model:0,cap:400,used:0,entries:[],via:'',routine:false,aborted:false,split:false,trigger:'Täglich um 09:00',candidate:0,parts:[0,1]})
+let s=fresh(),page='home',trail=[]
+function demo(key){
+s=fresh();trail=[]
+if(key==='routine')s.routine=true
+if(key==='team')trail=['home']
+if(key==='live'){s.entries=base().slice(0,2);s.used=200}
+if(key==='stop'){s.entries=base().slice(0,2);s.used=200}
+if(steps[key]>=4&&key!=='stop'){s.entries=base();s.used=380;s.retried=true}
+if(steps[key]>=6){s.done=true;s.model=1;s.via='Wechsel zu Pico';s.entries.push(['Letzter Test · Pico',15]);s.used=395}
+if(key==='compare')s.candidate=2
+if(['split','raise','stop'].includes(key))trail=['pause']
+if(key==='stop')trail=['live']
+if(key==='handoff')trail=['report']
+if(key==='restore')trail=['report','timeline']
+show(key,false)
+}
+$('nav').innerHTML=titles.map((t,i)=>'<button data-demo="'+jumps[i]+'"><span>0'+(i+1)+'</span>'+t+'</button>').join('')
+$('mobile').innerHTML=titles.map((t,i)=>'<option value="'+jumps[i]+'">0'+(i+1)+' · '+t+'</option>').join('')
+$('mobile').add(new Option('04 · Teambeispiel','team'),4)
+$('mobile').onchange=e=>demo(e.target.value)
+$('reset').onclick=()=>demo('home')
+$('back').onclick=()=>trail.length?show(trail.pop(),false):demo('home')
+function show(key,remember=true){
+ if(remember)trail.push(page);if(key==='home')s.routine=false
+ page=key
+ const i=steps[key]
+ $('count').textContent='0'+(i+1)+' / 08'
+ $('mobile').value=jumps[i]
+ $('context').textContent=key==='routine'?'Einstellungen':s.routine?'Routine · Anmeldung':i>5?'Auftrag 042':'Chat · Anmeldung'
+ $('back').disabled=!trail.length&&['home','live','pause','report','restored'].includes(key)
+ Array.from($('nav').children).forEach((el,j)=>el.setAttribute('aria-current',j===i?'step':'false'))
+ $('guide').innerHTML='<h3>'+guides[i][0]+'</h3><p>'+guides[i][1]+'</p>'
+ if(key==='team'||key==='decision'){
+   $('context').textContent=key==='team'?'Team · Anmeldung':'Chat · Anmeldung'
+   $('guide').innerHTML='<h3>Ein Team, ein Vorhaben</h3><p>Ein eigenes Beispiel mit drei Agenten. Tippe auf eine Zeile für den Arbeitsstand oder öffne die Entscheidung im Chat. Das Kontingent gilt für das ganze Konto.</p>'
+   $('mobile').value='team'
+ }
+ $('screen').innerHTML=views[key]()
+ $('screen').focus({preventScroll:true})
+ if(innerWidth<691)window.scrollTo(0,0)
+}
+const base=()=>[['Analyse',80],['Tests bearbeiten',120],['Erneuter Versuch',70],['Fehler suchen',110]]
+const task='Tests für die Anmeldung ergänzen und prüfen.'
+const rates=['3,20–4,40 $','0,90–1,35 $','6–10 % des 5-h-Kontingents']
+const views={
+home:()=>'<div class="pill">Neuer Auftrag</div><h2>Wie viel darf es kosten?</h2><p class="sm">Für diese Beispielaufgabe kannst du den Aufwand vergleichen und eine Grenze setzen.</p><div class="grow"></div><div class="stack"><div class="box"><div class="row"><b>'+models[s.model]+'</b><small>Schätzung</small></div><div class="money">'+rates[s.model]+'</div>'+button('compare','Modelle vergleichen →','plain')+'</div><div class="letter">'+task+'</div></div>'+actions(primary('budget','Budget festlegen'),button('routine','Als Routine einrichten','plain')),
+routine:()=>'<h2>Neue Routine</h2><p>'+task+'</p><label>Auslöser<select id="trigger">'+['Täglich um 09:00','Wenn ein Ticket angelegt wird','Nur manuell'].map(t=>'<option '+(s.trigger===t?'selected':'')+'>'+t+'</option>').join('')+'</select></label><div class="box"><b>'+models[s.model]+' · je Lauf</b><div class="money">'+rates[s.model]+'</div><small id="frequency">'+frequency()+'</small></div><p class="sm">Bei einer Budgetpause bleiben weitere Starts gesperrt. Der Nachweis wird pro Lauf gespeichert.</p>'+actions(primary('budget','Budget je Lauf festlegen'),button('compare','Modell vergleichen','plain')),
+compare:()=>'<h2>Modell auswählen</h2><p class="sm">'+(s.used?'Für den letzten Prüfschritt bleiben '+money(s.cap-s.used)+'.':'Für einen neuen Auftrag · Beispielwerte')+'</p><div class="stack">'+models.map((m,i)=>'<button class="choice" data-model="'+i+'" aria-pressed="'+(s.candidate===i)+'" '+(s.used&&i===2?'disabled':'')+'><div class="row"><b>'+m+'</b><span>'+(s.candidate===i?'✓ Auswahl':'')+'</span></div><span>'+(s.used&&i!==2?'Bis zu '+money(i?20:60):rates[i])+'</span><small>'+['Komplexe Fehleranalyse · festes Limit','Einzelne Tests · festes Limit','Abo · 12 % übrig bis 16:40 · nur Warnung'][i]+'</small></button>').join('')+'</div>'+(s.candidate===2?'<p class="alert">Orbit meldet den Verbrauch erst nach der Antwort. Ein festes Limit ist hier nicht möglich.</p>':'')+'<details><summary>Wie wird das geschätzt?</summary><p class="sm">Beispiel mit 18 ähnlichen Aufgaben je Modell. Die Spanne umfasst die mittleren 80 %. Bei laufender Arbeit zählt die garantierte Obergrenze für den Rest.</p></details>'+actions(primary('choose',s.used?'Mit '+models[s.candidate]+' fortsetzen':'Modell übernehmen'),button('back','Abbrechen','plain')),
+budget:()=>'<h2>'+(s.model===2?'Warnung für das Abo':'Budget festlegen')+'</h2><p class="sm">'+models[s.model]+' · '+(s.routine?'pro Lauf':'gesamter Auftrag')+'</p>'+(s.model===2?'<div class="alert"><b>Kein festes Limit</b><p>12 % übrig. Minimap warnt unter 5 % Rest, sobald dein Anbieter den Stand meldet. Der laufende Aufruf kann vorher mehr verbrauchen.</p></div>':'<label>Maximalbetrag in US-Dollar<input id="cap" inputmode="decimal" value="'+(s.cap/100).toFixed(2).replace('.',',')+'"></label><div class="buttons">'+[200,400,600].map(n=>button('cap'+n,money(n))).join('')+'</div><p class="box">Wenn der nächste Schritt nicht mehr hineinpasst, pausiere ich und frage dich.</p>')+'<p class="notice" role="alert" id="error"></p>'+actions(primary('start',s.model===2?'Mit Warnung starten':s.routine?'Ersten Lauf testen':'Auftrag starten'),button('compare','Anderes Modell','plain')),
+live:()=>solo()+(s.model===2?'<div class="box">Abo · zuletzt 12 % übrig<br><small>Aktueller Verbrauch noch ausstehend</small></div>':meter(reserved())+ledger())+actions(primary('next','Nächsten Schritt simulieren'),button('timeline','Live-Aktivität'),button('stop','Aufgabe beenden','warn')),
+pause:()=>solo()+'<b>Das Budget reicht nicht</b>'+meter(0)+'<div class="alert">Für „'+plan()[s.entries.length][0]+'“ brauche ich bis zu '+money(needed())+'. Es fehlt mindestens '+money(needed()+s.used-s.cap)+'.</div>'+ledger()+actions(primary('raise','Budget ändern'),(s.entries.length===4?button('compare','Günstigeres Modell wählen'):''),(s.entries.length===4?button('split','Rest aufteilen'):''),button('timeline','Live-Aktivität'),button('stop','Aufgabe beenden','warn')),
+raise:()=>'<h2>Budget ändern</h2>'+meter(0)+'<label>Neuer Gesamtbetrag in US-Dollar<input id="cap" inputmode="decimal" value="'+((s.used+needed())/100).toFixed(2).replace('.',',')+'"></label><p class="sm">Bisherige Kosten und alle Teilaufträge zählen mit. Die Änderung gilt nur für diesen Auftrag.</p><p class="notice" role="alert" id="error"></p>'+actions(primary('accept','Mit '+money(s.used+needed())+' fortsetzen'),button('back','Abbrechen','plain')),
+split:()=>'<h2>Rest aufteilen</h2><p class="sm">Beide Teile teilen sich '+money(s.cap-s.used)+'. Die Aufteilung startet erst nach deiner Bestätigung.</p>'+[s.entries.length===4?'Fehlerursache prüfen':'Offene Änderungen prüfen','Gezielten Test ausführen'].map((name,i)=>'<label>'+name+'<select id="part'+i+'">'+models.slice(0,2).map((m,j)=>'<option value="'+j+'" '+(s.parts[i]===j?'selected':'')+'>'+m+' · bis zu '+money(partCost(i,j))+'</option>').join('')+'</select></label>').join('')+'<div class="box" id="sum">'+sum()+'</div><p class="sm">Atlas für die Analyse, Pico für den klar umrissenen Test. Du entscheidest.</p><p id="error" class="notice" role="alert"></p>'+actions(primary('divide','Beide Teile bestätigen'),button('back','Zurück','plain')),
+stop:()=>'<h2>Aufgabe beenden?</h2><p>Der bisherige Stand wird als unvollständig gekennzeichnet. Die nächste Person kann die offenen Punkte im Nachweis prüfen.</p>'+(s.model===2?'':meter(0))+'<p class="sm">Eine bereits erfolgte Änderung bleibt erhalten.</p>'+actions(primary('end','Beenden und Nachweis öffnen'),button('back','Zurück','plain')),
+report:()=>report(),
+handoff:()=>'<h2>Übergabe prüfen</h2><p class="sm">Vorschau des lokalen Berichts. Enthalten sind die Änderungen, die Testausgabe und die offenen Punkte. Der Chat bleibt privat.</p><pre>'+escape(receipt())+'</pre>'+actions(primary('download','Bericht speichern (.md)'),button('back','Zurück zum Nachweis','plain'))+'<div id="saved" class="sm" role="status"></div>'
+}
+function frequency(){return s.trigger.startsWith('Täglich')&&s.model!==2?'Sieben Läufe · '+(s.model===0?'22,40–30,80 $':'6,30–9,45 $'):'Anzahl der Starts offen. Jeder Lauf erhält sein eigenes Budget.'}
+function plan(){return s.model===0?[...base(),['Letzter Test · Atlas',50]]:[['Analyse',30],['Tests bearbeiten',50],['Letzter Test · Pico',35]]}
+function ceiling(i){return (s.model===0?[80,120,70,110,60]:[35,55,40])[i]}
+function needed(){return ceiling(s.entries.length)}
+function reserved(){return s.used+needed()<=s.cap?needed():0}
+function meter(r){return '<div class="box"><div class="money">'+money(s.used)+' <small>von '+money(s.cap)+'</small></div><div class="meter"><i style="width:'+100*s.used/s.cap+'%"></i><em style="width:'+100*r/s.cap+'%"></em></div><div class="sm">'+money(s.cap-s.used-r)+' frei'+(r?' · '+money(r)+' reserviert':'')+'</div></div>'}
+function ledger(){return '<div>'+s.entries.map(([n,v],i)=>n==='Fehler suchen'?'<details><summary>'+n+' · '+money(v)+'</summary><p class="sm">3 Werkzeugaufrufe · davon 0,40 $ für erneut gesendeten Kontext, 0,20 $ für Werkzeuge und 0,50 $ für die Ausgabe.</p></details>':line((i+1)+' · '+n,money(v))).join('')+'</div>'}
+function partCost(i,j){return [[12,7],[20,8]][i][j]}
+function subtotal(){return partCost(0,s.parts[0])+partCost(1,s.parts[1])}
+function sum(){return 'Zusammen bis zu '+money(subtotal())+'<br><small>'+(subtotal()<=s.cap-s.used?'Passt ins gemeinsame Budget.':'Über dem Restbudget. Bitte die Auswahl anpassen.')+'</small>'}
+const changed=()=>s.written||(!s.aborted&&s.done)||s.entries.length>=2
+const patch1='--- src/login.ts\n+++ src/login.ts\n- if (!email) return false\n+ if (!email.trim()) return false'
+const patch2='--- tests/login.test.ts\n+++ tests/login.test.ts\n+ it("rejects blanks", () => {\n+   expect(login(" ")).toBe(false)\n+ })'
+const cmd='npm test -- login.test.ts'
+const test='PASS tests/login.test.ts\n4 passed · 0 failed\nExit 0 · 1,3 s'
+const failed='FAIL rejects blanks\nExpected false, received true\nExit 1'
+const proof=()=>s.done&&!s.aborted
+const point=()=>proof()?'a19f82':'a19f80'
+const title=()=>s.aborted?'Vorzeitig beendet':'Auftrag erledigt'
+const spent=()=>s.model===2?(s.aborted?'Kontingent noch ausstehend':'8 % des 5-h-Kontingents'):money(s.used)+' von '+money(s.cap)
+const outcome=()=>s.undoDone?'Eigene Änderung zurückgeholt. Wegen fremder Änderungen bitte erneut prüfen.':s.restored?'Früherer Stand aktiv. Die letzte Prüfung gilt nur für den vorherigen Stand.':proof()?'Die Anmeldung wurde im Browser noch nicht geprüft.':'Abschließende Prüfung ausstehend.'
+function receipt(){return ['# Auftrag 042 · '+title(),task,'Beispiel · Stand '+point()+' · Basis a19f7e',s.routine?'Routine · '+s.trigger:'Einmaliger Auftrag','Verbrauch · '+spent(),s.via||models[s.model],...s.entries.map(([n,v])=>n+' · '+money(v)),'','## Bestätigte Änderungen am Abschlussstand',changed()?patch1+'\n'+patch2:'Keine erfasst.','README.md · parallel bearbeitet, nicht zugerechnet.','','## Prüfung',s.retried?cmd+'\n'+failed+'\n':'',proof()?cmd+'\n'+test:'Keine abschließende Prüfung belegt.','','## Übergabe',outcome(),s.undoDone?'Wiederherstellung zurückgenommen.':s.restored?'Nach der Ausführung wurde a19f7e teilweise wiederhergestellt.':'','Lokales Klickbeispiel · keine echten Testdaten.'].join('\n')}
+function diffs(){return changed()?'<details><summary>src/login.ts · +1 −1</summary><pre>'+escape(patch1)+'</pre></details><details><summary>tests/login.test.ts · +3</summary><pre>'+escape(patch2)+'</pre></details>':'<p class="sm">Keine bestätigte Änderung.</p>'}
+function report(){return '<span class="pill">Nachweis · '+point()+'</span><h2>'+title()+'</h2><p>'+task+'</p><div class="box"><b>'+(changed()?'2 Dateien geändert':'Keine Änderung belegt')+'</b><br>'+(proof()?'4 Tests bestanden':'Keine Abschlussprüfung')+'<br><small>'+spent()+'</small></div><section><h3>Geänderte Dateien</h3>'+diffs()+'<small>README.md · parallel bearbeitet, nicht zugerechnet.</small></section><section><h3>Prüfung</h3>'+(proof()?'<details open><summary>Anmeldung · 4 von 4 bestanden</summary><pre>'+cmd+'\n'+test+'</pre></details>':'<p class="sm">Abschließender Test nicht ausgeführt.</p>')+(s.retried?'<details><summary>Erster Versuch fehlgeschlagen</summary><pre>'+cmd+'\n'+failed+'</pre></details>':'')+'</section><p class="alert">'+outcome()+'</p>'+actions(primary('handoff','Übergabe vorbereiten'),button('timeline','Aktivität und Zwischenstände'),button('homeAgain','Neuer Auftrag','plain'))}
+function timeline(){
+ return '<h2>Aktivität</h2><p class="sm">Ziel · Leere Eingaben bei der Anmeldung ablehnen.</p><div class="rail"><section><b>09:10 · Stand a19f7e geprüft</b><p class="sm">Ausgangspunkt sichern, damit die Änderungen einzeln zurückgenommen werden können.</p><details><summary>3 Tests bestanden</summary><pre>'+cmd+'\nPASS · 3 passed · Exit 0</pre></details></section>'+
+ (s.retried?'<section><b>09:11 · Test fehlgeschlagen</b><p class="sm">Der neue Test zeigt, dass ein Leerzeichen als Adresse durchgeht.</p><details><summary>Fehler ansehen</summary><pre>'+cmd+'\n'+failed+'</pre></details></section>':'')+
+ (changed()?'<section><b>09:12 · Leere Eingabe abfangen</b><p class="sm">Vorgabe aus dem Auftrag · Leerzeichen vor der Prüfung entfernen.</p>'+diffs()+'</section>':'')+
+ (s.via?'<section><b>09:13 · Entscheidung</b><p class="sm">'+s.via+'</p></section>':'')+
+ (proof()?'<section><b>09:14 · Stand a19f82 geprüft</b><details><summary>Testausgabe ansehen</summary><pre>'+cmd+'\n'+test+'</pre></details></section>':'<section><b>Zwischenstand</b><p class="sm">Abschließende Prüfung steht aus.</p></section>')+
+ (s.undoDone?'<section><b>09:17 · Rückweg bestätigt</b><p class="sm">Wiederherstellung von 09:16 zurückgenommen. Erneute Prüfung ausstehend.</p></section>':s.restored?'<section><b>09:16 · Teilweise wiederhergestellt</b><p class="sm">Nur die eigene Änderung im Anmeldemodul wurde zurückgenommen.</p></section>':'')+'</div>'+actions(changed()&&!s.restored?primary('restore','Stand a19f7e wiederherstellen'):s.restored?primary('undo','Wiederherstellung prüfen'):'',button('back','Zurück'))
+}
+function restore(){return '<h2>Änderungen prüfen</h2><p>Zurück zum geprüften Stand a19f7e. Die Ausführung bleibt angehalten.</p><div class="box"><b>1 Änderung lässt sich zurücknehmen</b><pre>src/login.ts\n− if (!email.trim()) return false\n+ if (!email) return false</pre></div><div class="alert"><b>Konflikt · Datei bleibt erhalten</b><p>tests/login.test.ts wurde inzwischen von einer anderen Person geändert. Der Stand kann nur teilweise wiederhergestellt werden.</p></div><p class="sm">README.md bleibt unverändert. Schon verbraucht · '+spent()+'. Nachrichten, veröffentlichte Änderungen oder externe Aufrufe lassen sich so nicht zurücknehmen.</p><p class="sm">Vor dem Schreiben wird der aktuelle Stand erneut geprüft und für den Rückweg gesichert. Danach neu testen.</p>'+actions(primary('confirmRestore','Nur src/login.ts zurücksetzen'),button('back','Abbrechen','plain'))}
+function restored(){return '<h2>Teilweise wiederhergestellt</h2><p class="box">src/login.ts zurückgesetzt. Die fremden Änderungen sind erhalten.</p><p>Der aktuelle Stand ist ungeprüft. Der bisherige Beleg bleibt am ursprünglichen Stand. Kosten bleiben bestehen.</p>'+actions(primary('undo','Wiederherstellung prüfen'),button('report','Zum Nachweis'))}
+function undo(){return '<h2>Zurück zum letzten Stand?</h2><p>Nur src/login.ts wird auf die gesicherte Fassung vor der Wiederherstellung gesetzt. Der Abgleich zeigt keine weiteren Änderungen an dieser Datei.</p><pre>'+escape(patch1)+'</pre><p class="sm">Auch beim Rückweg bleiben fremde Änderungen geschützt. Die Aufgabe startet nicht erneut.</p>'+actions(primary('confirmUndo','Rückweg bestätigen'),button('back','Abbrechen','plain'))}
+Object.assign(steps,{timeline:6,restore:6,restored:6,undo:6})
+Object.assign(views,{timeline,restore,restored,undo})
+function track(done,active,total){
+ const segment=(_,i)=>'<i class="'+(i<done?'finished':i<done+active?'working':'')+'"></i>'
+ return '<div class="segments" aria-hidden="true">'+Array.from({length:total},segment).join('')+'</div>'
+}
+function person(tag,name,work,time,detail){
+ return '<details class="person"><summary><span class="avatar" aria-hidden="true">'+tag+'</span><span><b>'+name+'</b><small>'+work+'</small></span><small>'+time+'</small></summary><p class="sm">'+detail+'</p></details>'
+}
+function solo(){
+ const n=s.entries.length
+ const paused=page==='pause'
+ const known=s.model!==2
+ const total=plan().length
+ const state=paused?'Wartet auf dich':known?'In Arbeit':'Umfang offen'
+ const progress=known?track(n,paused?0:1,total):''
+ const taskName=known?plan()[n][0]:'Tests ausführen'
+ return '<div class="progressHead"><span class="kicker">Testerin · '+models[s.model]+'</span><h2>'+(taskName==='Erneuter Versuch'?'Anmeldung erneut testen':taskName)+'</h2>'+progress+
+ '<small>'+state+(known?' · '+n+' von '+total+' erledigt':'')+'</small></div>'
+}
+function team(){
+ const ready=s.stage===2, approved=s.stage>0
+ const done=ready?6:3
+ const active=ready?0:approved?3:2
+ const wait=ready?'Abgeschlossen':approved?'In Arbeit':'1 Entscheidung offen'
+ const review=approved?'<p role="status" class="sm">Du hast die Umsetzung freigegeben. '+(ready?'Die Prüfung ist beendet.':'Die Entwicklerin setzt den Entwurf um.')+'</p>':
+ '<div class="alert"><b>Die Entwicklerin wartet auf dich</b><p class="sm">Darf sie den Entwurf umsetzen?</p>'+button('decision','Zur Anfrage im Chat →','jump')+'</div>'
+ const workers=ready?'':person('TE','Testerin','Prüft leere Eingaben','seit 3 Min.','2 von 4 Fällen geprüft. Zwei weitere Eingaben stehen aus. Die Tests laufen unabhängig von der Freigabe.')+
+ person('RE','Reviewer','Prüft Fehlermeldungen','seit 1 Min.','Vergleicht die Texte mit den vereinbarten Regeln. Noch keine belastbare Restzeit.')+
+ person('EN','Entwicklerin',approved?'Baut das Formular':'Wartet auf Freigabe',approved?'gestartet':'pausiert',approved?'Der freigegebene Entwurf ist die Grundlage für das Formular.':'Die Umsetzung darf erst nach deiner Entscheidung beginnen.')
+ return '<div><h2>'+wait+'</h2></div>'+review+
+ '<div><div class="row"><b>Team</b><small>'+done+' von 6 erledigt</small></div>'+track(done,active,6)+
+ '<small>'+(ready?'':active+' aktiv · '+(approved?'':'1 wartet · '))+(ready?'in 12 Min. abgeschlossen':approved?'noch etwa 6–10 Min.':'Restzeit nach Freigabe')+'</small></div>'+
+ '<div>'+workers+'<details><summary>'+done+' erledigte Aufgaben</summary><p class="sm">✓ Eingaberegeln abgestimmt<br>✓ Formular entworfen<br>✓ Testdaten vorbereitet'+(ready?'<br>✓ 4 Tests bestanden<br>✓ Fehlermeldungen geprüft<br>✓ Formular umgesetzt':'')+'</p></details></div>'+
+ '<section><h3>Projektplan</h3>'+track(ready?3:approved?2:1,ready?0:1,3)+
+ '<small>'+(ready?'3 von 3 Phasen abgeschlossen':approved?'2 von 3 abgeschlossen · Umsetzung läuft':'1 von 3 abgeschlossen · Entwurf zur Abnahme')+'</small>'+
+ '<details><summary>Phasen ansehen</summary><p class="sm">✓ Idee geklärt<br>'+(approved?'✓ Entwurf bestätigt':'Entwurf · Entscheidung offen')+'<br>'+(ready?'✓ Ergebnis geprüft':approved?'Umsetzung · in Arbeit':'Umsetzung · danach')+'</p></details></section>'+
+ '<details><summary>5 Stunden · 42 % übrig</summary><p class="sm">Teamkonto · Stand 09:14</p>'+quota('5 Stunden',42,'12:26')+quota('Woche',63,'Montag, 09:00')+'<small>Bei gleichbleibendem Verbrauch reicht das Kontingent bis zur nächsten Erneuerung. Schätzung aus den letzten 30 Minuten.</small></details>'+
+ '<details><summary>'+(s.note?'Vorschlag vorgemerkt':'1 Vorschlag der Testerin')+'</summary><p class="sm">Auch Adressen mit ungewöhnlichen Schriftzeichen prüfen.</p>'+(s.note?'<p>Für später vorgemerkt. Kein Auftrag gestartet.</p>':button('note','Für später vormerken'))+'</details>'+
+ (approved&&!ready?actions(primary('finishTeam','Abschluss simulieren')):'')+
+ (ready?'<div class="box"><b>Ergebnis · Anmeldung</b><p>Formular umgesetzt, 4 Tests bestanden. Keine offenen Entscheidungen.</p></div>':'')
+}
+function quota(name,left,reset){
+ return '<div class="row"><b>'+name+'</b><small>'+left+' % übrig</small></div><div class="meter"><i style="width:'+left+'%"></i></div><p class="sm">Neu ab '+reset+'</p>'
+}
+function decision(){
+ return '<span class="kicker">Entwicklerin · 09:14</span><h2>Entwurf übernehmen?</h2><p>Ich würde die Fehlermeldung direkt am Feld anzeigen. Darf ich das so umsetzen?</p>'+
+ '<div class="box"><small>Vorschau · Anmeldung</small><h3>E-Mail-Adresse</h3><div class="sample"></div><b class="warn">Bitte gib deine E-Mail-Adresse ein.</b></div>'+
+ '<p class="sm">Nur die Umsetzung beginnt. Das Ergebnis wird separat geprüft.</p>'+actions(primary('approveTeam','Umsetzung freigeben'),button('back','Später entscheiden'))
+}
+Object.assign(steps,{team:3,decision:3})
+Object.assign(views,{team,decision})
+function complete(aborted=false){
+ s.done=true;s.aborted=aborted;trail=[]
+ show('report',false)
+}
+function live(){
+ trail=[]
+ show(s.model!==2&&s.used+needed()>s.cap?'pause':'live',false)
+}
+function capValue(){
+ const v=$('cap').value.trim().replace(',','.')
+ return /^\d{1,5}(\.\d{1,2})?$/.test(v)?Math.round(Number(v)*100):0
+}
+function notice(msg){let n=$('error');if(!n){n=document.createElement('p');n.id='error';n.className='notice';n.role='alert';$('screen').querySelector('.actions').before(n)}n.textContent=msg}
+function go(k){
+ if(k==='approveTeam'){s.stage=1;return show(trail.pop()||'team',false)}
+ if(k==='finishTeam'){s.stage=2;return show('team',false)}
+ if(k==='note'){s.note=true;const el=document.querySelector('[data-go="note"]');el.parentElement.querySelector('summary').textContent='Vorschlag vorgemerkt';el.outerHTML='<p role="status">Für später vorgemerkt. Kein Auftrag gestartet.</p>';return}
+ if(k==='homeAgain')return demo('home')
+ if(k==='back')return $('back').click()
+ if(k.startsWith('cap')){$('cap').value=(Number(k.slice(3))/100).toFixed(2).replace('.',',');return}
+ if(k==='routine')s.routine=true
+ if(k==='compare')s.candidate=s.used?1:s.model
+ if(k==='choose'){
+  if(s.used){
+   if(s.cap-s.used<(s.candidate?20:60))return notice('Der Rest reicht dafür nicht aus. Bitte die Auswahl ändern.')
+   s.via='Bestätigter Wechsel zu '+models[s.candidate]
+   s.model=s.candidate;s.used+=15;s.entries.push(['Rest · '+models[s.model],15]);return complete()
+  }
+  s.model=s.candidate;return show('budget')
+ }
+ if(k==='start'||k==='accept'){
+  if(s.model!==2){const n=capValue();if(!n||k==='accept'&&n<s.used+needed())return notice('Bitte einen ausreichenden Betrag mit bis zu zwei Nachkommastellen eingeben.');s.cap=n}
+  if(k==='accept')s.via='Budget erhöht auf '+money(s.cap)
+  return live()
+ }
+ if(k==='next'){
+  if(s.model===2)return complete()
+  const e=plan()[s.entries.length]
+  s.entries.push(e);s.used+=e[1];s.retried=s.retried||(s.entries.length===3&&s.model===0)
+  if(s.entries.length===plan().length)return complete()
+  return live()
+ }
+ if(k==='divide'){
+  if(s.entries.length!==4)return notice('Für die verbleibende Arbeit fehlt eine sichere Obergrenze. Bitte das Budget ändern oder die Aufgabe beenden.')
+  if(subtotal()>s.cap-s.used)return notice('Die gemeinsame Grenze reicht dafür nicht aus.')
+  s.split=true;s.via='Aufgeteilt auf '+s.parts.map(x=>models[x]).join(' und ')
+  s.entries.push(['Prüfung · '+models[s.parts[0]],partCost(0,s.parts[0])],['Test · '+models[s.parts[1]],partCost(1,s.parts[1])])
+  s.used+=subtotal();return complete()
+ }
+ if(k==='end')return complete(true)
+ if(k==='confirmRestore'||k==='confirmUndo'){
+  if(!s.done){s.aborted=true;s.done=true}
+  s.restored=k==='confirmRestore';s.undoDone=!s.restored;trail=[];return show(s.restored?'restored':'report',false)
+ }
+ if(k==='download'){
+  const url=URL.createObjectURL(new Blob([receipt()],{type:'text/markdown;charset=utf-8'}))
+  const link=document.createElement('a');link.href=url;link.download='minimap-nachweis-042.md';link.click()
+  setTimeout(()=>URL.revokeObjectURL(url),2000);$('saved').textContent='Download angefordert. Es wurde nichts versendet.';return
+ }
+ show(k)
+}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button')
+ if(!b||b.disabled)return
+ if(b.dataset.demo)return demo(b.dataset.demo)
+ if(b.dataset.model!==undefined){s.candidate=Number(b.dataset.model);show('compare',false);return}
+ if(b.dataset.go)go(b.dataset.go)
+})
+document.addEventListener('input',e=>{
+ const id=e.target.id
+ if(id==='cap'&&page==='raise')document.querySelector('[data-go="accept"]').textContent='Mit '+money(capValue())+' fortsetzen'
+ if(id==='trigger'){s.trigger=e.target.value;$('frequency').textContent=frequency()}
+ if(id==='part0'||id==='part1'){s.parts[Number(id.at(-1))]=Number(e.target.value);$('sum').innerHTML=sum();$('error').textContent=''}
+})
+demo(location.hash==='#team'?'team':'home')
+</script>
+</body></html>

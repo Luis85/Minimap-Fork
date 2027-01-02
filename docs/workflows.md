@@ -287,6 +287,113 @@ Automatische Auslöser werden je Projekt und Fassung lokal aktiviert. Minimap mu
 
 Für neue interaktive Sessions kann Minimap die Startoptionen festlegen. Bei vorhandenen Sessions kann der aktuelle Anbieter die wirksamen Rechte nicht sicher nachweisen. Die Promptvorlage lässt sich manuell übergeben. In eine laufende Session im Terminal stellt Minimap heute nur bei Claude Code zu, weil es nur dort die Eingabe erkennt ([Rezept](howto/eingabe-eines-anbieters.md)): Im Inspektor sind Terminal-Sessions anderer Anbieter gesperrt, und zeigt ein Workflow trotzdem auf eine, scheitert der Schritt ohne Versand und nennt im Lauf den Grund. Chats sind davon nicht betroffen. Für die Zustellung an eine bestehende Session muss die Aufgabe selbst ausdrücklich Vollzugriff verlangen. Eine geerbte Einstellung genügt nicht. Vor jedem Versand in einer vorhandenen Session müssen Ziel, Ordner und tatsächliche Anweisung erneut bestätigt werden. Bei fehlender oder mehrdeutiger Zuordnung bleibt der Versand gesperrt. Die Integration verwalteter Agenten wartet auf Agent Inbox V2.
 
+Schlägt ein Befehl oder Skript fehl, hält der Lauf mit ungewissem Ausgang. Mit **Exit-Code als Ergebnis** (`exitCode: 'output'` an der Aktion) endet der Schritt stattdessen normal und liefert `exitCode` und `passed` (Code 0); auf Wunsch auch `output`, die letzten 64 KB der Ausgabe, und `truncated`. Eine Bedingung danach entscheidet, wie es weitergeht. Zeitlimit und Abbruch bleiben ungewiss, und ein Skript ohne installiertes `node` gilt als nicht begonnen.
+
+Zwei Angaben sind für Workflows, die andere aufrufen oder ein bestimmtes Skript verlangen (checks/04):
+
+- **Benanntes Ergebnis:** `result` in den Einstellungen der Definition nennt, was ein Aufrufer bekommt, je Name mit den Schritten, aus denen der Wert kommt (`{ "name": "exitCode", "from": ["a.exitCode", "b.exitCode"] }`). Es gilt der zuletzt erledigte. Ohne die Angabe bekommt er wie bisher die Ausgaben aller Schritte, und gleiche Namen machen das Ergebnis ungewiss.
+- **Erwarteter Inhalt:** `sha256` an einem Skriptschritt verlangt genau diesen Inhalt der Datei. Minimap vergleicht unmittelbar vor dem Start; weicht er ab, beginnt nichts, und der Schritt scheitert.
+
+Ein Schritt für einen Menschen kann nach einem **Urteil** fragen (checks/16): Trägt ein Ausgabefeld vom Typ `boolean` die Angabe `verdict: true`, ist die Wahl selbst dieser Wert. „Ja“ wird `true`, „nein“ wird `false`, und beides schließt den Schritt ab. Ohne die Angabe lehnt „nein“ den Schritt ab.
+
+## Wie lange Läufe bleiben
+
+Beendete Läufe bleiben 90 Tage, mit Ablauf und Ausgaben (checks/07). Zu sehen sind sie unter **Workflows** in der Liste „Läufe“ über **Frühere Läufe**, nach Tagen geordnet; Agenten blättern mit `workflows.list-runs` und lesen einen mit `workflows.show-run`. Danach sind sie weg. Die Laufzeiten der Checks bleiben länger, siehe unten.
+
+Gespeichert sind sie an zwei Orten, weil jeder Prüfpunkt das Laufjournal ganz liest und schreibt:
+
+- **Laufjournal** (`workflow-runs.json`): alle offenen Läufe und die jüngsten beendeten, mindestens 50, aus den letzten 24 Stunden bis zu 200. Dort suchen sie das Tageslimit der Auslöser und der Schutz vor Schleifen.
+- **Tagesdateien** (`workflow-runs/<Umgebung>/<Tag>.jsonl` in den Nutzerdaten): alle übrigen, unter dem Tag (UTC), an dem sie endeten. Läufe, die einander aufriefen, neu starteten oder abzweigten, wandern nur zusammen. Wer einen abgelegten Lauf neu startet oder abzweigt, holt ihn ins Journal zurück.
+
+Zwei Arten verlassen das Journal nie: Läufe, die eine Entscheidung genutzt haben, sonst gälte dieselbe Antwort ein zweites Mal, und wiederholte Prüfungen eines Tickets, sonst fehlte ihr Ergebnis. Umgesetzt in `src/main/workflows/runs/retention.ts` und `src/main/adapters/run-archive/`.
+
+## Lokale Checks
+
+Ein Check ist eine Datei `.minimap/checks/<name>.yaml`. Sie zeigt auf ein Node-Skript, nennt einen Befehl, zeigt auf weitere Checks, sagt, was ein Mensch ansehen soll, oder nennt ein Dokument, das ein Mensch akzeptiert:
+
+```yaml
+# .minimap/checks/lint.yaml
+title: Lint
+run: scripts/lint.mjs
+timeout: 5m
+```
+
+```yaml
+# .minimap/checks/typen.yaml: ein Befehl statt eines Skripts
+command: npm run typecheck
+timeout: 10m
+```
+
+```yaml
+# .minimap/checks/schnell.yaml: eine Gruppe, der Reihe nach bis zum ersten Fehler
+checks: [lint, format]
+```
+
+```yaml
+# .minimap/checks/sicht.yaml: eine Sichtprüfung
+confirm: Sieht die Startseite auf dem Handy richtig aus?
+```
+
+```yaml
+# .minimap/checks/fertig.yaml: ein Dokument, das ein Mensch liest und akzeptiert
+document: docs/definition-of-done.md
+required: true
+```
+
+```yaml
+# .minimap/checks/akzeptanzkriterien.yaml: eine offene Gruppe, die jeder Pull Request füllt
+title: Akzeptanzkriterien
+checks: []
+required: true
+```
+
+- **Ausführung:** Minimap übersetzt jeden Check in einen gewöhnlichen Workflow (`checks:<name>`), ohne Datei im Repository. Läufe, Rechte, Zeitgrenze und Abbruch sind die der Workflows.
+- **Befehl:** `command` ist eine Zeile für die Shell dieses Rechners, ausgeführt im geprüften Ordner (checks/17). Es ist dieselbe Aktion `command`, die jeder Workflow hat. Fehlt das Programm, etwa weil im Worktree die Pakete nicht installiert sind, gilt der Check als durchgefallen, und die Ausgabe nennt den Grund.
+- **Ergebnis:** Jeder abgeschlossene Lauf hat genau eines, bestanden oder durchgefallen (checks/15). Bei Skript und Befehl entscheidet der Exit-Code (0 ist bestanden), bei einer Sichtprüfung der Mensch, bei einer Gruppe ihr letzter Check, der lief. Der Workflow gibt es als einen Wert `passed` zurück. Ein eingetragenes Ergebnis ändert sich nicht mehr; ein neues gibt nur ein neuer Lauf. Abgebrochene und ungeklärte Läufe haben keines. Für einen Commit gilt das jüngste Ergebnis. Nach einem durchgefallenen Check laufen die übrigen der Gruppe nicht.
+- **Sichtprüfung:** Der Lauf wartet, bis ein Mensch am Handy oder am Rechner „Bestanden“ oder „Durchgefallen“ wählt (checks/16). Am Handy ist eine Notiz freiwillig; am Rechner ist es die gewohnte Entscheidung im Lauf mit „Bestätigen“, „Ablehnen“ und einer Begründung. Agenten dürfen sie anlegen, starten und lesen, aber nicht entscheiden; ein Versuch steht im Protokoll. Das Urteil gilt für den Lauf und seinen Commit; ein neuer Commit braucht ein neues. Warten zählt nicht als Laufzeit, und in die typische Dauer gehen Sichtprüfungen nicht ein.
+- **Dokument:** `document` nennt eine Markdown-Datei im Projekt, etwa die Definition of Done (checks/24). Am Handy öffnet der Mensch sie am Pull Request, liest sie im Stand des aktuellen Commits und wählt am Ende „Akzeptieren“ oder „Ablehnen“, ohne vorher etwas freizugeben oder zu starten. Punkte im Dokument werden nicht einzeln abgehakt. Das Urteil gilt für diesen Commit; jeder neue verlangt ein neues. Agenten dürfen den Check anlegen und lesen, aber weder starten (`checks.run` antwortet `document`) noch entscheiden. In einer Gruppe steht ein Dokument nicht, und `on` und `timeout` gibt es dafür nicht. Angezeigt werden bis zu 200.000 Zeichen.
+- **Offene Gruppe:** Eine Gruppe des Projekts mit leerer Liste (`checks: []`) steht an jedem Pull Request und wird dort gefüllt, etwa „Akzeptanzkriterien“ (checks/25). Ein eigener Check des Pull Requests tritt ihr mit `group: <Name der Gruppe>` bei. Sie läuft nicht selbst: Bestanden ist sie, wenn alle ihre Checks es für den aktuellen Commit sind. Leer heißt sie „Noch leer“ und sperrt als Pflicht den Merge in Minimap. Am Handy legt der Mensch sie unter „Einstellungen“, „Checks“ an. Sie gilt auf diesem Rechner sofort, für andere, sobald ihre Datei im Ziel-Branch liegt. Agenten dürfen Checks ergänzen und ändern, aber aus einer Pflicht-Gruppe keinen löschen oder herausnehmen (Grund `required`).
+- **Freigabe:** Sie gilt für genau diesen Inhalt von YAML-Datei und Skript, bei einer Gruppe auch ihrer Checks. Ändert sich etwas daran, braucht es eine neue, und nur ein Mensch erteilt sie. Was ein Skript oder Befehl selbst lädt oder aufruft, gehört nicht zum geprüften Inhalt: Bei `npm run lint` ist das der Eintrag in `package.json`.
+- **Bitte um Freigabe:** Fehlt einem Agenten die Freigabe, kann er mit `workflows.request-grant` darum bitten; das gilt für jeden Workflow. Die Bitte steht oben in der **Inbox** und unter **Workflows**, am Handy über den Sessions. **Prüfen** zeigt Grund, Rechte und was sich seit deiner letzten Freigabe geändert hat. Erst dein Klick erteilt etwas. Ändert sich der Inhalt, verfällt die Bitte. Je Agent sind höchstens fünf offen; was daraus wurde, liest er mit `workflows.list-grant-requests`.
+- **Bedienung:** `checks.list`, `checks.inspect`, `checks.run`, `checks.cancel` und `checks.results`, über die CLI (`minimap checks run --name=lint`) und für Agenten über MCP, auch ohne Fenster.
+- **Anlegen und ändern:** Von Hand in der Datei oder mit `checks.source`, `checks.save` und `checks.remove`. Geschrieben wird nur unter `.minimap/checks/`, nur ein gültiger Text und nur über den zuletzt gelesenen Stand. Danach fehlt die Freigabe wieder.
+
+- **Laufzeiten:** `checks.metrics` nennt je Check letzte, typische (Median) und längste Dauer, die Zahl der Läufe je Ergebnis und ab welchem Commit er deutlich langsamer ist. Typisch und längste zählen nur bestandene Läufe. Warten zählt nie als Laufzeit; wird für einen Pull Request erst ein Worktree vorbereitet, gehört das zur Dauer des ersten Checks. Die Zeiten liegen in den Daten der Erweiterung auf diesem Rechner, höchstens 2.500 Läufe über alle Projekte, ohne Ausgaben (`src/main/checks/measurements.ts`).
+
+- **Einordnen:** `category`, `labels` und `covers` (Quelldateien, für die der Check wesentlich ist, etwa `src/shared/checks/**`) sind freiwillig (checks/18). Sie gehören nicht zur freigegebenen Fassung. `checks.list` filtert nach `category` und `label`.
+- **Läuft woanders:** `remote: E2E (Linux) / Electron (1/3)` nennt einen Check, den die CI ausführt (checks/19). Minimap startet ihn nie und zeigt am Pull Request das Ergebnis, das GitHub oder Azure DevOps für den aktuellen Commit meldet. Kennt die Plattform den Namen nicht, steht dort „Nicht gefunden“. Als Pflicht sperrt er den Merge in Minimap, bis er dort bestanden ist.
+- **Nur an einem Pull Request:** Mit `pull` legen `checks.save` und `checks.remove` einen Check unter `.minimap/pull-requests/<id>/checks/` an, ändern oder löschen ihn (checks/20). Er gilt nur in dem Ordner, in dem der Branch dieses Pull Requests ausgecheckt ist, darf nicht heißen wie ein Check des Projekts und startet nicht von selbst. Nach Merge oder Schließen lässt er sich nur noch lesen. Einen Pflicht-Check dort löschen oder lockern darf nur der Mensch. Die Checks des Projekts gelten in jedem Pull Request und lassen sich darüber nicht ändern. Warum sie dort liegen: [ADR 0070](adr/0070-checks-eines-pull-requests-neben-seiner-akte.md).
+- **Am Handy anlegen:** Am Pull Request unter „Prüfungen“ stehen eigene Checks und die des Projekts getrennt, filterbar nach Kategorie und Label (checks/21). Mit dem Recht „Freigaben und Terminaleingaben“ legt der Mensch dort einen Befehl, eine Sichtprüfung, ein Dokument oder einen Check aus der CI an, ändert oder löscht ihn. Jede Änderung ist ein eigener Commit im Branch und wird gepusht. Nicht gepusht wird, wenn der Branch noch andere ungepushte Commits hat. Skripte und Gruppen ändert der Agent.
+- **Am Handy bedienen:** Der Knopf in der aufgeklappten Zeile öffnet einen eigenen Check. Dort gibt der Mensch ihn frei, startet ihn und entscheidet eine Sichtprüfung (checks/23). Er läuft im Ordner, in dem der Branch liegt, und nur Läufe von dort zählen. Von selbst startet er nicht.
+- **Quelldateien abdecken:** `checks.coverage` nennt zu einem Pull Request die Checks, die nach `covers` zu den geänderten Dateien gehören, und die Dateien ohne Check (checks/22). `checks.link` setzt `covers`, ohne dass jemand die Datei schreibt; die Freigabe bleibt. Am Pull Request stehen passende Checks oben, mit „Betrifft diese Änderung“. Das ist nur ein Hinweis: Nichts wird übersprungen oder gesperrt.
+
+### Checks an Pull Requests
+
+`on: [opened, commit-pushed, ready-for-review]` startet einen Check von selbst, sobald ein Mensch ihn im Reiter „Autopiloten“ oder am Handy unter „Einstellungen“, „Checks“ eingeschaltet hat (checks/05). Es ist ein gewöhnlicher Auslöser mit zwei zusätzlichen Angaben, die jeder Workflow nutzen kann:
+
+| Angabe am Auslöser | Bedeutung |
+| --- | --- |
+| `also: ["…"]` | weitere Ereignisse mit demselben Filter |
+| `pullCommit: true` | Der Lauf prüft genau den Commit des Ereignisses, nicht den Branch. |
+
+- **Worktree:** Der Lauf bekommt einen eigenen auf diesem Commit, den aufgerufene Läufe teilen (`src/main/workflows/git/commit-workspace.ts`). Der Worktree des Pull Requests bleibt unberührt. Minimap bereitet ihn vor wie für eine Session (`.worktreeinclude`, dann die Befehle, denen jemand zugestimmt hat). Gelingt das nicht, läuft der Check trotzdem und zeigt, was fehlt.
+- **Neuer Commit:** Er beendet den Lauf zum älteren Commit desselben Pull Requests, auch einen, der auf einen Menschen wartet (`triggers/superseded.ts`). Wird ein überholter Commit wieder der neueste, prüft ihn der Check erneut.
+- **Wahl der Ereignisse:** `events` beim Einschalten ersetzt die Ereignisse der Datei, für dieses Projekt auf diesem Rechner; die Datei bleibt, wie sie ist (`src/shared/workflows/pull-events.ts`). Das geht bei Workflows mit `pullCommit` und bei solchen ohne eigenen Auslöser. Die Wahl steht an der Aktivierung und gilt auch nach einer neuen Fassung, bis jemand anders wählt oder ausschaltet.
+- **Aufräumen:** Nach dem Ende gehen Ordner und Branch mit allem, was das Skript hinterließ, im Takt der Umgebung. Solange darin eine Session oder ein Terminal offen ist, bleibt der Ordner. Hat jemand auf dem Branch committet, bleibt der Branch.
+- **Grenzen:** Je Umgebung prüft höchstens ein Lauf zugleich, die übrigen warten. Denselben Commit prüft dieselbe Fassung nur einmal. Pull Requests aus Forks und solche, die jemand anderem zugewiesen sind, starten nichts.
+- **Kein Anspruch:** Der Lauf meldet auf GitHub nichts an. Jeder Rechner, auf dem der Check eingeschaltet ist, prüft selbst.
+- **Geänderter Check:** Er ist eine neue Fassung. Der Autopilot setzt aus, bis ein Mensch sie freigibt.
+
+**Am Pull Request:** Der Abschnitt „Checks auf diesem Rechner“ nennt je Check Zustand, geprüften Commit und Dauer, aufgeklappt die Ausgabe; am Handy ebenso (checks/06).
+
+- **Pflicht:** `required: true` sperrt Freigabe und Merge in Minimap, nicht auf GitHub. Es zählt nur ein bestandener Lauf für genau den neuesten Commit, ohne Änderungen daneben, in der Fassung des Ziel-Branches. Ein Pull Request kann seine Pflicht so nicht selbst abschalten. Ändert er einen Pflicht-Check, sperrt der ihn, bis die neue Fassung im Ziel-Branch steht.
+- **Von Hand:** Ein Check läuft im offenen Ordner. Für einen Pull Request zählt das, wenn dort sein Branch ausgecheckt ist.
+- **Ausgabe:** Lief er in einem anderen Ordner, ist sie nur lesbar, solange der offen ist.
+
+**Laufzeiten ansehen:** Die Seite „Laufzeiten der Checks“ zeigt dieselben Werte wie `checks.metrics` für 7, 30 oder 90 Tage: den Verlauf mit dem Commit, ab dem ein Check langsamer wurde, und bei einer Gruppe den Anteil jedes ihrer Checks (checks/08). Sie öffnet sich über „Gehe zu“, die Suche oder am aufgeklappten Check eines Pull Requests.
+
+Der Start bei jedem neuen Commit folgt ([Plan](../.scratch/checks/spec.md)).
+
 Ein tatsächlicher Einzeltest einer Dienstaufgabe kann eine Wirkung auslösen. Vorher Eingaben, Ziel und Freigabe prüfen. Ein Kostenlimit kann Arbeit mit unbekanntem Verbrauch blockieren. Geheimnisse ausschließlich über die lokale Eingabe hinterlegen. Vor dem Teilen auch Freitext, Dateinamen und Berichte durchsehen.
 
 Die Vorlage **Autopilot** ist ein Ausgangspunkt für einen eigenen Prozess. Die Umstellung des automatischen Ticketwächters ist separat geplant. Für externen Versand müssen Ziel und Daten bestätigt werden. Ein Pull-Request-Entwurf setzt einen bereits veröffentlichten Quellzweig voraus.

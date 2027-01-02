@@ -11,7 +11,7 @@ You are the **orchestrator** for a whole area: you plan, brief, merge, verify an
 
 ## 1. Plan the waves
 
-Read `CLAUDE.md`, `docs/architecture.md`, the area's `spec.md`, `GLOSSARY.md` and every ticket under `.scratch/<area>/issues/`. The build set is every open ticket of type `task` or `bug` that is not `needs-triage`, `needs-info` or `wontfix`; prototypes and research stay out. A blocker in another area that is not `resolved` and not in this run parks its ticket and everything that depends on it.
+Read `CLAUDE.md`, `docs/coding-guidelines.md`, the area's `spec.md`, `GLOSSARY.md` and every ticket under `.scratch/<area>/issues/`, then the sections of `docs/architecture.md` for the layers the tickets touch. The build set is every open ticket of type `task` or `bug` that is not `needs-triage`, `needs-info` or `wontfix`; prototypes and research stay out. A blocker in another area that is not `resolved` and not in this run parks its ticket and everything that depends on it.
 
 Cut the set into waves: wave 1 holds the tickets with no blocker inside the run, wave n the tickets whose blockers all sit in earlier waves. Then look at **overlap**: two tickets of one wave that rewrite the same store, component or contract file conflict on merge; move the smaller one to the next wave, or give both writers the rule "add functions there, rework nothing". **Too big for one writer** is a ticket that shows two of these: more than about eight criteria; more than two layers with new behaviour in each (main process, contract, UI); more than about 15 files to touch; parts that could be accepted on their own. Cut it with `slice-tickets` before the wave starts, in vertical slices with their own criteria; the slices keep the ticket's requirements, and the old ticket names them. When it can't be cut, give it to one writer in stages, each ending in a commit and a report, with a fresh writer for the next stage. A writer whose context was compacted twice gets no further work: a fresh one takes over from its commits.
 
@@ -77,7 +77,7 @@ Run fresh, read-only reviewers in parallel (`opus`), each given the tickets, the
 
 - **Spec**: every acceptance criterion of every ticket, met or not, with file:line.
 - **Integration**: what the tickets do together: shared stores, contracts, IPC, a flow that crosses tickets, behaviour that had to stay.
-- **Standards**: `CLAUDE.md` and `docs/architecture.md` (layers, results not exceptions, Valibot at the edges, UI text from the catalogs, German comments and tests).
+- **Standards**: `CLAUDE.md`, `docs/coding-guidelines.md` and the sections of `docs/architecture.md` for the layers touched (layers, results not exceptions, Valibot at the edges, UI text from the catalogs, German comments and tests).
 
 Each reports findings ranked P0–P2 with file:line and a failure scenario. Fix P0 and P1 one at a time on the feature branch, with `npm run check:fast` after each fix. Hand them out in parts, each a handful of findings around the same files with its own commits, never the whole list to one writer.
 

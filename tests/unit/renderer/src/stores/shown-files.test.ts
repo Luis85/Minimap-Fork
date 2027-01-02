@@ -2,11 +2,17 @@
 import { session } from '../../../builders'
 import { sid } from '@tests/fakes/session-id'
 import { useSessionsStore } from '@src/renderer/src/stores/sessions'
+import { mount } from '@vue/test-utils'
 import { createPinia, setActivePinia } from 'pinia'
-import { effectScope, nextTick } from 'vue'
+import { defineComponent, effectScope, h, nextTick } from 'vue'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MAX_SHOWN_FILES } from '@src/shared/agent-api/view'
-import { useShownSurfacesStore } from '@src/renderer/src/composables/use-shown-surface'
+import {
+  usePrivateShownSurface,
+  useShownSurface,
+  useShownSurfacesStore
+} from '@src/renderer/src/composables/use-shown-surface'
+import { useDialogsStore } from '@src/renderer/src/stores/dialogs'
 import { useDrawerStore } from '@src/renderer/src/stores/drawer'
 import { useNoticesStore } from '@src/renderer/src/stores/notices'
 import { useEnvironmentStore } from '@src/renderer/src/stores/environment'
@@ -297,4 +303,121 @@ it('beendet das synchrone Sammeln auch bei ausbleibender zweiter Frage', async (
   })
   expect(read).not.toHaveBeenCalled()
   expect((await ask(true)).environment).toBeNull()
+})
+
+describe('Private Flächen bei der Fensteraufnahme (release/08)', () => {
+  const blocked = { entries: [], other: true, environment: null }
+  const clear = { entries: [], other: false, environment: 'C:/repo' }
+
+  it('sperrt schon beim Laden des Feedbackdialogs beide Antworten ohne Pfade', async () => {
+    const dialogs = useDialogsStore()
+    useShownFilesStore().showCompanion('D:/extern', ['D:/extern/datei.md'])
+    dialogs.show({ kind: 'feedback' })
+    expect(await ask(false)).toEqual(blocked)
+    dialogs.close('feedback')
+    expect(await ask(true)).toEqual(blocked)
+    expect((await ask(false, 2)).entries).toEqual(['D:/extern/datei.md'])
+  })
+
+  it('verwirft eine laufende erste Frage auch bei sofortigem Abbruch des Öffnens', async () => {
+    const dialogs = useDialogsStore()
+    const first = ask(false)
+    dialogs.show({ kind: 'feedback' })
+    dialogs.close()
+    expect(await first).toEqual(blocked)
+    expect(await ask(true)).toEqual(blocked)
+    expect(await ask(false, 2)).toEqual(clear)
+  })
+
+  it('entwertet bei kurzem Öffnen alle laufenden Aufnahmen bis zur zweiten Frage', async () => {
+    const dialogs = useDialogsStore()
+    expect(await ask(false)).toEqual(clear)
+    expect(await ask(false, 2)).toEqual(clear)
+    dialogs.show({ kind: 'feedback' })
+    dialogs.close()
+    expect(await ask(true, 2)).toEqual(blocked)
+    expect(await ask(true)).toEqual(blocked)
+    expect(await ask(false, 3)).toEqual(clear)
+  })
+
+  function holdFrames() {
+    const waiting: FrameRequestCallback[] = []
+    vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => waiting.push(callback))
+    return () => {
+      for (const callback of waiting.splice(0)) callback(0)
+    }
+  }
+
+  afterEach(() => vi.unstubAllGlobals())
+
+  function openPrivate() {
+    const dialog = defineComponent({
+      setup() {
+        usePrivateShownSurface()
+        useShownSurface(() => ({ root: undefined }))
+        return () => h('dialog', 'Privater Text')
+      }
+    })
+    return mount(dialog, { attachTo: document.body })
+  }
+
+  it('wartet nach dem Abbau auch ohne Zeitgrenze auf zwei neue Bilder', async () => {
+    const frame = holdFrames()
+    const dialog = openPrivate()
+    dialog.unmount()
+    await nextTick()
+    await vi.advanceTimersByTimeAsync(31_000)
+    expect(await ask(false)).toEqual(blocked)
+    frame()
+    expect(await ask(false, 2)).toEqual(blocked)
+    frame()
+    expect(await ask(false, 3)).toEqual(clear)
+    expect(await ask(true, 2)).toEqual(blocked)
+  })
+
+  it('wartet auch nach dem Aushängen auf das tatsächliche Entfernen der Fläche', async () => {
+    const frame = holdFrames()
+    const dialog = openPrivate()
+    const element = dialog.element
+    dialog.unmount()
+    // Eine Ausblendanimation kann das Element nach dem Abbau noch im Dokument halten.
+    document.body.append(element)
+    try {
+      await nextTick()
+      frame()
+      frame()
+      frame()
+      expect(await ask(false)).toEqual(blocked)
+    } finally {
+      element.remove()
+    }
+    frame()
+    expect(await ask(false, 2)).toEqual(blocked)
+    frame()
+    frame()
+    expect(await ask(false, 3)).toEqual(clear)
+  })
+
+  it('löst beim Wiederöffnen nur die Sperre der ersten Instanz', async () => {
+    const frame = holdFrames()
+    const first = openPrivate()
+    first.unmount()
+    await nextTick()
+    frame()
+    const second = openPrivate()
+    try {
+      frame()
+      expect(await ask(false)).toEqual(blocked)
+      const environment = useEnvironmentStore()
+      environment.environment = { path: 'D:/neu', name: 'neu' }
+      expect(await ask(false, 2)).toEqual(blocked)
+    } finally {
+      second.unmount()
+    }
+    await nextTick()
+    frame()
+    frame()
+    expect(await ask(true, 2)).toEqual(blocked)
+    expect((await ask(false, 3)).environment).toBe('D:/neu')
+  })
 })

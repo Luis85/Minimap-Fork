@@ -4,6 +4,8 @@ export type ProjectCheck = Step & { project: string }
 export declare function projectChecks(node: string, root: string, options: { incremental: boolean }): ProjectCheck[]
 export declare const FAST_PROJECTS: string[]
 export declare const SKIPPED_WHEN_SMALL: string[]
+export declare function oxlintSteps(node: string, root: string, options?: { small?: boolean }): Step[]
+export declare function skippedChecks(options: { small: boolean; types: boolean }): string[]
 export declare function typecheckSteps(node: string, root: string, options?: { small?: boolean }): Step[]
 export declare function typecheckLanes(node: string, root: string): Step[][][]
 export declare function checkFastLanes(

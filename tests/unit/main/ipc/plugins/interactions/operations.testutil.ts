@@ -29,6 +29,7 @@ import { interactionOperations } from '@src/shared/plugins/interactions/operatio
 import { recordingEvents } from '@tests/fakes/event-sink'
 import { fakeAppData, memoryAppData } from '@tests/fakes/app-data'
 import { memoryAgentDoor } from '@tests/fakes/agent-door'
+import { livingSessions } from '@tests/fakes/living-sessions'
 import { memoryFiles } from '@tests/fakes/memory-files'
 import { interactionProfileOf } from '@tests/fakes/interaction-profile'
 import { sid } from '@tests/fakes/session-id'
@@ -82,6 +83,7 @@ export function app({
       pages: () => [],
       environmentOf: () => ({ path: root })
     },
+    nativeSessions: livingSessions,
     scopes: createConnectionScopes(() => {}),
     settings,
     contributions

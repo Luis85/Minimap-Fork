@@ -59,7 +59,7 @@ export function routeWorkContexts(
   const own = () => contexts.as(owner)
   const inWindow = windowEnvironment(registry)
   /** Meldet eine geschriebene Revision; Fenster anderer Projekte kennen die ID nicht und übergehen sie. */
-  function announce(reply: WorkContextAccess<WorkContext>) {
+  function announce<T extends WorkContext>(reply: WorkContextAccess<T>) {
     if ('value' in reply) {
       const { id, revision } = reply.value
       for (const { page } of registry.environmentPages()) publish(page, entries.changed, { id, revision })

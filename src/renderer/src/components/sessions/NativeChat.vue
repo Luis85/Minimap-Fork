@@ -8,6 +8,7 @@ import { useNativeFind } from '../../composables/use-native-find'
 import type { PaneId } from '../../../../shared/pane'
 import { useMessages } from '../../composables/use-i18n'
 import { useNativeChat } from '../../composables/use-native-chat'
+import { isInFront, useEndSeen } from '../../composables/use-end-seen'
 import { useNativeMail } from '../../composables/use-native-mail'
 import { useNativeReading } from '../../composables/use-native-reading'
 import { useNativeReview } from '../../composables/use-native-review'
@@ -36,7 +37,7 @@ const t = computed(() => messages.value.nativeChat)
 const view = useViewStore()
 const chat = useNativeChat(props.sessionId, props.pane)
 const { snapshot, observing, draft, draftConflict, capabilities, profileRefused, reason, contextProblem } = chat
-const { status, rows, usage, disconnected, refused, canSend, busy, grants } = chat
+const { status, rows, usage, disconnected, refused, canSend, busy, waits, grants } = chat
 const { submit, implement, interrupt, resume, acceptLogin, retry } = chat
 const drag = useDragStore()
 const activePane = computed(() => !props.pane || view.activePane === props.pane)
@@ -86,7 +87,8 @@ const inspecting = computed(() => reviewing.value !== undefined || browsing.valu
 const showHistory = computed(() => browsing.value && reviewing.value === undefined)
 const ready = computed(() => !observing.value && status.value === 'free')
 const canFind = computed(() => !inspecting.value && rows.length > 0)
-const editable = computed(() => !observing.value && status.value !== 'ended')
+/** Auch beim Wiederaufnehmen steht die Eingabe schon da, mit dem Ladezeichen. */
+const editable = computed(() => !observing.value && (status.value !== 'ended' || busy.value))
 const mailJobs = computed(() => mail.state.value?.jobs)
 const hasMail = computed(() => !!mailJobs.value?.length || !!mailDialog.value)
 const mailDisabled = computed(() => viewOnly.value || ended.value)
@@ -127,7 +129,18 @@ watch([() => props.sessionId, () => snapshot.value?.phase, disconnected], () => 
 })
 const reading = useNativeReading(props.sessionId, history, { searching, snapshot, rows, activePane, mail })
 
+useEndSeen(
+  {
+    sequence: () => (disconnected.value ? undefined : snapshot.value?.sequence),
+    atEnd: () => reading.atEnd && !reading.held && !inspecting.value,
+    writes: () => snapshot.value?.phase === 'active' && !snapshot.value.pending.length,
+    inFront: () => isInFront(history.value)
+  },
+  chat.seen
+)
+
 function quote(text: string) {
+  chat.edited('quote')
   draft.quote = text
   field.value?.focus()
 }
@@ -262,8 +275,11 @@ function quote(text: string) {
               :capabilities="capabilities"
               :can-send="canSend"
               :busy="busy"
+              :waits="waits"
               :grants="grants"
               :tokens="usage"
+              :dropped-path="drag.marks.droppedPath"
+              @edit-text="chat.edited('text')"
               @submit="submit"
               @interrupt="interrupt"
               @context="showContext"

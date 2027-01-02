@@ -17,6 +17,7 @@ import type { AgentChats } from '../../ports/agent-chats'
 import type { AppTraySection } from '../../ports/app-tray'
 import type { AskAutopilotQuestion } from '../../ports/autopilot-questions'
 import type { WindowConnection } from '../../ports/connection'
+import type { ContributedDefinitions, ContributedSources } from '../../ports/contributed-workflows'
 import type { Disposable } from '../../ports/disposable'
 import type { EcsModel } from '../../ports/ecs-model'
 import type { HandoverInbox } from '../../ports/handover-inbox'
@@ -26,6 +27,8 @@ import type { PullRequestClaims } from '../../ports/pull-request-claims'
 import type { PullRequestFacts } from '../../ports/pull-request-facts'
 import type { WorkflowDecisions } from '../../ports/workflow-decisions'
 import type { AutopilotTemplatesOf } from '../../../shared/workflows/autopilot-template'
+import type { WorkflowRun } from '../../../shared/workflows/journal'
+import { reportRun, type RunReport } from '../../../shared/workflows/run-report'
 
 /** Was eine Erweiterung zu Diensten des Kerns beiträgt; jedes Feld ist frei. */
 export interface MainContributions {
@@ -49,8 +52,9 @@ export interface MainContributions {
   /** Ein Ordner ist offen, mit Fenster oder ohne (`minimap serve`), einmal; was zurückkommt, endet, wenn er schließt. */
   environmentOpened?(root: AbsolutePath): Disposable
   /**
-   * Ein Fenster zeigt den Ordner; was zurückkommt, endet mit ihm. Für Arbeit, die von selbst ein Modell startet (Inbox,
-   * Minimap-Agenten): Ohne Fenster beginnt sie nicht (E312, workflow-board/77).
+   * Ein Fenster zeigt den Ordner; was zurückkommt, endet mit ihm. Für Arbeit, die von selbst ein Modell startet: Ohne
+   * Fenster beginnt nur, was der Nutzer gerade selbst schickt oder startet (E312, remote-control/504). Wer das
+   * unterscheidet, beginnt mit `environmentOpened` und hält alles andere an (Inbox, Minimap-Agenten).
    */
   windowOpened?(root: AbsolutePath): Disposable
   /** Ihr Abschnitt im Menü des Trays, oder keiner. */
@@ -71,6 +75,16 @@ export interface MainContributions {
   pullRequestClaims?: PullRequestClaims
   /** Ihre Vorlagen für Autopiloten, damit ein Agent eine vorschlagen kann (Pull Requests, workflows/78). */
   autopilotTemplates?: { readonly of: AutopilotTemplatesOf }
+  /**
+   * Workflows, die sie aus eigenen Dateien ableitet (ADR 0068), nur lesbar. Jede Kennung beginnt mit `<id>:`; eine andere
+   * nimmt der Kern nicht. `sources` nennt die Dateien hinter einer Fassung, für den Vergleich vor einer neuen Freigabe.
+   */
+  workflowDefinitions?: { readonly of: ContributedDefinitions; readonly sources?: ContributedSources }
+  /**
+   * Hört jeden beendeten Lauf eines Workflows, den sie beiträgt, synchron nach dem Schreiben des Journals (checks/07):
+   * Dort bleiben beendete Läufe nur eine Zeit lang.
+   */
+  workflowRunEnded?(environment: AbsolutePath, report: RunReport): void
   /** Erfährt jedes Warten einer Session auf ihre Seite (Inbox: Autopilot-Läufe, agent-driven-interactions/22, Q94). */
   decisionWaits?(wait: InteractionWait): void
   /** Stellt dem Nutzer die Rückfrage eines Autopilot-Laufs (Inbox, agent-inbox/13). */
@@ -184,6 +198,25 @@ export function createPluginContributions(log: Pick<Logger, 'error'>) {
     /** Die Vorlagen aller laufenden Erweiterungen, die welche mitbringen. */
     autopilotTemplates: (): readonly AutopilotTemplatesOf[] =>
       each().flatMap((one) => one.autopilotTemplates?.of ?? []),
+    /** Die Workflows aller laufenden Erweiterungen, die welche ableiten; je Erweiterung nur unter ihrer Vorsilbe. */
+    workflowDefinitions: (): readonly ContributedDefinitions[] =>
+      [...all].flatMap(({ id, contributions: { workflowDefinitions } }) =>
+        workflowDefinitions
+          ? [async (...of) => (await workflowDefinitions.of(...of)).filter((one) => one.id.startsWith(`${id}:`))]
+          : []
+      ),
+    /** Die Dateien hinter einer Fassung, von der Erweiterung, unter deren Vorsilbe sie steht (checks/11). */
+    workflowSources: (async (files, environment, version) =>
+      [...all]
+        .find(({ id }) => version.id.startsWith(`${id}:`))
+        ?.contributions.workflowDefinitions?.sources?.(files, environment, version)) satisfies ContributedSources,
+    /** Gibt einen beendeten Lauf der Erweiterung, unter deren Vorsilbe sein Workflow steht. */
+    workflowRunEnded(environment: AbsolutePath, run: WorkflowRun): void {
+      const owner = [...all].find(({ id }) => run.definition.id.startsWith(`${id}:`))?.contributions
+      if (!owner?.workflowRunEnded) return
+      const report = reportRun({ run, usage: [] }, Date.now())
+      if (report) owner.workflowRunEnded(environment, report)
+    },
     /** Meldet ein Warten auf eine Seite an jede Erweiterung, die davon erfahren will. */
     decisionWaits: (wait: InteractionWait): void => each().forEach((one) => one.decisionWaits?.(wait)),
     /** Stellt gerade eine Erweiterung Rückfragen (die Inbox ist an)? */
@@ -212,5 +245,8 @@ export type CoreContributions = Pick<
   | 'pullRequestFacts'
   | 'pullRequestClaims'
   | 'autopilotTemplates'
+  | 'workflowDefinitions'
+  | 'workflowSources'
   | 'decisionWaits'
+  | 'workflowRunEnded'
 >

@@ -19,8 +19,13 @@ const MOST = 100
 const counted = ({ pull, held }: Deferred) => !held && (!pull || !!pull.mergedInto)
 
 /** Nur Werte, nie die Nutzlast: Beim Start zählt, was der Auslöser zuordnet. Ohne Ereignis wartet es ab `now`. */
-export function deferredOf(event: Update['events'][number], values: EngineValues, now: number): Deferred {
-  const pull = event.signal && pullOf(event.signal)
+export function deferredOf(
+  event: Update['events'][number],
+  values: EngineValues,
+  now: number,
+  trigger?: Trigger
+): Deferred {
+  const pull = event.signal && pullOf(event.signal, trigger)
   const { key, lineage, promised } = event
   const at = event.signal?.at ?? now
   return { key, lineage, at, values, ...(pull && { pull }), ...(promised && { promised }) }

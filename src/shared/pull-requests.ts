@@ -1,7 +1,7 @@
 import * as v from 'valibot'
 import type { Refused } from './file-problem'
 import { prDependencySchema } from './pr-dependencies'
-import { platformCheckSchema, prCheckSchema } from './pr-checks'
+import { platformCheckSchema, prCheckSchema, projectCheckSchema } from './pr-checks'
 import { prPlatformSchema, reviewSignals } from './pr-platform'
 import { prSourceReasons } from './pr-source'
 import { prDiscussionSchema, prRemoteSchema, writesRemote } from './pr-remote'
@@ -118,8 +118,12 @@ export const pullRequestSchema = v.object({
   closed: v.boolean(),
   /** Zeit des Merges laut Plattform (ISO 8601); bisher nennt sie nur Azure DevOps. */
   mergedAt: v.exactOptional(v.string()),
+  /** Wann er übernommen oder geschlossen wurde (ms seit 1970), aus dem Datensatz oder von GitHub; nur zum Anzeigen. */
+  endedAt: v.exactOptional(v.number()),
   blockers: v.array(v.string()),
   tickets: v.array(v.string()),
+  /** Die Namen der Bereichsordner aus der Akte; gelesen wird es über `featureFoldersOf` (`pull-request-features.ts`). */
+  features: v.exactOptional(v.array(v.string())),
   scheduledTickets: v.exactOptional(v.array(v.string())),
   favorite: v.boolean(),
   notes: v.array(noteSchema),
@@ -128,9 +132,14 @@ export const pullRequestSchema = v.object({
   approval: optionalText,
   approvedAt: v.exactOptional(v.nullable(v.number())),
   assignments: v.exactOptional(v.array(v.object({ from: optionalText, to: optionalText, at: v.number() }))),
+  /** Sein Datensatz liegt in einer Arbeitskopie und lässt sich dort ändern. */
   local: v.boolean(),
+  /** Der Commit seines Branches, wenn er hier in keiner Arbeitskopie liegt oder die zurückliegt (ADR 0061). */
+  commit: v.exactOptional(v.string()),
   /** Nur aus dem gelesenen Datensatz; im gemerkten Stand der Plattform steht es nie. */
   damage: v.exactOptional(prDamageSchema),
+  /** Der Ziel-Branch laut Plattform, wenn der Datensatz einen anderen nennt; `base` bleibt, was in der Datei steht. */
+  target: v.exactOptional(v.string()),
   /** Letzte bekannte Änderung (ms seit 1970), aus dem Datensatz oder von der Plattform. */
   updatedAt: v.exactOptional(v.number())
 })
@@ -195,7 +204,17 @@ export const prMessageSchema = v.object({
   place: v.exactOptional(v.string())
 })
 export type PrMessage = v.InferOutput<typeof prMessageSchema>
-const remoteProblems = v.picklist(['offline', 'unavailable', 'stale', 'differs', 'switched-off', ...prSourceReasons])
+const remoteProblems = v.picklist(['offline', 'unavailable', 'stale', 'switched-off', ...prSourceReasons])
+/** Was der Branch auf dem Rechner anders hat als bei der Plattform; gezeigt wird immer ihr Stand (remote-control/312). */
+export const prApartSchema = v.object({
+  /** Commits, die nur auf dem Rechner liegen. */
+  ahead: count,
+  /** Die Plattform führt den Stand nicht mehr, auf dem der Rechner noch steht. */
+  rewritten: v.exactOptional(v.literal(true)),
+  /** Bei der Plattform liegen Commits, die der Branch auf dem Rechner nicht hat (remote-control/531). */
+  further: v.exactOptional(v.literal(true))
+})
+export type PrApart = v.InferOutput<typeof prApartSchema>
 export const prInspectionSchema = v.object({
   head: v.string(),
   base: v.string(),
@@ -216,6 +235,8 @@ export const prInspectionSchema = v.object({
   commits: v.array(v.string()),
   checks: v.array(platformCheckSchema),
   workflows: v.exactOptional(v.array(prCheckSchema)),
+  /** Die Checks des Projekts auf diesem Rechner (checks/06); fehlt ohne die Erweiterung. */
+  projectChecks: v.exactOptional(v.array(projectCheckSchema)),
   discussion: v.exactOptional(prDiscussionSchema),
   comments: v.array(v.string()),
   /** Was die Liste nicht wusste, etwa offene Threads; gilt danach auch dort. */
@@ -230,20 +251,26 @@ export const prInspectionSchema = v.object({
   credentialFiles: v.exactOptional(v.array(v.string())),
   runs: v.exactOptional(v.array(prRunSchema)),
   messages: v.exactOptional(v.array(prMessageSchema)),
-  /** Warum nur der lokale Vergleich da ist; `differs`: Auf der Plattform steht ein anderer Stand. */
+  apart: v.exactOptional(prApartSchema),
+  /** Warum nur der lokale Vergleich da ist. */
   remoteProblem: v.exactOptional(remoteProblems)
 })
 export type PrInspection = v.InferOutput<typeof prInspectionSchema>
-/** Fehlt die Plattform oder weicht sie ab, bleibt der lokale Vergleich sichtbar und nennt den Grund. */
-export function onlyLocal(problem: PrReason | 'differs', local?: PrInspection): PrResult<PrInspection> {
+/** Fehlt die Plattform, bleibt der lokale Vergleich sichtbar und nennt den Grund. */
+export function onlyLocal(problem: PrReason, local?: PrInspection): PrResult<PrInspection> {
   if (local && problem !== 'cancelled')
     return { value: { ...local, remoteProblem: v.is(remoteProblems, problem) ? problem : 'unavailable' } }
-  return { reason: problem === 'differs' ? 'stale' : problem }
+  return { reason: problem }
 }
 
 const short = v.pipe(v.string(), v.nonEmpty(), v.maxLength(512))
 const text = v.pipe(v.string(), v.maxLength(100000))
 const tickets = v.pipe(v.array(short), v.maxLength(2000))
+/** Der Name eines Bereichsordners, kein Pfad. */
+const feature = v.pipe(
+  short,
+  v.check((name) => !/[/\\]/.test(name) && !/^\.{1,2}$/.test(name))
+)
 const fields = {
   title: short,
   description: text,
@@ -266,6 +293,7 @@ export const prActionSchema = v.union([
   v.object({ kind: v.literal('rank'), ids: v.pipe(v.array(short), v.maxLength(50000)) }),
   v.object({ kind: v.literal('favorite'), id: short }),
   v.object({ kind: v.literal('link-session'), id: short, session: short }),
+  v.object({ kind: v.literal('unlink-session'), id: short, sessions: v.array(short) }),
   v.object({
     ...evidence,
     kind: v.literal('note'),
@@ -297,7 +325,13 @@ export const prActionSchema = v.union([
     strategy: v.exactOptional(v.picklist(['squash', 'merge']))
   }),
   v.object({ kind: v.literal('assign'), id: short, contextId: v.nullable(short) }),
-  v.object({ kind: v.literal('edit'), id: short, ...fields })
+  v.object({
+    kind: v.literal('edit'),
+    id: short,
+    ...fields,
+    /** Fehlt sie, bleibt die Zuordnung, wie sie ist; leer heißt „bewusst keinem“. */
+    features: v.exactOptional(v.pipe(v.array(feature), v.maxLength(500)))
+  })
 ])
 export type PrAction = v.InferOutput<typeof prActionSchema>
 

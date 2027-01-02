@@ -1,4 +1,5 @@
 import type { InteractionMessages } from '../de/interactions'
+import { answerHolds } from './answer-holds'
 import { interactionApi } from './interaction-api'
 import { interactionDatabase } from './interaction-database'
 import { interactionAccessMatrix } from './interaction-access-matrix'
@@ -87,6 +88,15 @@ export const interactions: InteractionMessages = {
     release: 'Release again'
   },
   notSent: 'Not sent',
+  unsent: {
+    answered: 'Not sent, the question has already been answered',
+    changed: 'The question has changed.',
+    keep: 'Keep text',
+    copy: 'Copy',
+    copied: 'Copied',
+    copyFailed: 'Not copied',
+    close: 'Close'
+  },
   outdated: 'Outdated',
   limitReached: 'Limit reached',
   nextDecision: 'Next decision',
@@ -111,6 +121,7 @@ export const interactions: InteractionMessages = {
   toSession: (name) => `Go to session ${name}`,
   components: 'Components',
   deliveryPending: 'Delivery pending',
+  deliveryHold: answerHolds,
   backToDecisions: 'Back to decisions',
   chat: interactionChat,
   /** Markierungen, Live-Übertragung und Kommunikationsleiste (Ticket 18). */

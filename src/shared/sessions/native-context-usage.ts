@@ -99,7 +99,7 @@ function partsOf(usage: ContextUsage | undefined) {
  * Was die Anzeige zeigen darf (D40, Sollfall S-47). Hinweise nur, wenn die Messung aktuell ist
  * und zum gewählten Modell gehört; eine Messung eines anderen Modells ist entwertet. Prozent
  * und freie Kapazität nur bei einem gemeldeten Wert: Eine Schätzung zeigt Belegung und Grenze,
- * aber keinen Prozentbalken. Hinweise lösen nichts aus und sperren nichts (D41).
+ * aber keinen Prozentbalken; am Handy schon, mit „ca.“ (remote-control/241, `contextOf`). Hinweise lösen nichts aus und sperren nichts (D41).
  */
 export function contextView(
   usage: ContextUsage | undefined,

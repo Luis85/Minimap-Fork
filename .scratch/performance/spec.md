@@ -1,7 +1,7 @@
 ---
 title: "Performance"
 description: "Startzeit, Nachladen, Budgets für das Paket und Ressourcen im laufenden Betrieb."
-epic: "cross-cutting-concerns"
+epic: "software-design"
 ---
 
 # Performance
@@ -13,6 +13,8 @@ Teil des Epics „Cross Cutting Concerns“. Die Tickets kamen am 17. Dezember 2
 [issues/](issues/)
 
 ## Pläne
+
+- [Speicher und Reaktionszeit bei langen Sitzungen](specs/speichernutzung.md) · Tickets 13 bis 16.
 
 - [Einstieg der Oberfläche verkleinern](specs/einstieg-verkleinern.md) (24. Dezember 2026): Tickets 07 bis 12.
 

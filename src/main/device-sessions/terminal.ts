@@ -2,7 +2,7 @@
  * Eine Session der CLI im Terminal eines offenen Fensters, vom Handy: ihr Bildschirm und die Eingaben dahin. Jede
  * Eingabe ist an einen gezeigten Stand gebunden; was sich inzwischen änderte, nimmt der Rechner nicht an.
  */
-import type { RemoteAction, RemoteReceipt, RemoteView } from '../../shared/remote'
+import type { TerminalReceipt, RemoteSessionAction, RemoteView } from '../../shared/remote'
 import type { TerminalScreen } from '../../shared/terminal'
 import type { Session } from '../../shared/session'
 import type { ListedNow } from '../../shared/sessions/listed-activity'
@@ -49,7 +49,7 @@ interface Ticket {
 }
 const running = (status: RemoteView['status']) => status === 'running' || status === 'needs-you'
 
-const written = (done: boolean): RemoteReceipt => (done ? { value: true } : { reason: 'failed' })
+const written = (done: boolean): TerminalReceipt => (done ? { value: true } : { reason: 'failed' })
 
 /** `readOnly` liest eine Session, deren Eingabe hier nicht verbunden ist (`reading.ts`). */
 export function terminalAccess(
@@ -217,7 +217,6 @@ export function terminalAccess(
         sequence: version,
         status,
         writable,
-        turns: [],
         terminal: {
           lines: screen.rows.map((row) => row.text),
           row: screen.cursorRow,
@@ -227,7 +226,7 @@ export function terminalAccess(
       }
     }
     /** Schreibt Strg+C, solange im selben Terminal derselbe Lauf arbeitet, auch wenn der Bildschirm weiterlief. */
-    async function interrupt(version: number): Promise<RemoteReceipt> {
+    async function interrupt(version: number): Promise<TerminalReceipt> {
       const shown = tickets.get(key)
       if (shown?.status === 'free') return apply(version, { keys: keys.interrupt })
       if (!shown || !running(shown.status) || version < shown.since || version > shown.sequence)
@@ -257,9 +256,9 @@ export function terminalAccess(
     /** Gerät und Fenster sind derselbe Schreiber. Während einer Eingabe gilt kein älterer Stand. */
     async function exclusively(
       ticket: Ticket,
-      work: () => Promise<RemoteReceipt>,
+      work: () => Promise<TerminalReceipt>,
       interrupting = false
-    ): Promise<RemoteReceipt> {
+    ): Promise<TerminalReceipt> {
       if (!allowed()) return { reason: 'gone' }
       const matches = () => (interrupting ? source()?.terminal === ticket.terminal : source()?.stamp === ticket.source)
       if (!matches() || !terminals.beginPrompt(id)) return { reason: 'changed' }
@@ -271,7 +270,7 @@ export function terminalAccess(
         terminals.endPrompt(id)
       }
     }
-    async function apply(version: number, input: { prompt: string } | { keys: string }): Promise<RemoteReceipt> {
+    async function apply(version: number, input: { prompt: string } | { keys: string }): Promise<TerminalReceipt> {
       const ticket = tickets.get(key)
       if (!ticket || ticket.used || ticket.sequence !== version) return { reason: 'changed' }
       return exclusively(ticket, async () => {
@@ -347,13 +346,13 @@ export function terminalAccess(
         }
       })
     }
-    async function act(input: RemoteAction): Promise<RemoteReceipt> {
+    async function act(input: RemoteSessionAction): Promise<TerminalReceipt> {
       if (input.decision === 'key' && input.key === 'interrupt') return interrupt(input.sequence)
       if (input.decision === 'key') return apply(input.sequence, { keys: keys[input.key] })
       if (input.decision === 'type') return apply(input.sequence, { keys: bracketedPaste(input.text) })
       return { reason: 'unsuited' }
     }
-    async function send(prompt: string, version: number): Promise<RemoteReceipt> {
+    async function send(prompt: string, version: number): Promise<TerminalReceipt> {
       prompt = prompt.trim()
       if (!reader || !prompt || prompt.length > 4000) return { reason: 'unsuited' }
       if (/^\p{Cf}/u.test(prompt)) return { reason: 'unsuited' }

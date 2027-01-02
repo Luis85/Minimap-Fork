@@ -1,5 +1,5 @@
 /**
- * Die Sessions eines weiteren Kontos über das Agent SDK (mehrere-konten/03, R1): ein Worker je Konto mit eigener
+ * Die Sessions eines Kontos über das Agent SDK (mehrere-konten/03, R1): ein Worker je Konto mit eigener
  * Umgebung, denn das SDK liest `CLAUDE_CONFIG_DIR` aus ihr und nimmt den Ordner nicht als Option. Die Umgebung des
  * Hauptprozesses ändert sich nie. Der Worker startet mit der ersten Anfrage. Stürzt er ab, liest ein
  * neuer einmal nach; antwortet er nicht, scheitern nur seine offenen Anfragen. Schweigt schon der Ordner
