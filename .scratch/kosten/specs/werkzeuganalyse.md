@@ -28,3 +28,23 @@ Die Fehlerquote bezieht sich auf Aufrufe mit bekanntem Erfolg oder Fehler. Die m
 - G1 und G2 beruhen auf dem Nutzerauftrag und der bestehenden Zählung in kosten/12. Einstieg bei der Lösung. Die Erweiterung betrifft mehrere Anbieter, das lokale Kostenbuch und den Fenstervertrag. Der Nutzer hat das Profil komplex und den Einstieg bei der Lösung bestätigt.
 - G3 bis G5 berücksichtigen die [Recherche zur Beobachtbarkeit](../../opentelemetry/research/nutzen-und-eignung/README.md) und die bestehende Kostenansicht. Ein externer Dienst ist für die Auswertung nicht erforderlich.
 - G6 bis G9 werden im [Ticket](../issues/26-werkzeuganalyse.md) und im [Entwurf](https://github.com/Luis85/Minimap-Fork/pull/64) geprüft.
+
+## So liest man die Auswertung
+
+In der Kostenübersicht „Nur ich“ wählen und „Werkzeuganalyse“ aufklappen. Der Zeitraum der Kostenseite gilt auch für die Diagramme. Ein Werkzeug in der Tabelle auswählen, um seine Fehlerquote und mittlere Dauer an den einzelnen Tagen zu vergleichen. Die Auswahl der Gruppe und der Session begrenzt die Vergleichstabelle und den Verlauf.
+
+Bei zehn Aufrufen mit sechs Erfolgen, zwei Fehlern und zwei offenen Ergebnissen beträgt die Fehlerquote 25 %. Sind nur für vier der Aufrufe insgesamt 600 ms gemessen, beträgt die mittlere Dauer 150 ms. Die beiden offenen Ergebnisse gehen in die Anzahl der Aufrufe ein. Ohne bekannte Ergebnisse oder ohne Messwerte bleibt die betreffende Kennzahl leer.
+
+## Quellen und Grenzen
+
+| Quelle | Abdeckung |
+| --- | --- |
+| Claude-Code-Transkripte | Der vorhandene Leser ergänzt die Statistik beim nächsten Lesen verfügbarer Dateien. Er berücksichtigt Subagenten und ausgelassene Kopien bei Abzweigungen. Bereits gelöschte Dateien lassen sich nicht nachträglich auswerten. |
+| Native Chats | Der Kostenstand wertet die im lokalen Verlauf verfügbaren Werkzeugereignisse der Umgebung aus. Mehrere Meldungen oder geänderte Dateien zu einer Aktion zählen einmal. Alte Einträge ohne Werkzeugnamen zeigen die bekannte Aktionsart. |
+| Weitere Anbieter und Terminal-Sessions | Nur gemeldete Ereignisse aus diesen Quellen zählen. Unbeobachtete Aufrufe werden nicht geschätzt. Die Ansicht zeigt keine separaten Aufrufe außerhalb der Sessions. |
+
+## Lokale Daten
+
+Die bestätigte Auswahl umfasst Aufrufe, Fehlerquote, offene Ergebnisse und Laufzeit für Minimap, sonstiges MCP und lokale Werkzeuge. Die Messdaten bleiben im Profil. Zum Zusammenführen merkt sich der Leser Aufrufkennungen. Die Statistik enthält keine Argumente, Ausgaben, Befehle oder Dateipfade. Das bestehende Sessionjournal und seine Aufbewahrung bleiben die Quelle für native Chats. Der optionale Name ist neu. Ältere Builds mit strenger Prüfung können einen solchen Verlauf nach einem Downgrade ablehnen.
+
+Neue Teamdateien enthalten weder die neuen Tageswerte noch Werkzeugnamen, Fehler je Werkzeug oder die gemeldete Werkzeugzeit. Frühere Teamdateien bleiben lesbar und können diese Angaben noch enthalten. Die Analyse ist im Teammodus ausgeblendet.
