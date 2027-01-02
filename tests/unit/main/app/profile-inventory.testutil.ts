@@ -90,7 +90,7 @@ function editor({ editor: port, recents }: StoredProfile, data: AppData): Invent
     ),
     dateiVersionen: perRoot((root) => {
       const { read, load } = port.history(root)
-      return read()?.map((entry) => ({ ...entry, text: load(entry.id) }))
+      return read('read')?.map((entry) => ({ ...entry, text: load(entry.id) }))
     }),
     pruefAbschluesse: Object.fromEntries(
       tuples(data, APP_FILES.reviewCompletions).map(([root, id]) => {
