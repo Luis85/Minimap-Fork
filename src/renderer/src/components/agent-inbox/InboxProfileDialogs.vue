@@ -72,6 +72,8 @@ const heading = computed(() =>
       ? t.value.inbox.newAgent
       : fields.value.name
 )
+const canSubmit = computed(() => canContinue.value && !avatarBusy.value)
+const canOpenFile = computed(() => !!id.value && !review.value)
 const submitLabel = computed(() =>
   prep.value ? t.value.inboxProfile.continue : review.value ? t.value.inboxProfile.allow : t.value.inboxProfile.save
 )
@@ -156,8 +158,8 @@ function editFile(): void {
       <InboxProfileActions
         v-else
         :busy="busy"
-        :can-open-file="!!id && !review"
-        :can-submit="canContinue && !avatarBusy"
+        :can-open-file="canOpenFile"
+        :can-submit="canSubmit"
         :submit-label="submitLabel"
         :full-pending="fullPending"
         @open-file="editFile"

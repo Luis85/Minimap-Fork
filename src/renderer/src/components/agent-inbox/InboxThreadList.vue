@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import InboxAgentMark from './InboxAgentMark.vue'
+import InboxThreadSnippet from './InboxThreadSnippet.vue'
 import { listExcerpts } from '../../preview/markdown-message'
 import InboxListTitle from './InboxListTitle.vue'
 import { queryTerms } from '../../../../shared/agent-inbox/inbox-search'
@@ -133,14 +133,7 @@ const emptyLabel = computed(() => {
           <span v-if="item.excerpt" class="snippet truncate"
             >{{ item.excerpt.before }}<mark>{{ item.excerpt.match }}</mark>{{ item.excerpt.after }}</span
           >
-          <span v-else-if="item.snippet" class="snippet truncate">
-            <InboxAgentMark
-              v-if="item.snippet.profile"
-              :id="item.snippet.profile.id"
-              :mailbox="item.snippet.profile.provider === 'mailbox'"
-              :person="item.snippet.profile"
-            /><b>{{ item.snippet.sender }}:</b> {{ item.snippet.body }}
-          </span>
+          <InboxThreadSnippet v-else-if="item.snippet" class="snippet truncate" v-bind="item.snippet" />
           <span v-if="item.row.deferred" class="facts">{{ t.inbox.filters.later }}</span>
           <InboxThreadFacts v-else-if="item.facts" class="facts" v-bind="item.facts" />
         </button>
@@ -239,11 +232,6 @@ time {
 .list-empty,
 .diagnostic {
   padding: 8px 10px;
-}
-
-.snippet b {
-  color: var(--text);
-  font-weight: 600;
 }
 
 @container inbox (max-width: 799px) {

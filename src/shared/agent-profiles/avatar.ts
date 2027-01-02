@@ -11,4 +11,3 @@ const uploaded = v.pipe(
   v.check((value) => v.is(v.pipe(v.string(), v.base64()), value.slice(avatarPrefix.length)))
 )
 export const agentAvatarSchema = v.union([v.picklist(agentAvatars), uploaded])
-export type AgentAvatar = v.InferOutput<typeof agentAvatarSchema>

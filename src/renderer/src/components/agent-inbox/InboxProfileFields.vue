@@ -1,13 +1,13 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { agentSymbols, agentAccents, type InboxMark } from '../../../../shared/agent-inbox/view-memory'
+import type { InboxMark } from '../../../../shared/agent-inbox/view-memory'
 import { inboxActivations, type InboxProfileFields } from '../../../../shared/agent-inbox/profile-edit'
 import type { SessionTemplate } from '../../../../shared/workflow/templates'
 import { providerLimits } from '../../agent-inbox/profiles'
 import { offeredCapabilities } from '../../../../shared/agent-inbox/profile-fields'
 import { useInboxProfileMessages } from '../../composables/use-inbox-profile-messages'
 
-import { avatarLabels } from '../../../../shared/i18n/agent-avatars'
+import InboxProfileSymbol from './InboxProfileSymbol.vue'
 import AgentAvatarPicker from '../../agent-avatars/AgentAvatarPicker.vue'
 import { currentLanguage } from '../../composables/use-i18n'
 import InboxOllamaModel from './InboxOllamaModel.vue'
@@ -22,12 +22,6 @@ const props = defineProps<{
 const fields = defineModel<InboxProfileFields>({ required: true })
 const t = useInboxProfileMessages()
 const mark = defineModel<InboxMark | null>('mark', { required: true })
-const selectedSymbol = computed({
-  get: () => mark.value?.symbol ?? '',
-  set: (symbol: InboxMark['symbol'] | '') => {
-    mark.value = symbol ? { symbol, accent: mark.value?.accent ?? 'neutral' } : null
-  }
-})
 const strategy = ref<'me' | 'selected' | 'all'>(
   fields.value.allowedTargets.length === 1 && fields.value.allowedTargets[0] === 'human:owner' ? 'me' : 'selected'
 )
@@ -87,21 +81,7 @@ function changeTargets() {
       ><span class="caption">{{ t.inboxProfile.abilities }}</span
       ><input type="text" v-model="abilities" @input="capabilities"
     /></label>
-    <div v-if="!fields.avatar" class="pair">
-      <label class="field"
-        ><span class="caption">{{ t.inboxProfile.symbol }}</span>
-        <select v-model="selectedSymbol" name="agent-symbol">
-          <option value="">{{ avatarLabels[currentLanguage()].initial }}</option>
-          <option v-for="symbol in agentSymbols" :key="symbol" :value="symbol">{{ symbol }}</option>
-        </select>
-      </label>
-      <label v-if="mark" class="field"
-        ><span class="caption">{{ t.inboxProfile.color }}</span>
-        <select v-model="mark.accent">
-          <option v-for="key in agentAccents" :key="key" :value="key">{{ t.inboxProfile.accent[key] }}</option>
-        </select>
-      </label>
-    </div>
+    <InboxProfileSymbol v-if="!fields.avatar" v-model="mark" class="pair" />
     <label class="field"
       ><span class="caption">{{ t.inboxProfile.provider }}</span>
       <select v-model="fields.provider" @change="fields.model = 'default'">
