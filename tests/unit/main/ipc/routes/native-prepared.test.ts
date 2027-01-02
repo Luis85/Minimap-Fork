@@ -95,27 +95,53 @@ it('prüft nach dem Neuladen die Rechte neu und behält die Vorbereitung bei Abl
   expect(opening).toHaveBeenCalledOnce()
 })
 
-it.each(['übergeben', 'beobachtet', 'Erlaubnis', 'geschlossen', 'Verlauf', 'neuer Text', 'gleiche Revision'])(
-  'gibt die Vorbereitung nicht erneut aus (%s)',
-  async (mode) => {
-    const { a, b, scopes, call, input, id, service, sessions, root, draft, opening } = await preparedForm()
-    if (mode === 'übergeben') expect(service.commands.markFirst(id, 'A')).toBe(true)
-    if (mode === 'beobachtet') expect(await call(native.snapshot, id, b)).toHaveProperty('value')
-    if (mode === 'Erlaubnis')
-      expect(await call(native.allowAll, { sessionId: id, on: true }, a)).toEqual({ value: true })
-    if (mode === 'Verlauf') {
-      const item = sessions.find(root, id)
-      if ('reason' in item) throw Error(item.reason)
-      item.value.entry.conversation.history.push({ commandId: 'schon', prompt: 'Auftrag', references: [], events: [] })
-    }
-    const changed = mode === 'neuer Text' || mode === 'gleiche Revision'
-    const next = { ...draft, revision: mode === 'neuer Text' ? 'B' : 'A', text: 'Mehr' }
-    if (changed)
-      expect(sessions.composerDraft(root, input.composer, { previous: 'A', draft: next })).toEqual({ value: next })
-    if (mode === 'geschlossen') scopes.endScopeOf(a)
-    else scopes.endScopeOf(a, 'reload')
-    expect(await call(native.open, input, a)).toEqual({ reason: 'busy' })
-    expect(opening).toHaveBeenCalledOnce()
-    if (changed) expect(sessions.composerDraft(root, input.composer)).toEqual({ value: next })
-  }
-)
+async function expectBusy({ call, input, a, opening }: Awaited<ReturnType<typeof preparedForm>>) {
+  expect(await call(native.open, input, a)).toEqual({ reason: 'busy' })
+  expect(opening).toHaveBeenCalledOnce()
+}
+
+it('gibt eine bereits übergebene Vorbereitung nicht erneut aus', async () => {
+  const page = await preparedForm()
+  expect(page.service.commands.markFirst(page.id, 'A')).toBe(true)
+  page.scopes.endScopeOf(page.a, 'reload')
+  await expectBusy(page)
+})
+
+it('gibt die Vorbereitung nicht erneut aus, solange ein anderes Fenster zusieht', async () => {
+  const page = await preparedForm()
+  expect(await page.call(native.snapshot, page.id, page.b)).toHaveProperty('value')
+  page.scopes.endScopeOf(page.a, 'reload')
+  await expectBusy(page)
+})
+
+it('gibt eine Vorbereitung mit gespeicherter Erlaubnis nicht erneut aus', async () => {
+  const page = await preparedForm()
+  expect(await page.call(native.allowAll, { sessionId: page.id, on: true }, page.a)).toEqual({ value: true })
+  page.scopes.endScopeOf(page.a, 'reload')
+  await expectBusy(page)
+})
+
+it('unterscheidet das Schließen des Fensters vom Neuladen', async () => {
+  const page = await preparedForm()
+  page.scopes.endScopeOf(page.a)
+  await expectBusy(page)
+})
+
+it('gibt eine Vorbereitung mit Verlauf nicht erneut aus', async () => {
+  const page = await preparedForm()
+  const item = page.sessions.find(page.root, page.id)
+  if ('reason' in item) throw Error(item.reason)
+  item.value.entry.conversation.history.push({ commandId: 'schon', prompt: 'Auftrag', references: [], events: [] })
+  page.scopes.endScopeOf(page.a, 'reload')
+  await expectBusy(page)
+})
+
+it.each(['B', 'A'])('behält den geänderten Text und sperrt die alte Vorbereitung bei Revision %s', async (revision) => {
+  const page = await preparedForm()
+  const { sessions, root, input, draft } = page
+  const next = { ...draft, revision, text: 'Mehr' }
+  expect(sessions.composerDraft(root, input.composer, { previous: 'A', draft: next })).toEqual({ value: next })
+  page.scopes.endScopeOf(page.a, 'reload')
+  await expectBusy(page)
+  expect(sessions.composerDraft(root, input.composer)).toEqual({ value: next })
+})
