@@ -22,5 +22,7 @@ Ausgangspunkt ist die Tabelle des Handys (remote-control/288). Inbox und Pull Re
   - Prüfung: critical · Komponententest je Ort
 - [ ] In Ruhe ist der Composer eine Kapsel. Beim Öffnen springt das Textfeld nicht, und der Fokus bleibt.
   - Prüfung: critical · Test im Browser, der misst
+- [ ] Ein Tipp auf Plus, Zähler, Senden oder einen Knopf im Verlauf trifft beim ersten Mal, in Ruhe wie beim Schreiben. In Ruhe nennt eine Zeile, was gewählt ist.
+  - Prüfung: critical · Test im Browser mit Maus und Finger
 
 ## Comments

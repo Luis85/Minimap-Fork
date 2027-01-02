@@ -50,7 +50,7 @@ Der Plan dazu: [Ein Composer, ein Verlauf](../../../composer/specs/ein-composer.
 - **Oben die Suche** über Tickets, Dateien, Dokumente, Chats, Pull Requests und Arbeitsstände; mehrere Treffer nacheinander.
 - **Schnellaktionen** passen zur Lage und füllen das Feld. Senden bleibt beim Nutzer.
 - **Auftrag:** Worum geht es, welches Ergebnis, welche Angaben. Eine Wahl bringt ihre Vorgaben mit und höchstens zwei Angaben.
-- **Vorgehen:** „Bei Unklarem nachfragen“ ist an, „Erst planen“ nur bei „Etwas bauen“.
+- **Vorgehen:** „Bei Unklarem nachfragen“ ist an und geht nur mit der ersten Nachricht hinaus, „Erst planen“ nur bei „Etwas bauen“.
 - **Nichts Verstecktes:** „So geht es hinaus“ zeigt den Wortlaut vor dem Senden, „Kontext und Auftrag“ an der Nachricht danach.
 - **Im Chat** zeigt, was der Agent schon hat und wie voll der Kontext ist, mit „Verdichten“ und „In neuem Chat fortsetzen“.
 
@@ -63,12 +63,24 @@ Vorbild sind `PhoneComposer.vue`, `ComposerDock.vue` und `components/start/` unt
 
 ## Durchsicht mit Impeccable
 
-Zwei unabhängige Durchsichten der Fassung davor: 23 von 40 Punkten, ein schwerer Befund (der Versand sperrte alle Entwürfe) und zehn wichtige. Die Befunde am Entwurf sind in dieser Fassung behoben, neu bewertet wurde sie nicht. Plus-Menü, Handy und Verlauf kamen danach dazu und sind noch nicht durchgesehen. Vier Befunde betreffen Bausteine der App und gehören in eigene Tickets:
+**Erste Runde**, Entwürfe und Senden: 23 von 40 Punkten, ein schwerer Befund (der Versand sperrte alle Entwürfe) und zehn wichtige, behoben.
 
-- Bei 380 px bricht die Modellwahl im Composer um.
+**Zweite Runde**, Plus-Menü, Handy und Verlauf: wieder 23 von 40, dazu eine eigene Messung im Browser. Behoben sind unter anderem:
+
+- **Getipptes ging am Handy verloren**, wenn man zitierte oder in neuem Chat fortsetzte.
+- **Der erste Tipp ging ins Leere:** Der Composer öffnete und schloss sich schon mit dem Fokus, und der Knopf rutschte unter dem Finger weg. Jetzt wecken Plus, Zähler und Senden ihn nicht, und er schließt erst nach dem Loslassen.
+- **In Ruhe war nicht zu sehen, was mitgeht.** Eine Zeile nennt es jetzt.
+- **„So geht es hinaus“ war unvollständig:** Übergabe, Ticket, Dateien und die Art des Auftrags fehlten.
+- **Dasselbe Ticket stand dreimal da.** Das erste Ticket ist jetzt die Zuordnung, und die Suche hakt Vorhandenes an.
+- **Schnellaktionen** gehen mit den Pfeiltasten, und lange Wörter sprengen nichts mehr.
+
+Neu bewertet wurde die Fassung danach nicht. Was die App selbst betrifft, gehört in eigene Tickets:
+
+- Bei schmaler Breite ragt die Modellwahl unter „Senden“ (native-agent-sessions/116); der Entwurf kürzt sie.
 - „unklar“ und „braucht dich“ haben dieselbe Farbe; nur das Wort trennt sie.
 - Das Textfeld hat keinen eigenen Fokusring.
 - Gekürzte Titel in der Chatliste zeigen den vollen Titel nicht.
+- Der Plus-Knopf nennt für Vorleser noch die Dateisuche; der Entwurf überschreibt das.
 
 ## Nicht dabei
 
@@ -76,4 +88,4 @@ Die Wahl des Agenten (133), gespeicherte eigene Vorlagen, das Mikrofon, Rückfra
 
 ## Geprüft
 
-Mit Playwright durchgeklickt, 116 Prüfungen: Neuladen, Wechsel während des Sendens, Nachtrag, Abbruch, mehrfaches Rückgängig, Ablehnung, alle Wege bei „unklar“, Terminal, Tastatur in der Liste, kein Überlauf von 320 bis 700 px. Dazu Suche, Schnellaktionen, Angaben, Kapsel, Zähler, Zitat, Enter am Handy und Ziele ab 44 px. Beim Senden verschiebt sich das Feld um 0 px, der Fokus bleibt. Nicht geprüft: ein echter Vorleser, zwei echte Fenster, die laufende App.
+Mit Playwright durchgeklickt, 128 Prüfungen, dazu 57 an der Handyseite: Neuladen, Wechsel während des Sendens, Nachtrag, Abbruch, mehrfaches Rückgängig, Ablehnung, alle Wege bei „unklar“, Terminal, Tastatur in der Liste, kein Überlauf von 320 bis 700 px. Dazu Suche, Schnellaktionen, Angaben, Kapsel, Zähler, Zitat, Enter am Handy und Ziele ab 44 px. Beim Senden verschiebt sich das Feld um 0 px, der Fokus bleibt. Nicht geprüft: ein echter Vorleser, zwei echte Fenster, die laufende App.

@@ -4,23 +4,35 @@
  * der Agent vorgeht. Höchstens zwei Ebenen, jede Zeile nennt ihren Stand, und am Ende steht, was wirklich hinausgeht. Dasselbe Menü am Rechner und am Handy, dort mit größeren Zeilen.
  */
 import { ArrowLeft, Bug, Check, ChevronRight, CircleHelp, Eye, Files, FileText, GitFork, Hammer, ListChecks, MessageCircleQuestion, PenLine, Route, Layers, Search, SearchCheck, Sparkles, SquarePlus, Target } from '@lucide/vue'
-import { computed, nextTick, onMounted, ref, useTemplateRef, type Component } from 'vue'
+import { computed, nextTick, onMounted, ref, useTemplateRef, watch, type Component } from 'vue'
 import NativePopover from '@src/renderer/src/components/sessions/NativePopover.vue'
 import { menuKey } from '@src/renderer/src/menus/menu-keyboard'
 import { fieldIds, kinds, results, withKind, type Brief, type FieldId, type KindId } from './auftrag'
 import type { Ort, QuickId } from './einsatz'
-import { search, type Hit } from './projekt'
+import { search, type Hit, type HitKind } from './projekt'
 import type { texts } from './texte'
 
-const props = defineProps<{ anchor: HTMLElement; brief: Brief; place: Ort; seen: string | undefined; words: (typeof texts)['de']; outgoing: string; touch: boolean; quick: readonly QuickId[]; files: string[]; inside: string[]; filled: number; first?: 'inside' | undefined; typed?: string | undefined }>()
-const emit = defineEmits<{ change: [brief: Brief]; files: []; file: [path: string]; quick: [text: string]; compact: []; fork: []; skills: []; field: [id: FieldId]; dismiss: [] }>()
+const props = defineProps<{ anchor: HTMLElement; brief: Brief; place: Ort; seen: string | undefined; words: (typeof texts)['de']; outgoing: string; touch: boolean; quick: readonly QuickId[]; files: string[]; ticket: string; inside: string[]; filled: number; first?: 'inside' | undefined; typed?: string | undefined }>()
+const emit = defineEmits<{ change: [brief: Brief]; files: []; file: [path: string]; ticket: [number: string]; quick: [id: QuickId]; compact: []; fork: []; skills: []; field: [id: FieldId]; dismiss: [] }>()
 type Level = 'main' | 'inside' | 'kind' | 'result' | 'fields' | 'outgoing'
 const level = ref<Level>(props.first ?? 'main')
 const query = ref(props.typed ?? '')
-const found = computed(() => search(query.value))
+/** Die Art, deren Treffer alle dastehen. */
+const full = ref<HitKind>()
+watch(query, () => (full.value = undefined))
+const found = computed(() => search(query.value, full.value))
+const total = computed(() => found.value.reduce((sum, one) => sum + one.total, 0))
+const numberOf = ({ name }: Hit) => /^#(\d+)/.exec(name)?.[1] ?? ''
 const nameOf = ({ kind, name }: Hit) => `${props.words.find.one[kind]} ${name}`
-const taken = (hit: Hit) => (hit.kind === 'files' ? props.files.includes(hit.name) : props.brief.items.includes(nameOf(hit)))
-const take = (hit: Hit) => (hit.kind === 'files' ? emit('file', hit.name) : set({ items: toggle(props.brief.items, nameOf(hit)) }))
+/** Ein Ticket steht nur an einer Stelle: Das erste im neuen Chat ist seine Zuordnung, weitere gehen mit. */
+const assigned = (hit: Hit) => hit.kind === 'tickets' && !!props.ticket && numberOf(hit) === props.ticket
+const taken = (hit: Hit) => (hit.kind === 'files' ? props.files.includes(hit.name) : assigned(hit) || props.brief.items.includes(nameOf(hit)))
+function take(hit: Hit): void {
+  if (hit.kind === 'files') return emit('file', hit.name)
+  const given = props.brief.items.includes(nameOf(hit))
+  if (props.place.place && hit.kind === 'tickets' && !given && (assigned(hit) || !props.ticket)) return emit('ticket', assigned(hit) ? '' : numberOf(hit))
+  if (!assigned(hit)) set({ items: toggle(props.brief.items, nameOf(hit)) })
+}
 const field = useTemplateRef('field')
 const list = useTemplateRef('list')
 const b = computed(() => props.words.brief)
@@ -43,9 +55,12 @@ const toggle = (all: string[], one: string) => (all.includes(one) ? all.filter((
 const groups = computed((): { title: string; rows: Row[] }[] => {
   const { brief, words: w } = props
   if (query.value.trim() && level.value === 'main')
-    return found.value.map(({ kind, hits }) => ({
+    return found.value.map(({ kind, hits, total: many }) => ({
       title: w.find.kinds[kind],
-      rows: hits.map((hit) => ({ key: nameOf(hit), label: hit.name, on: taken(hit), run: () => take(hit) }))
+      rows: [
+        ...hits.map((hit) => ({ key: nameOf(hit), label: hit.name, on: taken(hit), run: () => take(hit) })),
+        ...(many > hits.length ? [{ key: `alle-${kind}`, label: w.find.all(many), run: () => showAll(kind, hits.length) }] : [])
+      ]
     }))
   const main = {
     give: {
@@ -67,7 +82,7 @@ const groups = computed((): { title: string; rows: Row[] }[] => {
       title: b.value.way,
       rows: [
         { key: 'ask', label: b.value.ask, icon: MessageCircleQuestion, on: brief.ask, run: () => set({ ask: !brief.ask }) },
-        { key: 'plan', label: b.value.plan, icon: Route, on: brief.plan, run: () => set({ plan: !brief.plan }) },
+        { key: 'plan', label: b.value.plan, icon: Route, on: brief.plan, run: () => set({ plan: !brief.plan, own: [...new Set([...brief.own, 'plan' as const])] }) },
         { key: 'skills', label: b.value.skills, icon: Sparkles, run: () => emit('skills') }
       ]
     }
@@ -85,8 +100,8 @@ const groups = computed((): { title: string; rows: Row[] }[] => {
       ] }]
     case 'result':
       return [{ title: b.value.result, rows: [
-        { key: 'free', label: b.value.free, one: true, on: !brief.result, run: () => pick({ ...brief, result: undefined }) },
-        ...results.map((id) => ({ key: id, label: b.value.results[id], one: true, on: brief.result === id, run: () => pick({ ...brief, result: id }) }))
+        { key: 'free', label: b.value.free, one: true, on: !brief.result, run: () => pick({ ...brief, result: undefined, own: brief.own.filter((one) => one !== 'result') }) },
+        ...results.map((id) => ({ key: id, label: b.value.results[id], one: true, on: brief.result === id, run: () => pick({ ...brief, result: id, own: [...new Set([...brief.own, 'result' as const])] }) }))
       ] }]
     case 'fields':
       return [{ title: b.value.more, rows: fieldIds.map((id) => ({ key: id, label: b.value.fields[id], on: id in brief.fields, run: () => emit('field', id) })) }]
@@ -100,6 +115,11 @@ const roleOf = ({ on, one }: Row) => (one ? 'menuitemradio' : on === undefined ?
 
 const rows = () => [...(list.value?.querySelectorAll<HTMLElement>('[role^="menuitem"]') ?? [])]
 const focusRow = (key?: string) => void nextTick(() => (rows().find((row) => row.dataset['key'] === key) ?? rows()[0])?.focus())
+function showAll(kind: HitKind, shown: number): void {
+  full.value = kind
+  const first = search(query.value, kind).find((one) => one.kind === kind)?.hits[shown]
+  if (first) focusRow(nameOf(first))
+}
 /** Nach einer Wahl geht es eine Ebene zurück, auf die Zeile, die den neuen Stand nennt. */
 function back(): void {
   const from = level.value
@@ -122,6 +142,11 @@ function keys(event: KeyboardEvent): void {
   if (level.value !== 'main' && (event.key === 'ArrowLeft' || event.key === 'Escape')) {
     event.preventDefault()
     event.stopPropagation()
+    // Über die Zähler geöffnet, war das Hauptmenü nie da: Esc schließt gleich.
+    if (level.value === props.first && event.key === 'Escape') {
+      props.anchor.focus()
+      return emit('dismiss')
+    }
     return back()
   }
   if (event.key === 'ArrowRight') return all[at]?.ariaHasPopup === 'menu' ? all[at].click() : undefined
@@ -130,7 +155,8 @@ function keys(event: KeyboardEvent): void {
   if (typing && event.key === 'Enter') {
     event.preventDefault()
     const hit = found.value[0]?.hits[0]
-    return hit && take(hit)
+    // Enter nimmt nur dazu; zweimal gedrückt bleibt es gewählt.
+    return hit && !taken(hit) ? take(hit) : undefined
   }
   if (typing && !['Tab', 'ArrowDown', 'ArrowUp'].includes(event.key)) return
   if (!typing && event.key === 'ArrowUp' && at === 0 && field.value) {
@@ -158,16 +184,17 @@ onMounted(() => (props.touch || props.first ? focusRow() : void nextTick(() => f
         <Search aria-hidden="true" />
         <input ref="field" v-model="query" type="search" autocomplete="off" :aria-label="words.find.field" :placeholder="words.find.field" />
       </label>
-      <p v-if="level === 'main' && query.trim() && !found.length" role="status">{{ words.find.none(query.trim()) }}</p>
-      <div v-if="level === 'main' && !query.trim()" class="schnell" role="group" :aria-label="words.quick.title">
-        <button v-for="id in quick" :key="id" type="button" class="button" @click="emit('quick', words.quick[id].text)">{{ words.quick[id].name }}</button>
-      </div>
+      <p v-if="level === 'main' && query.trim() && !found.length" aria-hidden="true">{{ words.find.none(query.trim()) }}</p>
+      <p class="visually-hidden" role="status">{{ !query.trim() ? '' : found.length ? words.find.hits(total) : words.find.none(query.trim()) }}</p>
       <ul v-if="level === 'inside'" class="schon" :aria-label="words.find.recent"><li v-for="one in inside" :key="one" class="truncate" :title="one">{{ one }}</li></ul>
-      <div ref="list" role="menu" :aria-label="b.open">
+      <div ref="list" role="menu" :aria-label="(level !== 'main' && groups[0]?.title) || b.open">
+      <div v-if="level === 'main' && !query.trim()" class="schnell" role="group" :aria-label="words.quick.title">
+        <button v-for="id in quick" :key="id" type="button" class="button" role="menuitem" tabindex="-1" @click="emit('quick', id)">{{ words.quick[id].name }}</button>
+      </div>
       <button v-if="level !== 'main'" type="button" role="menuitem" tabindex="-1" class="button quiet zurueck" @click="back"><ArrowLeft aria-hidden="true" /> {{ b.back }}</button>
       <pre v-if="level === 'outgoing'">{{ outgoing }}</pre>
-      <div v-for="group in groups" :key="group.title" role="group" :aria-label="group.title || words.outgoing">
-        <strong v-if="group.title">{{ group.title }}</strong>
+      <div v-for="group in groups" :key="group.title" role="group" :class="{ unten: !group.title && level === 'main' }" :aria-label="group.title || words.outgoing">
+        <strong v-if="group.title" role="presentation">{{ group.title }}</strong>
         <button
           v-for="row in group.rows"
           :key="row.key"
@@ -193,6 +220,16 @@ onMounted(() => (props.touch || props.first ? focusRow() : void nextTick(() => f
 </template>
 
 <style scoped>
+/* Was hinausgeht, bleibt sichtbar, auch wenn das Menü rollt. */
+@media (min-height: 560px) {
+  .unten {
+    position: sticky;
+    bottom: -6px;
+    margin-inline: -6px;
+    padding: 4px 6px 6px;
+    background: var(--composer-background);
+  }
+}
 .suche {
   position: sticky;
   z-index: 1;
@@ -231,6 +268,11 @@ onMounted(() => (props.touch || props.first ? focusRow() : void nextTick(() => f
 .suche:focus-within {
   border-bottom-color: var(--accent);
 }
+[role='group'].schnell + [role='group'] {
+  margin-top: 0;
+  padding-top: 0;
+  border-top: 0;
+}
 .schnell {
   display: flex;
   flex-wrap: wrap;
@@ -243,6 +285,7 @@ onMounted(() => (props.touch || props.first ? focusRow() : void nextTick(() => f
   padding: 0 11px;
   font-size: var(--text-s);
   border-radius: 14px;
+  outline-offset: -2px;
 }
 .touch .schnell {
   flex-wrap: nowrap;

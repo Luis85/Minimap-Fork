@@ -22,10 +22,11 @@ Nicht hier: Anbieter-Adapter, Laufeigentum und Freigaben im Hauptprozess (Native
 
 1. **Die Antwort gehört zum Composer** (18. Dezember 2026): Eingabe und Verlauf der Antworten darüber sind ein Feature. Darum steht der Chat der nativen Session ([01](issues/01-nativen-chat-im-session-feld-anzeigen.md)) hier und nicht nur die Eingabe.
 2. **Kernthemen ziehen um, Berührungen bleiben verlinkt** (18. Dezember 2026): Tickets, deren Gegenstand der Composer ist, stehen in diesem Bereich. Tickets, die ihn nur berühren, bleiben in ihrem Bereich und sind unten verlinkt.
+3. **Ein Composer und ein Verlauf für Rechner und Handy** (2. Januar 2027): dieselben Komponenten, gesteuert nach Gerät, Ort und Umfeld. Das Plus ist das Menü für den Kontext, mit Projektsuche und Schnellaktionen. Richtung vom Nutzer am Entwurf angenommen ([Plan](specs/ein-composer.md)).
 
 ## Pläne
 
-- [Ein Composer, ein Verlauf](specs/ein-composer.md): eine Komponente für Rechner und Handy, mit Kontextmenü am Plus (Tickets 05 bis 10). Entwurf, wartet auf den Nutzer.
+- [Ein Composer, ein Verlauf](specs/ein-composer.md): eine Komponente für Rechner und Handy, mit Kontextmenü am Plus (Tickets 05 bis 10). Richtung angenommen.
 
 ## Clickdummy
 

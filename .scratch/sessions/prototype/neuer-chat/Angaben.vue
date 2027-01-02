@@ -42,6 +42,7 @@ defineExpose({ focus: (id: FieldId) => box.value?.querySelector<HTMLElement>(`[d
           :value="brief.fields[id]"
           @input="set({ fields: { ...brief.fields, [id]: ($event.target as HTMLTextAreaElement).value } })"
           @keydown.enter.exact.prevent="emit('leave')"
+          @keydown.esc.stop.prevent="emit('leave')"
         />
       </label>
       <button type="button" class="weg" :aria-label="words.remove(b.fields[id])" :title="words.remove(b.fields[id])" @click="drop(id)"><X :size="13" aria-hidden="true" /></button>
@@ -58,6 +59,7 @@ defineExpose({ focus: (id: FieldId) => box.value?.querySelector<HTMLElement>(`[d
 <style scoped>
 .angaben {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 6px;
   margin-top: 8px;
   font-size: var(--text-s);
@@ -71,8 +73,9 @@ defineExpose({ focus: (id: FieldId) => box.value?.querySelector<HTMLElement>(`[d
 label {
   display: flex;
   flex: 1;
+  flex-wrap: wrap;
   min-width: 0;
-  gap: 10px;
+  gap: 0 10px;
   align-items: baseline;
   padding-left: 3px;
 }
@@ -81,8 +84,9 @@ label span {
   color: var(--composer-label);
 }
 .angabe textarea {
-  flex: 1;
+  flex: 1 1 120px;
   min-width: 0;
+  overflow-wrap: anywhere;
   min-height: 24px;
   max-height: 6lh;
   padding: 2px 0;

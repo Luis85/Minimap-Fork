@@ -3,7 +3,7 @@
  * Dateien, Modell und Rechte darunter (`draftFor`), hier stehen Ziel, Name und Herkunft.
  */
 import { filledFields, newBrief, type Brief } from './auftrag'
-import type { UmfeldId } from './einsatz'
+import { UMFELDER, type UmfeldId } from './einsatz'
 
 export type HandoverPart = 'ask' | 'latest' | 'files'
 export type Reason = 'login' | 'limit' | 'disk'
@@ -64,7 +64,7 @@ export const handover: Record<'de' | 'en', Record<HandoverPart, string>> = {
     files: 'src/anmeldung/sitzung.ts, src/anmeldung/geraet.ts'
   }
 }
-const KEY = 'neuer-chat:entwuerfe-4'
+const KEY = 'neuer-chat:entwuerfe-5'
 const LAST = 'neuer-chat:letzte-wahl'
 
 let count = 0
@@ -89,11 +89,27 @@ export const eight = (): DraftEntry[] => [...two(), ...more.map((text) => entry(
 export function remember({ target, model, effort, profile }: DraftEntry): void {
   localStorage.setItem(LAST, JSON.stringify({ target, model, effort, profile }))
 }
-export const lastChoice = (): Partial<DraftEntry> => JSON.parse(localStorage.getItem(LAST) ?? '{}') as Partial<DraftEntry>
+/** Aus dem Speicher kommt nur, was es noch gibt; sonst gelten die Vorgaben. */
+function parsed(key: string): Record<string, unknown> {
+  try {
+    const value: unknown = JSON.parse(localStorage.getItem(key) ?? '{}')
+    return typeof value === 'object' && value !== null && !Array.isArray(value) ? { ...value } : {}
+  } catch {
+    return {}
+  }
+}
+const known = (one: Partial<DraftEntry>): boolean => {
+  const target = targets.find(({ value }) => value === one.target)
+  return !!target && models[target.provider].some(({ id }) => id === one.model)
+}
+export function lastChoice(): Partial<DraftEntry> {
+  const last = parsed(LAST) as Partial<DraftEntry>
+  return known(last) ? last : {}
+}
 
 /** Ein Entwurf ohne Text, Name, Datei, Angabe und Herkunft ist leer: Er verschwindet beim Schließen. */
 export const isEmpty = ({ text, name, files, from, brief }: DraftEntry): boolean =>
-  !filledFields(brief).length && !brief.items.length && !text.trim() && !name.trim() && !files.length && !from
+  !filledFields(brief).length && !brief.items.length && !brief.kind && !text.trim() && !name.trim() && !files.length && !from
 
 export interface Saved<Chat> {
   scene: string
@@ -101,8 +117,22 @@ export interface Saved<Chat> {
   chats: Chat[]
   open?: string | undefined
 }
-export function stored<Chat>(scene: string): Saved<Chat> | undefined {
-  const saved = JSON.parse(localStorage.getItem(KEY) ?? 'null') as Saved<Chat> | null
-  return saved?.scene === scene ? saved : undefined
+/** Ein Eintrag aus einer älteren Fassung bekommt, was ihm fehlt. */
+function whole<One extends Partial<DraftEntry>>(one: One): One & DraftEntry {
+  const base = entry()
+  const { brief, around } = one
+  return {
+    ...base,
+    ...one,
+    ...(known(one) ? {} : { target: base.target, model: base.model, effort: base.effort }),
+    around: around && around in UMFELDER ? around : base.around,
+    files: one.files ?? [],
+    brief: { ...base.brief, ...brief, fields: brief?.fields ?? {}, items: brief?.items ?? [], own: brief?.own ?? [] }
+  }
+}
+export function stored<Chat extends DraftEntry>(scene: string): Saved<Chat> | undefined {
+  const saved = parsed(KEY) as Partial<Saved<Chat>>
+  if (saved.scene !== scene || !Array.isArray(saved.drafts) || !Array.isArray(saved.chats)) return undefined
+  return { scene, drafts: saved.drafts.map((one) => whole(one)), chats: saved.chats.map((one) => whole(one)), open: saved.open }
 }
 export const store = <Chat>(saved: Saved<Chat>): void => localStorage.setItem(KEY, JSON.stringify(saved))

@@ -4,7 +4,7 @@
  * Zeile. Form und Worte sind überall gleich; das Gerät ändert nur Zielgrößen und ob Aktionen immer oder erst unter der Maus da sind.
  */
 import { Copy, CornerDownRight, FileText, GitFork, Quote, Ticket } from '@lucide/vue'
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import type { DraftEntry } from './entwuerfe'
 import type { texts } from './texte'
 
@@ -13,7 +13,7 @@ export type Row =
   | { kind: 'own'; text: string; carried?: Carried | undefined }
   | { kind: 'answer'; text: string }
   | { kind: 'work'; steps: { text: string; state: 'done' | 'running' | 'failed' }[] }
-  | { kind: 'wake' }
+  | { kind: 'wake'; text?: string }
 const props = defineProps<{ rows: Row[]; words: (typeof texts)['de']; touch: boolean; /** Der Agent arbeitet noch. */ running: boolean }>()
 const emit = defineEmits<{ quote: [text: string]; fork: [text: string] }>()
 const last = computed(() => props.rows.findLastIndex(({ kind }) => kind === 'answer'))
@@ -22,18 +22,24 @@ function summary({ steps }: Extract<Row, { kind: 'work' }>): string {
   const { work } = props.words
   return [count('done') && work.done(count('done')), count('failed') && work.failed(count('failed')), count('running') && work.running(count('running'))].filter(Boolean).join(' · ')
 }
-const copy = (text: string) => void navigator.clipboard?.writeText(text).catch(() => undefined)
+const said = ref('')
+async function copy(text: string): Promise<void> {
+  said.value = ''
+  await navigator.clipboard?.writeText(text).catch(() => undefined)
+  said.value = props.words.copied
+}
 const keep = ({ carried }: Extract<Row, { kind: 'own' }>) => !!carried && !!(carried.from || carried.files.length || carried.ticket)
 </script>
 
 <template>
-  <div class="verlauf-zeilen" :class="{ touch }">
+  <div class="verlauf-zeilen" :class="{ touch }" role="log">
+    <p class="visually-hidden" role="status">{{ said }}</p>
     <template v-for="(row, index) in rows" :key="index">
       <div v-if="row.kind === 'own'" class="eigene">
         <p v-if="row.text">{{ row.text }}</p>
         <ul v-if="keep(row)">
           <li v-if="row.carried?.from"><CornerDownRight :size="13" aria-hidden="true" /> {{ words.from }} {{ row.carried.from.title }}</li>
-          <li v-for="file in row.carried?.files" :key="file"><FileText :size="13" aria-hidden="true" /> {{ file }}</li>
+          <li v-for="file in row.carried?.files" :key="file"><FileText :size="13" aria-hidden="true" /> <span class="truncate" :title="file">{{ file }}</span></li>
           <li v-if="row.carried?.ticket"><Ticket :size="13" aria-hidden="true" /> {{ words.ticket }} #{{ row.carried.ticket }}</li>
         </ul>
         <details v-if="row.carried?.extra">
@@ -41,7 +47,7 @@ const keep = ({ carried }: Extract<Row, { kind: 'own' }>) => !!carried && !!(car
           <p>{{ row.carried.extra }}</p>
         </details>
       </div>
-      <p v-else-if="row.kind === 'wake'" class="leise">{{ words.work.woken }}</p>
+      <p v-else-if="row.kind === 'wake'" class="leise">{{ row.text ?? words.work.woken }}</p>
       <details v-else-if="row.kind === 'work'" class="arbeit">
         <summary>{{ summary(row) }}</summary>
         <ul>
@@ -53,7 +59,8 @@ const keep = ({ carried }: Extract<Row, { kind: 'own' }>) => !!carried && !!(car
         <div class="taten">
           <button type="button" class="icon-button" :aria-label="words.copy" :title="words.copy" @click="copy(row.text)"><Copy aria-hidden="true" /></button>
           <button type="button" class="icon-button" :aria-label="words.quote" :title="words.quote" @click="emit('quote', row.text)"><Quote aria-hidden="true" /></button>
-          <button type="button" class="icon-button" :aria-label="words.fork" :title="words.fork" @click="emit('fork', row.text)"><GitFork aria-hidden="true" /></button>
+          <!-- Übergeben wird immer das Ende des Chats; darum steht der Weg nur an der letzten Antwort. -->
+          <button v-if="index === last" type="button" class="icon-button" :aria-label="words.fork" :title="words.fork" @click="emit('fork', row.text)"><GitFork aria-hidden="true" /></button>
         </div>
       </article>
     </template>
@@ -104,11 +111,14 @@ ul {
 li {
   display: inline-flex;
   min-width: 0;
+  max-width: 100%;
   align-items: center;
   gap: 5px;
   overflow-wrap: anywhere;
 }
 summary {
+  min-height: 24px;
+  line-height: 24px;
   cursor: pointer;
 }
 .touch summary {

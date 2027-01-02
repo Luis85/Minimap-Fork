@@ -4,23 +4,25 @@
  * wie am Handy: der Ort über dem Text, Angaben darunter, Rechte und Modell zuletzt. Den Kern stellt der Composer der App;
  * Plus-Menü und Angaben setzt der Entwurf von außen ein. Nach dem Senden bleibt dasselbe Feld stehen.
  */
-import { Bot, FileText, Folder, GitPullRequest, MessageSquare, SquareTerminal, Ticket } from '@lucide/vue'
+import { BookOpen, Bot, FileText, Folder, GitPullRequest, Layers, MessageSquare, SquareTerminal, Ticket } from '@lucide/vue'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, useTemplateRef, watch } from 'vue'
 import { entryPath, sessionIdFrom } from '@src/shared/brands'
 import type { NativeCapabilities } from '@src/shared/sessions/native-provider'
 import { remoteText } from '@src/shared/i18n/remote'
+import { useDomEvent } from '@src/renderer/src/composables/use-dom-event'
 import { currentLanguage, useMessages } from '@src/renderer/src/composables/use-i18n'
 import { useNativeChatStore } from '@src/renderer/src/stores/native-chat'
 import NativeComposer from '@src/renderer/src/components/sessions/NativeComposer.vue'
 import { handover, models, providerOf, targets, withTarget, type DraftEntry, type HandoverPart, type TargetId } from './entwuerfe'
 import Angaben from './Angaben.vue'
 import { briefText, filledFields, withKind, type Brief, type FieldId } from './auftrag'
-import { GERAETE, ORTE, QUICK_IN_CHAT, UMFELDER, type Umfeld } from './einsatz'
+import { GERAETE, ORTE, QUICK_IN_CHAT, UMFELDER, type QuickId, type Umfeld } from './einsatz'
 import Mehr from './Mehr.vue'
+import { countsOf, type Inside } from './mitgegeben'
 import type { texts } from './texte'
 import Wahl from './Wahl.vue'
 
-const props = defineProps<{ entry: DraftEntry; words: (typeof texts)['de']; started: boolean; sending: boolean; blocked: boolean; device: keyof typeof GERAETE; menuOpen?: boolean; typed?: string | undefined; inside: { files: string[]; items: string[] }; filled: number }>()
+const props = defineProps<{ entry: DraftEntry; words: (typeof texts)['de']; started: boolean; sending: boolean; blocked: boolean; device: keyof typeof GERAETE; menuOpen?: boolean; typed?: string | undefined; inside: Inside; filled: number }>()
 const emit = defineEmits<{ send: []; empty: []; compact: []; fork: []; change: [part: Partial<DraftEntry>] }>()
 const language = currentLanguage()
 const phone = remoteText(language)
@@ -55,7 +57,7 @@ watch(
   (model) => model !== draft.options?.model && (draft.options = { ...draft.options, model, effort: props.entry.effort } as Options)
 )
 const provider = computed(() => providerOf(props.entry) as NonNullable<InstanceType<typeof NativeComposer>['$props']['draftProvider']>)
-const whole = ref(false)
+const unfolded = ref(false)
 const parts: HandoverPart[] = ['ask', 'latest', 'files']
 const partWords = computed(() => messages.value.nativeContinuation.fromSession.part)
 const given = computed(() => parts.filter((part) => props.entry.from?.parts.includes(part)))
@@ -64,7 +66,7 @@ function togglePart(part: HandoverPart): void {
   if (from) emit('change', { from: { ...from, parts: parts.filter((one) => (one === part) !== from.parts.includes(one)) } })
 }
 const canSend = computed(
-  () => !props.sending && !props.blocked && !props.entry.lapsed && !!(draft.text.trim() || draft.references.length || filledFields(props.entry.brief).length)
+  () => !props.sending && !props.blocked && !props.entry.lapsed && !!(draft.text.trim() || draft.references.length || props.entry.brief.items.length || filledFields(props.entry.brief).length)
 )
 const folders = computed(() => [
   { value: 'main', name: phone.folders.main },
@@ -74,7 +76,8 @@ const folders = computed(() => [
 const tickets = [
   { value: '', name: props.words.noTicket },
   { value: '01', name: '#01 Anmeldung prüfen' },
-  { value: '02', name: '#02 CSV-Export' }
+  { value: '02', name: '#02 CSV-Export' },
+  { value: '03', name: '#03 Suche beschleunigen' }
 ]
 /** Was `@` und `/` anbieten, erfunden. */
 const catalog = {
@@ -94,14 +97,46 @@ const frame = useTemplateRef('frame')
 const spot = shallowRef<HTMLElement>()
 const plus = shallowRef<HTMLButtonElement>()
 const open = ref(false)
+/**
+ * Offen ist der Composer, sobald jemand hineinschreibt oder etwas wählt. Plus, Senden und die Zähler wecken ihn nicht schon
+ * mit dem Fokus: Sonst spränge der Knopf unter dem Finger weg, und der erste Tipp ginge verloren.
+ */
+const awake = ref(false)
+function wake({ target }: FocusEvent): void {
+  if (!(target instanceof Element)) return
+  if (!target.closest('.add, .send, .anfaenge, .gewaehlt')) awake.value = true
+  // In einer wischbaren Reihe kommt ein angeschnittener Knopf mit dem Fokus ganz herein.
+  if (target.closest('.anfaenge, .ziel')) target.scrollIntoView({ block: 'nearest', inline: 'center' })
+}
+/** Ein gedrückter Finger zielt noch auf etwas: Erst wenn er loslässt, geht der Composer zu. Sonst rutschte das Ziel weg. */
+let pressed = false
+useDomEvent('document', 'mousedown', () => (pressed = true), { capture: true })
+useDomEvent('document', 'mouseup', () => (pressed = false), { capture: true })
+const whole = useTemplateRef('whole')
+function settle(): void {
+  if (!whole.value?.contains(document.activeElement)) awake.value = false
+}
+function rest({ relatedTarget }: FocusEvent): void {
+  if (relatedTarget instanceof Node && whole.value?.contains(relatedTarget)) return
+  if (pressed) document.addEventListener('mouseup', () => window.setTimeout(settle), { once: true })
+  else window.setTimeout(settle)
+}
+/** Was gerade geschah und nicht von selbst vorgelesen wird. */
+const said = ref('')
 /** Die Ebene, auf der das Menü beginnt: über die Zähler gleich bei dem, was schon im Chat ist. */
 const first = ref<'inside'>()
 const quick = computed(() => (props.started ? QUICK_IN_CHAT : UMFELDER[props.entry.around].quick))
 /** Eine Schnellaktion füllt das Feld, sie sendet nicht; was schon dasteht, bleibt davor. */
-function fill(text: string): void {
+function fill(id: QuickId): void {
   open.value = false
-  draft.text = [draft.text.trim(), text].filter(Boolean).join('\n\n')
-  void nextTick(focus)
+  const { text } = props.words.quick[id]
+  if (!draft.text.includes(text)) draft.text = [draft.text.trim(), text].filter(Boolean).join('\n\n')
+  if (id === 'ticket') setBrief({ ...props.entry.brief, writes: true })
+  said.value = ''
+  void nextTick(() => {
+    focus()
+    said.value = props.words.quick.filled
+  })
 }
 const files = computed(() => draft.references.flatMap((one) => (one.kind === 'file' ? [String(one.entry)] : [])))
 function toggleFile(path: string): void {
@@ -111,14 +146,8 @@ function toggleFile(path: string): void {
 }
 /** Was der Chat schon hat, als Zähler über dem Feld. */
 const counters = computed(() => {
-  const { files: given, items } = props.inside
-  const { find } = props.words
-  const count = (kind: 'tickets' | 'pulls') => items.filter((one) => one.startsWith(find.one[kind])).length
-  return [
-    { name: find.kinds.files, icon: FileText, count: given.length },
-    { name: find.kinds.tickets, icon: Ticket, count: count('tickets') },
-    { name: find.kinds.pulls, icon: GitPullRequest, count: count('pulls') }
-  ].filter((one) => one.count)
+  const icons = { files: FileText, tickets: Ticket, pulls: GitPullRequest, pages: BookOpen, chats: MessageSquare, contexts: Layers }
+  return countsOf(props.inside, props.words).map(({ kind, count }) => ({ name: props.words.find.kinds[kind], icon: icons[kind], count }))
 })
 function showInside(): void {
   first.value = 'inside'
@@ -133,9 +162,11 @@ function press(event: MouseEvent): void {
   event.preventDefault()
   first.value = undefined
   open.value = !open.value
+  if (!open.value) plus.value.focus()
 }
 function upload(): void {
   open.value = false
+  focus()
   frame.value?.querySelector<HTMLInputElement>('input[type="file"]')?.click()
 }
 async function skills(): Promise<void> {
@@ -161,21 +192,43 @@ function start(kind: Parameters<typeof withKind>[1]): void {
 function keys(event: KeyboardEvent): void {
   if (event.key === 'Enter' && machine.value.enter === 'line' && event.target instanceof HTMLTextAreaElement && !event.target.dataset['field']) event.stopPropagation()
 }
-const starters = computed(() => place.value.starters && !props.sending && !props.entry.from && !props.entry.brief.kind && !draft.text.trim() && !draft.references.length)
+const starters = computed(() => place.value.starters && !props.sending && !props.entry.from && !props.entry.brief.kind)
 /** Eine fertige Änderung verträgt sich nicht mit „Nur lesen“. Rechte ändert nur der Nutzer, darum steht der Weg daneben. */
-const locked = computed(() => props.entry.brief.result === 'change' && draft.options?.profile === 'read-only' && !props.sending)
+const locked = computed(() => (props.entry.brief.result === 'change' || (props.entry.brief.writes && !!draft.text.trim())) && draft.options?.profile === 'read-only' && !props.sending)
 const allow = () => void (draft.options = { ...draft.options, profile: 'approval' } as Options)
-const outgoing = computed(() => [draft.text.trim(), briefText(props.entry.brief, props.words.brief)].filter(Boolean).join('\n\n'))
+/** Alles, was hinausgeht, in der Reihenfolge, in der der Agent es liest. */
+const outgoing = computed(() => {
+  const { from, ticket, brief } = props.entry
+  const w = props.words
+  const before = props.started
+    ? []
+    : [
+        from && given.value.length && [`${w.from} ${from.title}`, ...given.value.map((part) => `${partWords.value[part]}: ${handover[language][part]}`)].join('\n'),
+        ticket && `${w.ticket} #${ticket}`
+      ]
+  return [...before, files.value.length && `${w.find.kinds.files}: ${files.value.join(', ')}`, draft.text.trim(), briefText(brief, w.brief)].filter(Boolean).join('\n\n')
+})
+/** In Ruhe in einer Zeile, was gewählt ist: Die Kapsel verdeckt es, hinaus geht es trotzdem. */
+const chosen = computed(() => {
+  const { brief, from } = props.entry
+  const details = filledFields(brief).length
+  const things = brief.items.length + (brief.seen ? 1 : 0) + (from && !props.started ? 1 : 0)
+  const w = props.words
+  return [brief.kind && w.brief.kinds[brief.kind], details && w.details(details), files.value.length && (files.value.length === 1 ? w.file : w.files(files.value.length)), things && w.things(things), locked.value && w.readOnly].filter(Boolean).join(' · ')
+})
 onMounted(() => {
   plus.value = frame.value?.querySelector<HTMLButtonElement>('button.add') ?? undefined
   const actions = frame.value?.querySelector('.actions')
   const div = document.createElement('div')
   actions?.before(div)
   spot.value = div
-  plus.value?.setAttribute('aria-haspopup', 'menu')
+  // Der Knopf der App nennt noch die Dateisuche; hier öffnet er das Menü.
+  for (const [name, value] of Object.entries({ 'aria-haspopup': 'dialog', 'aria-label': props.words.brief.open, title: props.words.brief.open })) plus.value?.setAttribute(name, value)
+  plus.value?.removeAttribute('aria-controls')
   if (props.menuOpen) window.setTimeout(() => (open.value = true), 300)
 })
 onBeforeUnmount(() => spot.value?.remove())
+watch([open, plus], () => plus.value?.setAttribute('aria-expanded', String(open.value)), { flush: 'post' })
 watch(
   () => props.sending,
   (now) => plus.value && ((plus.value.disabled = now), now && (open.value = false)),
@@ -184,7 +237,8 @@ watch(
 </script>
 
 <template>
-  <div class="composer" :class="{ entwurf: !started, touch: machine.touch, offen: open, ruht: !canSend && !filledFields(entry.brief).length, steht: !!draft.text }">
+  <div ref="whole" class="composer" :class="{ entwurf: !started, touch: machine.touch, wach: awake, offen: open, ruht: !canSend && !chosen && !entry.ticket, steht: !!draft.text }" @focusin="wake" @focusout="rest">
+    <p class="visually-hidden" role="status">{{ said }}</p>
     <section v-if="entry.from && !started && !sending" class="herkunft" :aria-label="words.from">
       <p class="quelle">
         <span>{{ words.from }} <strong>{{ entry.from.title }}</strong></span>
@@ -192,11 +246,11 @@ watch(
       <div class="teile">
         <label v-for="part in parts" :key="part"><input type="checkbox" :checked="entry.from.parts.includes(part)" @change="togglePart(part)" /> {{ partWords[part] }}</label>
       </div>
-      <div v-if="given.length" class="text" :class="{ whole }">
+      <div v-if="given.length" class="text" :class="{ whole: unfolded }">
         <p v-for="part in given" :key="part">{{ handover[language][part] }}</p>
       </div>
-      <button v-if="given.length" type="button" class="button quiet mehr" :aria-expanded="whole" @click="whole = !whole">
-        {{ whole ? words.showLess : words.showAll }}
+      <button v-if="given.length" type="button" class="button quiet mehr" :aria-expanded="unfolded" @click="unfolded = !unfolded">
+        {{ unfolded ? words.showLess : words.showAll }}
       </button>
     </section>
     <slot name="notice" />
@@ -210,6 +264,7 @@ watch(
     <div v-if="place.inside && counters.length" class="anfaenge">
       <button v-for="one in counters" :key="one.name" type="button" class="button zaehler" aria-haspopup="menu" @click="showInside"><component :is="one.icon" :size="14" aria-hidden="true" /> {{ one.name }} <span>· {{ one.count }}</span></button>
     </div>
+    <button v-if="chosen" type="button" class="gewaehlt" @click="focus"><span class="truncate">{{ chosen }}</span></button>
     <div ref="frame" class="rahmen" @click.capture="press" @keydown.capture="keys">
       <div v-if="place.place" class="ziel">
         <Wahl :label="phone.folder" :icon="Folder" :value="entry.folder" :options="folders" :differs="entry.folder !== 'main'" :disabled="sending" @pick="emit('change', { folder: $event as DraftEntry['folder'] })" />
@@ -254,12 +309,14 @@ watch(
         @change="setBrief"
         :quick="quick"
         :files="files"
+        :ticket="started ? '' : entry.ticket"
         :inside="[...inside.items, ...inside.files]"
         :filled="filled"
         :first="first"
         :typed="typed"
         @files="upload"
         @file="toggleFile"
+        @ticket="emit('change', { ticket: $event })"
         @quick="fill"
         @compact="((open = false), emit('compact'))"
         @fork="((open = false), emit('fork'))"
@@ -360,6 +417,47 @@ watch(
   margin-inline-start: -11px;
   font-size: var(--text-s);
 }
+/* Nur in Ruhe zu sehen; offen stehen Angaben und Chips selbst da. */
+.gewaehlt {
+  display: none;
+  min-width: 0;
+  padding: 0 14px;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--text-s);
+  text-align: left;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.touch:not(.wach, .offen) .gewaehlt {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+}
+/* Auf schmalen Handys gibt die Modellwahl nach, statt unter „Senden“ zu geraten. */
+.touch .rahmen :deep(.native-options > .selection) {
+  flex: 0 1 auto;
+  flex-wrap: nowrap;
+  max-width: calc(100% - 48px);
+  overflow: hidden;
+  white-space: nowrap;
+}
+@media (max-width: 374px) {
+  .touch .rahmen :deep(:is(.access .truncate, .selection .level)) {
+    display: none;
+  }
+}
+/* Ist die Bildschirmtastatur offen, rollen die Angaben; Senden bleibt sichtbar. */
+@media (max-height: 560px) {
+  .touch .vorschlaege {
+    display: none;
+  }
+  .touch .rahmen :deep(.angaben) {
+    max-height: 100px;
+    overflow-y: auto;
+  }
+}
 /* „Was ich gerade sehe“ steht im Menü am Plus; ein zweiter Knopf dafür entfällt. */
 .rahmen :deep(.glance) {
   display: none;
@@ -453,7 +551,7 @@ watch(
  * In Ruhe eine Kapsel mit einer Zeile: Plus, Text, Senden. Sie öffnet sich mit dem Fokus. Am Rechner nur, solange nichts
  * dasteht; am Handy immer, denn dort zählt die Höhe.
  */
-.composer:is(.touch, .ruht):not(:focus-within, .offen) {
+.composer:is(.touch, .ruht):not(.wach, .offen) {
   & :is(.ziel, .sperre, .vorschlaege) {
     display: none;
   }
@@ -498,10 +596,10 @@ watch(
     height: 36px;
   }
 }
-.composer.touch:not(:focus-within, .offen) .rahmen :deep(.editor textarea) {
+.composer.touch:not(.wach, .offen) .rahmen :deep(.editor textarea) {
   height: 44px;
 }
-.composer.touch:not(:focus-within, .offen) .rahmen :deep(:is(.add, .send)) {
+.composer.touch:not(.wach, .offen) .rahmen :deep(:is(.add, .send)) {
   width: 44px;
   height: 44px;
 }

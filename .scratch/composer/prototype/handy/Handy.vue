@@ -24,10 +24,11 @@ import { useNativeChatStore } from '@src/renderer/src/stores/native-chat'
 import 'virtual:phone-ui'
 import '@src/renderer/src/phone/phone.css'
 import './entwurf.css'
-import { briefText, isPlain, newBrief, withKind } from '../../../sessions/prototype/neuer-chat/auftrag'
+import { briefText, newBrief, nextBrief, withKind } from '../../../sessions/prototype/neuer-chat/auftrag'
 import Composer from '../../../sessions/prototype/neuer-chat/Composer.vue'
 import { UMFELDER, type UmfeldId } from '../../../sessions/prototype/neuer-chat/einsatz'
 import { entry, lastChoice, remember, type DraftEntry } from '../../../sessions/prototype/neuer-chat/entwuerfe'
+import { insideOf } from '../../../sessions/prototype/neuer-chat/mitgegeben'
 import { texts } from '../../../sessions/prototype/neuer-chat/texte'
 import Verlauf, { type Row } from '../../../sessions/prototype/neuer-chat/Verlauf.vue'
 
@@ -99,22 +100,20 @@ const chats = ref<Chat[]>(samples())
 const tab = ref<Tab>('chats')
 const open = ref<string>()
 /** Je Ort ein angefangener Chat, wie heute am Handy. */
-const drafts = ref({ list: begin('projekt'), pull: begin('aenderungen') })
+const drafts = ref<{ list: DraftEntry; pull: DraftEntry; fork?: DraftEntry | undefined }>({ list: begin('projekt'), pull: begin('aenderungen') })
+/** Die Fortsetzung eines Chats ist ein eigener Entwurf; was unter der Liste angefangen ist, bleibt dort. */
+const forking = ref(false)
 const pullOpen = ref(false)
 const sending = ref(false)
 let timer = 0
 
 const chat = computed(() => (tab.value === 'chats' ? chats.value.find(({ row }) => row.id === open.value) : undefined))
-const spot = computed((): 'list' | 'pull' => (tab.value === 'pulls' ? 'pull' : 'list'))
-const current = computed(() => chat.value?.entry ?? drafts.value[spot.value])
-const detail = computed(() => !!chat.value || sending.value || (tab.value === 'pulls' && pullOpen.value))
+const spot = computed((): 'list' | 'pull' | 'fork' => (tab.value === 'pulls' ? 'pull' : forking.value ? 'fork' : 'list'))
+const current = computed(() => chat.value?.entry ?? drafts.value[spot.value] ?? drafts.value.list)
+const detail = computed(() => !!chat.value || sending.value || forking.value || (tab.value === 'pulls' && pullOpen.value))
 const sent = ref<Row>()
 const context = computed((): RemoteContext | undefined => chat.value && { used: chat.value.filled * 2000, limit: 200_000, fraction: chat.value.filled / 100, level: 1, current: true })
-const inside = computed(() => {
-  const given = chat.value?.messages.flatMap((one) => (one.kind === 'own' && one.carried ? [one.carried] : [])) ?? []
-  const items = given.flatMap(({ items: some = [], ticket }) => [...(ticket ? [`${w.find.one.tickets} #${ticket}`] : []), ...some])
-  return { files: [...new Set(given.flatMap(({ files }) => files))], items: [...new Set(items)] }
-})
+const inside = computed(() => insideOf(chat.value?.messages ?? [], w))
 const composer = useTemplateRef<InstanceType<typeof Composer>>('composer')
 const scroller = useTemplateRef<HTMLElement>('end')
 const toEnd = () => void nextTick(() => scroller.value?.scrollIntoView({ block: 'end' }))
@@ -124,6 +123,7 @@ watch(
   (name) => {
     window.clearTimeout(timer)
     sending.value = false
+    forking.value = false
     chats.value = samples()
     drafts.value = { list: begin('projekt'), pull: begin('aenderungen') }
     if (name === 'auftrag') drafts.value.list = { ...drafts.value.list, text: 'Der Download bricht ab.', brief: withKind(newBrief(), 'fix') }
@@ -140,7 +140,7 @@ const change = (part: Partial<DraftEntry>): void => void Object.assign(current.v
 const own = (one: DraftEntry, text: string, files: string[]): Row => ({
   kind: 'own',
   text,
-  carried: { from: undefined, files, ticket: one.ticket, items: [...one.brief.items], extra: isPlain(one.brief) ? '' : briefText(one.brief, w.brief) }
+  carried: { from: undefined, files, ticket: one.ticket, items: [...one.brief.items], extra: briefText(one.brief, w.brief) }
 })
 function answer(one: Chat): void {
   window.setTimeout(() => {
@@ -161,7 +161,7 @@ function send(): void {
   if (chat.value) {
     chat.value.messages.push(message)
     chat.value.row.status = 'running'
-    one.brief = newBrief()
+    one.brief = nextBrief(one.brief)
     answer(chat.value)
     return toEnd()
   }
@@ -171,8 +171,10 @@ function send(): void {
   timer = window.setTimeout(() => {
     remember(one)
     const title = one.name || (message.kind === 'own' && message.text.split('\n')[0]) || Object.values(one.brief.fields).find(Boolean) || w.newChat
-    chats.value.unshift({ row: remoteRow(one.id, title, 'running', one.target === 'codex' ? 'codex' : 'claude', 0), entry: { ...one, name: title, brief: newBrief() }, filled: 2, messages: [message] })
-    drafts.value[from] = begin(from === 'pull' ? 'aenderungen' : 'projekt')
+    chats.value.unshift({ row: remoteRow(one.id, title, 'running', one.target === 'codex' ? 'codex' : 'claude', 0), entry: { ...one, name: title, brief: nextBrief(one.brief) }, filled: 2, messages: [message] })
+    if (from === 'fork') drafts.value.fork = undefined
+    else drafts.value[from] = begin(from === 'pull' ? 'aenderungen' : 'projekt')
+    forking.value = false
     sending.value = false
     tab.value = 'chats'
     open.value = one.id
@@ -186,6 +188,7 @@ function show(id: string): void {
 function back(): void {
   open.value = undefined
   pullOpen.value = false
+  forking.value = false
 }
 function toTab(next: Tab): void {
   if (next !== 'chats' && next !== 'pulls') return
@@ -194,14 +197,23 @@ function toTab(next: Tab): void {
 }
 function quote(text: string): void {
   const draft = field(current.value)
-  draft.text = `${text.replace(/^/gm, '> ')}\n\n`
+  draft.text = [draft.text.trim(), `${text.replace(/^/gm, '> ')}\n\n`].filter(Boolean).join('\n\n')
   composer.value?.focus()
+}
+function compact(): void {
+  const one = chat.value
+  if (!one) return
+  const to = Math.min(one.filled, 6)
+  one.messages.push({ kind: 'wake', text: w.find.compacted(one.filled, to) })
+  one.filled = to
+  toEnd()
 }
 function fork(): void {
   const title = chat.value?.row.title
   if (!title) return
   back()
-  drafts.value.list = { ...begin('projekt'), from: { title, parts: ['ask', 'latest'] } }
+  drafts.value.fork = { ...begin('projekt'), from: { title, parts: ['ask', 'latest'] } }
+  forking.value = true
   void nextTick(() => composer.value?.focus())
 }
 </script>
@@ -216,6 +228,7 @@ function fork(): void {
           </template>
           <ScreenContent>
             <template v-if="tab === 'chats'">
+              <RowButton v-if="drafts.fork" :title="drafts.fork.text.split('\n')[0] || drafts.fork.from?.title || w.newChat" @click="forking = true"><span>{{ w.draft }}</span><span>{{ w.fromShort }}</span></RowButton>
               <SessionRow v-for="one in chats" :key="one.row.id" :row="one.row" :without="['project']" @open="show(one.row.id)" />
             </template>
             <RowButton v-else :title="pullTitle" @click="pullOpen = true"><span>{{ w.files(3) }}</span></RowButton>
@@ -289,7 +302,7 @@ function fork(): void {
                 @send="send"
                 @empty="send"
                 @change="change"
-                @compact="chat && (chat.filled = 6)"
+                @compact="compact"
                 @fork="fork"
               />
             </ScreenDock>

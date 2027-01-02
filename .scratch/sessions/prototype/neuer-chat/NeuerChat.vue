@@ -18,9 +18,10 @@ import type { Session } from '@src/shared/session'
 import { asSession, chats as sampleChats } from '../chat-status/daten'
 import { shown, useDraftWords, type DraftStatus } from '../chat-status/woerter'
 import '../chat-status/status.css'
-import { briefText, filledFields, isPlain, newBrief, withKind } from './auftrag'
+import { briefText, filledFields, newBrief, nextBrief, withKind } from './auftrag'
 import Composer from './Composer.vue'
 import Liste from './Liste.vue'
+import { insideOf } from './mitgegeben'
 import Verlauf, { type Carried, type Row } from './Verlauf.vue'
 import { UMFELDER, type UmfeldId } from './einsatz'
 import { eight, entry, isEmpty, lastChoice, providerOf, remember, store, stored, two, withTarget, type DraftEntry, type Reason } from './entwuerfe'
@@ -75,7 +76,7 @@ const sendingIds = computed(() => new Set(sends.keys()))
 const listed = computed(() => drafts.value.filter((one) => !isEmpty(one) || one.id === open.value))
 const firstLine = ({ name, text, files, from, brief }: DraftEntry): string =>
   name.trim() || text.trim().split('\n')[0] || filledFields(brief)[0]?.[1] || from?.title || files[0] || w.newChat
-const carriedBy = ({ from, files, ticket, brief }: DraftEntry): Carried => ({ from, files: [...files], ticket, items: [...brief.items], extra: isPlain(brief) ? '' : briefText(brief, w.brief) })
+const carriedBy = ({ from, files, ticket, brief }: DraftEntry): Carried => ({ from, files: [...files], ticket, items: [...brief.items], extra: briefText(brief, w.brief) })
 const focus = () => void nextTick(() => composer.value?.focus())
 
 const samples = (): Chat[] =>
@@ -105,11 +106,16 @@ const longChat = (): Chat => ({
   ]
 })
 /** Was der Chat bisher bekam, für Zähler und Menü. */
-const inside = computed(() => {
-  const given = chat.value?.messages.flatMap((one) => (one.kind === 'own' && one.carried ? [one.carried] : [])) ?? []
-  const items = given.flatMap(({ items: some = [], ticket }) => [...(ticket ? [`${w.find.one.tickets} #${ticket}`] : []), ...some])
-  return { files: [...new Set(given.flatMap(({ files }) => files))], items: [...new Set(items)] }
-})
+const inside = computed(() => insideOf(chat.value?.messages ?? [], w))
+/** Erledigt es und sagt es dort, wo der Nutzer gerade liest. */
+function compact(): void {
+  const one = chat.value
+  if (!one) return
+  const to = Math.min(one.filled, 6)
+  one.messages.push({ kind: 'wake', text: w.find.compacted(one.filled, to) })
+  one.filled = to
+  focus()
+}
 function quote(text: string): void {
   const field = chat.value && fields.draftFor(identity(chat.value.id))
   if (!field) return
@@ -238,8 +244,8 @@ function settle(one: DraftEntry): void {
   timers.delete(one.id)
   remember(one)
   drafts.value = drafts.value.filter((other) => other.id !== one.id)
-  const begun = one.text.trim() || one.files.length || one.from || filledFields(one.brief).length
-  chats.value = [{ ...one, brief: newBrief(), state: 'running', ago: 0, filled: 2, messages: begun ? [{ kind: 'own', text: one.text, carried: carriedBy(one) }] : [] }, ...chats.value]
+  const begun = one.text.trim() || one.files.length || one.from || one.brief.items.length || filledFields(one.brief).length
+  chats.value = [{ ...one, brief: nextBrief(one.brief), state: 'running', ago: 0, filled: 2, messages: begun ? [{ kind: 'own', text: one.text, carried: carriedBy(one) }] : [] }, ...chats.value]
   answer(one.id)
 }
 /** Abgelehnt oder abgebrochen: Text, Dateien und Wahl stehen wieder im Feld, ein Nachtrag darunter. */
@@ -288,11 +294,12 @@ function follow(): void {
   if (!one || !field) return
   const files = field.references.flatMap((ref) => (ref.kind === 'file' ? [String(ref.entry)] : []))
   one.messages.push({ kind: 'own', text: field.text, carried: { ...carriedBy({ ...one, ticket: '', from: undefined }), files } })
-  one.brief = newBrief()
+  one.brief = nextBrief(one.brief)
   one.state = 'running'
   field.text = ''
   field.references = []
   answer(one.id)
+  focus()
 }
 function endOld(): void {
   if (chat.value) chat.value.old = 'ended'
@@ -412,7 +419,7 @@ const spoken = computed(() => {
           :typed="scene === 'suche' ? 'csv' : ''"
           :inside="inside"
           :filled="chat?.filled ?? 0"
-          @compact="chat && (chat.filled = 6)"
+          @compact="compact"
           @fork="fork"
           @send="chat ? follow() : send(current.id)"
           @empty="send(current.id)"

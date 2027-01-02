@@ -25,4 +25,4 @@ Der Nutzer will den Composer als zentrales Bedienelement, auch für Menschen ohn
 
 ## Comments
 
-- 2027-01-02, UX Designer: Gebaut, siehe [neuer-chat](../../sessions/prototype/neuer-chat/README.md). Dazu auf Wunsch des Nutzers die echte Handyseite: [handy](../prototype/handy/README.md). Eine unabhängige Durchsicht der neuen Teile steht aus.
+- 2027-01-02, UX Designer: Gebaut, siehe [neuer-chat](../../sessions/prototype/neuer-chat/README.md). Dazu auf Wunsch des Nutzers die echte Handyseite: [handy](../prototype/handy/README.md). Der Nutzer hat die Richtung angenommen. Die unabhängige Durchsicht ergab 23 von 40; die Befunde am Entwurf sind behoben, siehe README.

@@ -1,6 +1,6 @@
 # Ein Composer, ein Verlauf
 
-**Stand:** Entwurf vom 2. Januar 2027, wartet auf die Entscheidung des Nutzers. Clickdummys: [Rechner](../../sessions/prototype/neuer-chat/README.md) und [Handyseite](../prototype/handy/README.md), beide aus denselben Dateien.
+**Stand:** Entwurf vom 2. Januar 2027, Richtung am selben Tag vom Nutzer angenommen; die offenen Fragen unten sind es nicht. Clickdummys: [Rechner](../../sessions/prototype/neuer-chat/README.md) und [Handyseite](../prototype/handy/README.md), beide aus denselben Dateien.
 
 ## Ziel
 
@@ -55,6 +55,10 @@ Drei Angaben bestimmen, was er zeigt ([einsatz.ts](../../sessions/prototype/neue
 - **Rechte ändert nur der Nutzer:** Verlangt ein Auftrag eine Änderung und der Agent darf nur lesen, steht der Weg daneben.
 - **Ein Auftrag gilt für eine Nachricht.** Danach beginnt das Feld wieder mit den Vorgaben.
 - **Leere Angaben gehen nicht mit.**
+- **Nichts rutscht weg:** Der Composer öffnet beim Schreiben und schließt erst nach dem Loslassen. Ein Tipp trifft, worauf er zielt.
+- **Was gewählt ist, bleibt sichtbar,** auch in Ruhe.
+- **Eigene Wahl geht vor:** Eine andere Auftragsart überschreibt weder Ausgefülltes noch ein selbst gewähltes Ergebnis.
+- **Ein Ticket steht einmal da:** Das erste im neuen Chat ist seine Zuordnung.
 
 ## Der Verlauf
 
@@ -62,11 +66,13 @@ Ein Zeilenmodell und eine Komponente ([Verlauf.vue](../../sessions/prototype/neu
 
 ## Offene Fragen
 
-1. **Nutzer:** Gilt „Bei Unklarem nachfragen“ überall als Vorgabe? Empfehlung: ja, im Menü abschaltbar. Jede Nachricht trägt dann einen Satz mehr, auch kurze im laufenden Chat.
+1. **Nutzer:** Gilt „Bei Unklarem nachfragen“ überall als Vorgabe? Empfehlung: ja, im Menü abschaltbar. Der Satz geht nur mit der ersten Nachricht hinaus und wieder, wenn der Nutzer es ändert.
 2. **Nutzer:** Füllen Schnellaktionen nur das Feld? Empfehlung: ja. Die heutigen in der rechten Seitenleiste senden sofort und würden sich angleichen.
 3. **Architekt:** Wo liegt die gemeinsame Komponente, und wer übersetzt beide Verläufe in ein Zeilenmodell? Das Handy bekommt seinen Verlauf fertig vom Rechner.
 4. **Nutzer:** Öffnet der Kreis im Kopf des Handys „Im Chat“ statt „Mehr zum Chat“? Empfehlung: ja, die übrigen Angaben ziehen ins Menü „⋯“.
-5. **Product Manager:** Ziehen Inbox und Pull Requests mit um oder später?
+5. **Nutzer:** Soll „Etwas bauen“ gleich „Mit Freigabe“ vorschlagen? Empfehlung: nein, der Hinweis „Der Agent darf nur lesen“ mit Knopf genügt; Rechte ändert nur der Nutzer.
+6. **Nutzer:** Bekommen Fachwörter im Menü einfachere Namen, etwa „Platz schaffen“ statt „Verdichten“? Empfehlung: ja, dann aber überall in der App und im Glossar.
+7. **Product Manager:** Ziehen Inbox und Pull Requests mit um oder später?
 
 ## Tickets
 

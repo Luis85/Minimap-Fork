@@ -14,6 +14,8 @@ const all: Hit[] = [
   { kind: 'files', name: 'src/anmeldung/sitzung.ts' },
   { kind: 'files', name: 'src/anmeldung/geraet.ts' },
   { kind: 'files', name: 'daten/beispiel.csv' },
+  { kind: 'files', name: 'src/anmeldung/formular.vue' },
+  { kind: 'files', name: 'src/anmeldung/sitzung.test.ts' },
   { kind: 'pages', name: 'Aufbau der Berichte', also: 'docs csv export' },
   { kind: 'pages', name: 'Regeln für Anmeldungen' },
   { kind: 'chats', name: 'Sitzungsdauer klären', also: 'anmeldung' },
@@ -24,10 +26,15 @@ const all: Hit[] = [
   { kind: 'contexts', name: 'Berichte 2027', also: 'export csv' }
 ]
 export const hitKinds: HitKind[] = ['tickets', 'files', 'pages', 'chats', 'pulls', 'contexts']
-/** Alle Wörter müssen vorkommen; je Gruppe höchstens drei, damit jede Art sichtbar bleibt. */
-export function search(query: string): { kind: HitKind; hits: Hit[] }[] {
+/** Alle Wörter müssen vorkommen; je Gruppe höchstens drei, damit jede Art sichtbar bleibt, außer der aufgeklappten (`full`). */
+export function search(query: string, full?: HitKind): { kind: HitKind; hits: Hit[]; total: number }[] {
   const words = query.toLocaleLowerCase().split(/\s+/).filter(Boolean)
   if (!words.length) return []
   const found = all.filter(({ name, also = '' }) => words.every((word) => `${name} ${also}`.toLocaleLowerCase().includes(word)))
-  return hitKinds.map((kind) => ({ kind, hits: found.filter((one) => one.kind === kind).slice(0, 3) })).filter(({ hits }) => hits.length)
+  return hitKinds
+    .map((kind) => {
+      const hits = found.filter((one) => one.kind === kind)
+      return { kind, hits: kind === full ? hits : hits.slice(0, 3), total: hits.length }
+    })
+    .filter(({ total }) => total)
 }

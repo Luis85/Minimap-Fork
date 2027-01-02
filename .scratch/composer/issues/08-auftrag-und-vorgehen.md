@@ -14,7 +14,7 @@ Die Texte an den Agenten kommen aus dem Katalog der Prompttexte und lassen sich 
 
 ## Abnahmekriterien
 
-- [ ] Jede Auftragsart setzt Ergebnis und Vorgehen und zeigt höchstens zwei Angaben. Ein Wechsel behält Ausgefülltes.
+- [ ] Jede Auftragsart setzt Ergebnis und Vorgehen und zeigt höchstens zwei Angaben. Ein Wechsel behält Ausgefülltes und was der Nutzer selbst gewählt hat.
   - Prüfung: critical · Unit-Test
 - [ ] Vor dem Senden zeigt das Menü den Wortlaut, danach die gesendete Nachricht. Beide stimmen mit dem überein, was der Anbieter bekam.
   - Prüfung: critical · Test mit Transport-Fake

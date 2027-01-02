@@ -39,13 +39,13 @@ export interface Umfeld {
   /** Fertige Aufträge für genau diese Lage; sie füllen das Feld, senden tut der Nutzer. */
   quick: readonly QuickId[]
 }
-export type QuickId = 'status' | 'next' | 'simple' | 'sum' | 'ticket' | 'split' | 'risks'
+export type QuickId = 'status' | 'next' | 'simple' | 'explain' | 'sum' | 'ticket' | 'split' | 'risks'
 /** In einem begonnenen Chat geht es um die letzte Antwort, egal wo er begann. */
 export const QUICK_IN_CHAT: readonly QuickId[] = ['simple', 'sum', 'next', 'ticket']
 export const UMFELDER = {
   projekt: { kinds: ['build', 'fix', 'understand', 'write'], quick: ['status', 'next'] },
-  ticket: { ticket: '02', seen: 'Ticket #02 CSV-Export', kinds: ['build', 'understand', 'review'], quick: ['split', 'simple', 'risks'] },
-  datei: { seen: 'README.md', kinds: ['understand', 'write', 'review'], quick: ['sum', 'simple'] },
+  ticket: { ticket: '02', kinds: ['build', 'understand', 'review'], quick: ['split', 'explain', 'risks'] },
+  datei: { seen: 'README.md', kinds: ['understand', 'write', 'review'], quick: ['sum', 'explain'] },
   aenderungen: { seen: 'Änderungen an der Anmeldung', kinds: ['review', 'fix', 'understand'], quick: ['sum', 'risks'] }
 } as const satisfies Record<string, Umfeld>
 export type UmfeldId = keyof typeof UMFELDER
