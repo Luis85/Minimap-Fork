@@ -282,15 +282,19 @@ function teamOf(input: CostDataInput, team: TeamInput, listed: Map<string, Liste
 
 // Eine native Claude-Session kann zugleich im Kostenbuch stehen. Das Transkript erfasst auch Subagenten.
 export function toolsOf({ usage, nativeTools = [] }: Pick<CostDataInput, 'usage' | 'nativeTools'>): ToolSessionStat[] {
-  const recorded = new Set<SessionId>()
+  // Summen haben keine Aufruf-ID. Vorrang nur innerhalb desselben Tages und Werkzeugs.
+  const key = (id: SessionId, row: Pick<ToolSessionStat, 'name' | 'day'>) => JSON.stringify([id, row.day, row.name])
+  const recorded = new Set<string>()
   const rows: ToolSessionStat[] = []
   for (const { sessionId, toolStats } of usage) {
     if (!toolStats?.length) continue
-    recorded.add(sessionId)
-    for (const stat of toolStats) rows.push({ ...stat, sessionId, provider: 'claude' })
+    for (const stat of toolStats) {
+      recorded.add(key(sessionId, stat))
+      rows.push({ ...stat, sessionId, provider: 'claude' })
+    }
   }
   for (const row of nativeTools) {
-    if (row.provider !== 'claude' || !recorded.has(row.sessionId)) rows.push(row)
+    if (row.provider !== 'claude' || !recorded.has(key(row.sessionId, row))) rows.push(row)
   }
   return rows
 }

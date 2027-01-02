@@ -5,7 +5,7 @@ import type { AnalyticsInput, AnalyticsPage, AnalyticsRead } from '../../shared/
 import type { AbsolutePath } from '../../shared/brands'
 import { dayReader } from '../../shared/claude-data/usage-sums'
 import { costSessionOf, toolsOf } from '../../shared/costs/cost-data'
-import { toolDataset, type ToolDatasetSelection } from '../../shared/costs/tool-dataset'
+import { toolDataset, type ToolDataset, type ToolDatasetSelection } from '../../shared/costs/tool-dataset'
 import { TOOL_DETAIL_RETENTION_MS } from '../../shared/costs/tool-details'
 import type { ToolSessionStat } from '../../shared/costs/tool-stats'
 import type { CostProfile } from '../ports/cost-profile'
@@ -25,7 +25,12 @@ const selection = ({ group, session, selected, range }: AnalyticsInput): ToolDat
   range: range ?? 'all'
 })
 type Sample = Pick<AnalyticsPage, 'today' | 'timeZone' | 'rows' | 'since'>
-type Stand = { key: string; until: number; sample: Sample; hashes?: string[] }
+type Stand = {
+  key: string
+  until: number
+  data: Omit<ToolDataset, 'previews'>
+  hashes?: string[]
+}
 
 function sharedRows(
   profile: Parts['profile'],
@@ -65,58 +70,69 @@ function page(input: AnalyticsInput, snapshot: string, sample: Sample) {
 
 /** Vorschauen bleiben im Profil. Zum Wiederfinden werden nur die Fingerabdrücke der Zeilen aufbewahrt. */
 function restore(stand: Stand, profile: Parts['profile'], root: AbsolutePath, filter: ToolDatasetSelection) {
-  if (!stand.hashes) return stand.sample
-  const { timeZone, today } = stand.sample
+  if (!stand.hashes) return
+  const { timeZone, today } = stand.data.period
   const shared = sharedRows(profile, root, filter, timeZone, today)
   if (!shared) return
   const found = new Map(shared.rows.map((row) => [fingerprint([shared.generation, row]), row]))
   const rows = stand.hashes.flatMap((hash) => found.get(hash) ?? [])
-  if (rows.length !== stand.hashes.length) return
-  return { ...stand.sample, rows }
+  if (rows.length === stand.hashes.length) return { since: shared.since, rows }
 }
 
-async function sampleOf(parts: Parts, root: AbsolutePath, input: AnalyticsInput, filter: ToolDatasetSelection) {
+async function capture(parts: Parts, root: AbsolutePath, filter: ToolDatasetSelection, key: string): Promise<Stand> {
   const { sessions, timeZone } = await parts.refresh(root)
   const today = dayReader(timeZone)(new Date().toISOString())
-  if (input.section === 'previews') {
-    const shared = sharedRows(parts.profile, root, filter, timeZone, today)
-    if (!shared) return
-    return {
-      sample: { today, timeZone, since: shared.since, rows: shared.rows },
-      hashes: shared.rows.map((row) => fingerprint([shared.generation, row]))
-    }
-  }
   const toolStats = toolsOf({ usage: sessions, nativeTools: parts.native(root, timeZone) })
   const data = toolDataset({ today, timeZone, toolStats, sessions: sessions.map(costSessionOf) }, filter, undefined)
-  return { sample: { today, timeZone, rows: data[input.section] } }
+  const shared = sharedRows(parts.profile, root, filter, timeZone, today)
+  return {
+    key,
+    data,
+    until: Date.now() + 300000,
+    ...(shared && { hashes: shared.rows.map((row) => fingerprint([shared.generation, row])) })
+  }
 }
 
-function remember(stands: Map<string, Stand>, key: string, result: { sample: Sample; hashes?: string[] }, now: number) {
-  const snapshot = fingerprint([key, result.sample, result.hashes])
-  const sample = result.hashes ? { ...result.sample, rows: [] } : result.sample
-  if (stands.size >= 8) stands.delete(stands.keys().next().value ?? '')
-  stands.set(snapshot, { key, sample, until: now + 300000, ...(result.hashes && { hashes: result.hashes }) })
-  return snapshot
-}
-
+/** Ein Dienst je Profil. Alle Abschnitte einer Auswahl teilen einen begrenzten Lesestand. */
 export function createAnalyticsRead(parts: Parts): AnalyticsRead {
   const stands = new Map<string, Stand>()
   return async (root, input) => {
     const now = Date.now()
     for (const [id, stand] of stands) if (stand.until <= now) stands.delete(id)
     const filter = selection(input)
-    const key = fingerprint([root, input.section, filter])
+    const key = fingerprint([root, filter])
     if (input.section === 'previews' && !parts.profile.recordings()[root]?.shared)
       return { reason: 'previews-not-shared' }
-    if (input.snapshot) {
-      const stand = stands.get(input.snapshot)
-      const sample = stand?.key === key ? restore(stand, parts.profile, root, filter) : undefined
-      return sample ? page(input, input.snapshot, sample) : { reason: 'stale-snapshot' }
-    }
-    if (input.offset) return { reason: 'stale-snapshot' }
-    const result = await sampleOf(parts, root, input, filter)
-    if (!result) return { reason: 'previews-not-shared' }
-    const snapshot = remember(stands, key, result, now)
-    return page(input, snapshot, result.sample)
+    if (input.offset && !input.snapshot) return { reason: 'stale-snapshot' }
+    const stand = input.snapshot ? stands.get(input.snapshot) : await capture(parts, root, filter, key)
+    if (!stand || stand.key !== key) return { reason: 'stale-snapshot' }
+    const snapshot = input.snapshot ?? remember(stands, stand)
+    return readStand(parts, root, input, stand, snapshot, filter)
   }
+}
+
+function remember(stands: Map<string, Stand>, stand: Stand) {
+  const snapshot = fingerprint([stand.key, stand.data, stand.hashes])
+  stands.delete(snapshot)
+  if (stands.size >= 8) stands.delete(stands.keys().next().value ?? '')
+  stands.set(snapshot, stand)
+  return snapshot
+}
+
+function readStand(
+  parts: Parts,
+  root: AbsolutePath,
+  input: Parameters<AnalyticsRead>[1],
+  stand: Stand,
+  snapshot: string,
+  filter: ToolDatasetSelection
+): Awaited<ReturnType<AnalyticsRead>> {
+  const { today, timeZone } = stand.data.period
+  if (input.section === 'previews') {
+    if (!parts.profile.recordings()[root]?.shared) return { reason: 'previews-not-shared' }
+    const restored = restore(stand, parts.profile, root, filter)
+    if (!restored) return { reason: 'stale-snapshot' }
+    return page(input, snapshot, { today, timeZone, ...restored })
+  }
+  return page(input, snapshot, { today, timeZone, rows: stand.data[input.section] })
 }

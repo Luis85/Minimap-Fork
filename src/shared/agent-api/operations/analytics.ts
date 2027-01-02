@@ -12,12 +12,15 @@ const count = v.pipe(v.number(), v.safeInteger(), v.minValue(0))
 const snapshot = v.pipe(v.string(), v.regex(/^[a-f0-9]{64}$/))
 const identifier = toolSessionStatSchema.entries.name
 const session = v.pipe(v.string(), v.nonEmpty(), v.maxLength(200))
-const input = v.strictObject({
-  section: v.picklist(['daily', 'sessions', 'previews']),
+const filters = {
   range: v.exactOptional(v.picklist([7, 30, 'all'])),
   group: v.exactOptional(v.picklist(TOOL_GROUPS)),
   session: v.exactOptional(session),
-  selected: v.exactOptional(identifier),
+  selected: v.exactOptional(identifier)
+}
+const input = v.strictObject({
+  ...filters,
+  section: v.picklist(['daily', 'sessions', 'previews']),
   offset: v.exactOptional(count),
   snapshot: v.exactOptional(snapshot)
 })
@@ -65,6 +68,35 @@ const reasons = {
   'previews-not-shared': 'other',
   'stale-snapshot': 'conflict'
 } as const
+const read = {
+  useCase: 'read-tool-analytics',
+  access: 'see',
+  effect: 'read',
+  needsApp: true,
+  reasons
+} as const
+export const analyticsSnapshot = defineOperation({
+  ...read,
+  id: 'analytics.snapshot',
+  input: v.strictObject(filters),
+  output: v.strictObject({ snapshot, today: page.today, timeZone: page.timeZone, dailyRows: count }),
+  description:
+    'Freeze all sections in this environment for up to five minutes. Pass the snapshot and identical filters to analytics.read for each section. At most eight snapshots per profile.',
+  example: { range: 7 }
+})
+export const analyticsDescribe = defineOperation({
+  ...read,
+  id: 'analytics.describe',
+  input: v.strictObject({}),
+  output: v.strictObject({
+    schema: v.string(),
+    sections: v.array(v.string()),
+    sources: v.array(v.string()),
+    limits: v.array(v.string())
+  }),
+  description: 'Describe local analytics sources, coverage and measurement limits. Contains no session content.',
+  example: {}
+})
 export const analyticsRead = defineOperation({
   id: 'analytics.read',
   useCase: 'read-tool-analytics',
@@ -75,7 +107,7 @@ export const analyticsRead = defineOperation({
   output,
   reasons,
   description:
-    'Read up to 50 tool analytics rows for your environment. Choose daily counts and measured milliseconds, sessions with period token usage and whole-session totals, or separately shared masked previews. Previews are partial and may be truncated. Use selected for one tool name. For another page pass nextOffset as offset, the snapshot and the same filters. On stale-snapshot restart at zero. previews-not-shared means the human has not shared previews.',
+    'Read up to 50 tool analytics rows for your environment. Choose daily counts and measured milliseconds, sessions with period token usage and whole-session totals, or separately shared masked previews. Previews are partial and may be truncated. Use selected for one tool name. For other sections or pages use the same snapshot. For another page pass nextOffset as offset, the snapshot and the same filters. On stale-snapshot restart at zero. previews-not-shared means the human has not shared previews.',
   example: { section: 'daily', range: 7 }
 })
 

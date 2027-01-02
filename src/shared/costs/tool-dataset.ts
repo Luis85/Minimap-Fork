@@ -180,7 +180,7 @@ export function toolDataset(data: DatasetSource, selection: ToolDatasetSelection
       fieldsMayBeMissingOrTruncated: true
     },
     ...(calls && { previews: calls }),
-    sessions: sessionRows(data, [...daily, ...(calls ?? [])], days)
+    sessions: sessionRows(data, daily, days)
   }
 }
 
