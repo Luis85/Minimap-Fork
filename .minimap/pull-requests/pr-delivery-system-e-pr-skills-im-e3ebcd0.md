@@ -57,7 +57,8 @@ flowchart LR
 <details>
 <summary>Für Reviewer</summary>
 
-- `.claude/skills/claim-pr/pr-record.mjs` ist jetzt erzeugt (rund 9.000 Zeilen, darin das Paket `yaml`). Sein Quelltext zog nach `scripts/package/pr-record-entry.mjs` und wird dort erstmals typgeprüft; am Verhalten ändert sich nichts.
+- `.claude/skills/claim-pr/pr-record.mjs` ist jetzt erzeugt (rund 9.000 Zeilen, darin das Paket `yaml`). Sein Quelltext zog nach `scripts/pr-record/run.mjs` (Einstieg: `scripts/package/pr-record-entry.mjs`). Dort prüfen ihn jetzt auch Typprüfung, ESLint und fallow; am Verhalten ändert sich nichts.
+- Die erzeugte Datei steht neben `diagrams.mjs` in den Ausnahmen von ESLint und oxlint. Sonst ist keine Prüfung ausgenommen.
 - Der Bau ist mit dem Projekt-Kit geteilt (`scripts/lib/readable-bundle.mjs`). Die Vorlage des Kits bleibt Byte für Byte gleich.
 - `scripts/lib/worktree-commands.mjs` liest zwei Antworten von `gh` mit `asObject` statt mit Valibot.
 - Delivery System 1.6. Keine Änderung an `src/`.

@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-/* eslint-disable */
 // Erzeugt mit `npm run pr-record:build` aus scripts/package/pr-record-entry.mjs. Nicht von Hand ändern. Braucht nur Node.
 //
 // Schreibt den Datensatz eines PRs: .minimap/pull-requests/<id>.md. Der Datensatz ist der PR (lokal zuerst); GitHub
@@ -698,7 +697,7 @@ var require_Alias = /* @__PURE__ */ __commonJSMin(((exports) => {
 					toJS.toJS(found, null, ctx);
 					data = anchors.get(found);
 				}
-				/* istanbul ignore if */
+				
 				if (data?.res === void 0) throw new ReferenceError("This should not happen: Alias anchor was not resolved?");
 				if (maxAliasCount >= 0) {
 					data.count += 1;
@@ -3882,7 +3881,7 @@ var require_resolve_block_scalar = /* @__PURE__ */ __commonJSMin(((exports) => {
 			offset += indent.length + content.length + 1;
 			const crlf = content[content.length - 1] === "\r";
 			if (crlf) content = content.slice(0, -1);
-			/* istanbul ignore if already caught in lexer */
+			
 			if (content && indent.length < trimIndent) {
 				const message = `Block scalar lines must not be less indented than their ${header.indent ? "explicit indentation indicator" : "first line"}`;
 				onError(offset - content.length - (crlf ? 2 : 1), "BAD_INDENT", message);
@@ -3927,7 +3926,7 @@ var require_resolve_block_scalar = /* @__PURE__ */ __commonJSMin(((exports) => {
 		};
 	}
 	function parseBlockScalarHeader({ offset, props }, strict, onError) {
-		/* istanbul ignore if should not happen */
+		
 		if (props[0].type !== "block-scalar-header") {
 			onError(props[0], "IMPOSSIBLE", "Block scalar header not found");
 			return null;
@@ -3966,7 +3965,7 @@ var require_resolve_block_scalar = /* @__PURE__ */ __commonJSMin(((exports) => {
 					onError(token, "UNEXPECTED_TOKEN", token.message);
 					length += token.source.length;
 					break;
-				/* istanbul ignore next should not happen */
+				
 				default: {
 					onError(token, "UNEXPECTED_TOKEN", `Unexpected token in block scalar header: ${token.type}`);
 					const ts = token.source;
@@ -4015,7 +4014,7 @@ var require_resolve_flow_scalar = /* @__PURE__ */ __commonJSMin(((exports) => {
 				_type = Scalar.Scalar.QUOTE_DOUBLE;
 				value = doubleQuotedValue(source, _onError);
 				break;
-			/* istanbul ignore next should not happen */
+			
 			default:
 				onError(scalar, "UNEXPECTED_TOKEN", `Expected a flow scalar value, but found: ${type}`);
 				return {
@@ -4045,7 +4044,7 @@ var require_resolve_flow_scalar = /* @__PURE__ */ __commonJSMin(((exports) => {
 	function plainValue(source, onError) {
 		let badChar = "";
 		switch (source[0]) {
-			/* istanbul ignore next should not happen */
+			
 			case "	":
 				badChar = "a tab character";
 				break;
@@ -5034,7 +5033,7 @@ var require_cst = /* @__PURE__ */ __commonJSMin(((exports) => {
 	const isCollection = (token) => !!token && "items" in token;
 	/** @returns `true` if `token` is a flow or block scalar; not an alias */
 	const isScalar = (token) => !!token && (token.type === "scalar" || token.type === "single-quoted-scalar" || token.type === "double-quoted-scalar" || token.type === "block-scalar");
-	/* istanbul ignore next */
+	
 	/** Get a printable representation of a lexer token */
 	function prettyToken(token) {
 		switch (token) {
@@ -5709,7 +5708,7 @@ var require_parser = /* @__PURE__ */ __commonJSMin(((exports) => {
 				return it.sep ?? it.start;
 			}
 			case "block-seq": return parent.items[parent.items.length - 1].start;
-			/* istanbul ignore next should not happen */
+			
 			default: return [];
 		}
 	}
@@ -5895,7 +5894,7 @@ var require_parser = /* @__PURE__ */ __commonJSMin(((exports) => {
 				case "flow-collection": return yield* this.flowCollection(top);
 				case "doc-end": return yield* this.documentEnd(top);
 			}
-			/* istanbul ignore next should not happen */
+			
 			yield* this.pop();
 		}
 		peek(n) {
@@ -5903,7 +5902,7 @@ var require_parser = /* @__PURE__ */ __commonJSMin(((exports) => {
 		}
 		*pop(error) {
 			const token = error ?? this.stack.pop();
-			/* istanbul ignore if should not happen */
+			
 			if (!token) yield {
 				type: "error",
 				offset: this.offset,
@@ -5967,7 +5966,7 @@ var require_parser = /* @__PURE__ */ __commonJSMin(((exports) => {
 						});
 						return;
 					}
-					/* istanbul ignore next should not happen */
+					
 					default:
 						yield* this.pop();
 						yield* this.pop(token);
@@ -6085,7 +6084,7 @@ var require_parser = /* @__PURE__ */ __commonJSMin(((exports) => {
 					}
 					yield* this.pop();
 					break;
-				/* istanbul ignore next should not happen */
+				
 				default:
 					yield* this.pop();
 					yield* this.step();
@@ -6400,7 +6399,7 @@ var require_parser = /* @__PURE__ */ __commonJSMin(((exports) => {
 						return;
 				}
 				const bv = this.startBlockValue(fc);
-				/* istanbul ignore else should not happen */
+				
 				if (bv) this.stack.push(bv);
 				else {
 					yield* this.pop();
@@ -8773,11 +8772,16 @@ const FLAGS = [
 	"fields",
 	"triage"
 ];
-const argv = process.argv.slice(2);
+/** @typedef {{ input: () => string, out: (text: string) => void, err: (text: string) => void }} Io Was der Aufruf liest und meldet. */
+/** @type {string[]} */
+let argv = [];
 /** @type {Record<string, any>} Die Schalter als `true`, sonst der Wert dahinter. */
-const args = Object.fromEntries(argv.flatMap((arg, i) => arg.startsWith("--") ? [[arg.slice(2), FLAGS.includes(arg.slice(2)) ? true : argv[i + 1]]] : []));
-const now = (/* @__PURE__ */ new Date()).toISOString();
-const folder = join(args.dir ?? ".", ".minimap", "pull-requests");
+let args = {};
+let now = "";
+let folder = "";
+let exitCode = 0;
+/** @type {Io} */
+let io;
 /** @returns {never} */
 function fail(message) {
 	throw new Refused(message);
@@ -8788,8 +8792,8 @@ function attempt(step) {
 		step();
 	} catch (error) {
 		if (!(error instanceof Refused)) throw error;
-		process.stderr.write(`${error.message}\n`);
-		process.exitCode = 1;
+		io.err(`${error.message}\n`);
+		exitCode = 1;
 	}
 }
 /** Fährt einen Schritt an einer Akte. Jeder Fehler darin gilt nur ihr: Er nennt sie, statt den Aufruf abzubrechen. */
@@ -8836,7 +8840,7 @@ function replaceHead(record, meta) {
 }
 function readRecords() {
 	const files = readRecordFolder(folder);
-	for (const { file, reason } of files.locked) process.stderr.write(`${file}: ${reason}, übersprungen\n`);
+	for (const { file, reason } of files.locked) io.err(`${file}: ${reason}, übersprungen\n`);
 	return files;
 }
 /**
@@ -8909,7 +8913,7 @@ function create() {
 	});
 	const template = join(args.dir ?? ".", "PULL_REQUEST_TEMPLATE.md");
 	const file = write(meta, existsSync(template) ? emptyDescription(readFileSync(template, "utf8")) : "", "", "", null);
-	for (const notice of notices) process.stderr.write(`${notice}\n`);
+	for (const notice of notices) io.err(`${notice}\n`);
 	return file;
 }
 function update() {
@@ -8923,14 +8927,14 @@ function update() {
 }
 function migrateAll() {
 	const { records, locked } = readRecords();
-	if (locked.some((one) => one.damaged)) process.exitCode = 1;
+	if (locked.some((one) => one.damaged)) exitCode = 1;
 	for (const record of records) {
 		const { file, meta, parsed } = record;
 		const step = () => {
 			if (!file.endsWith(`${meta.id}.md`)) write(meta, parsed.description, parsed.sections, mirrorOf([]), record);
 			else if (parsed.version !== meta.schema_version) replaceHead(record, meta);
 			else return;
-			process.stdout.write(`${join(folder, `${meta.id}.md`)}\n`);
+			io.out(`${join(folder, `${meta.id}.md`)}\n`);
 		};
 		attempt(() => onRecord(file, step));
 	}
@@ -8950,7 +8954,7 @@ function triageOne(found, pr) {
 	if (!meta) fail(`#${pr.number} separat prüfen`);
 	if (meta === found.meta) return;
 	replaceHead(found, meta);
-	process.stdout.write(`${found.file}\n`);
+	io.out(`${found.file}\n`);
 }
 function fromGitHub(pr) {
 	const files = readRecords();
@@ -8970,17 +8974,37 @@ function fromGitHub(pr) {
 }
 function main() {
 	checkStage();
-	if (args.fields) process.stdout.write(FIELDS);
-	else if (args.new) process.stdout.write(`${exclusively(create, true)}\n`);
-	else if (args.set) process.stdout.write(`${exclusively(update)}\n`);
+	if (args.fields) io.out(FIELDS);
+	else if (args.new) io.out(`${exclusively(create, true)}\n`);
+	else if (args.set) io.out(`${exclusively(update)}\n`);
 	else if (args.migrate) exclusively(migrateAll);
 	else {
-		const input = JSON.parse(readFileSync(0, "utf8"));
+		const input = JSON.parse(io.input());
 		const list = Array.isArray(input) ? input : [input];
 		if (args.triage) exclusively(() => triage(list));
-		else for (const pr of list) attempt(() => process.stdout.write(`${exclusively(() => fromGitHub(pr), true)}\n`));
+		else for (const pr of list) attempt(() => io.out(`${exclusively(() => fromGitHub(pr), true)}\n`));
 	}
 }
-attempt(main);
+/**
+* Führt einen Aufruf aus und gibt seinen Exit-Code zurück. Die Schalter stehen im Kopf von
+* scripts/package/pr-record-entry.mjs.
+* @param {string[]} given @param {Io} outside
+*/
+function runRecord(given, outside) {
+	argv = given;
+	args = Object.fromEntries(argv.flatMap((arg, i) => arg.startsWith("--") ? [[arg.slice(2), FLAGS.includes(arg.slice(2)) ? true : argv[i + 1]]] : []));
+	now = (/* @__PURE__ */ new Date()).toISOString();
+	folder = join(args.dir ?? ".", ".minimap", "pull-requests");
+	exitCode = 0;
+	io = outside;
+	attempt(main);
+	return exitCode;
+}
+
+process.exitCode = runRecord(process.argv.slice(2), {
+	input: () => readFileSync(0, "utf8"),
+	out: (text) => process.stdout.write(text),
+	err: (text) => process.stderr.write(text)
+});
 
 export {  };

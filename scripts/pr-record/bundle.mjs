@@ -10,7 +10,6 @@ const ENTRY = 'scripts/package/pr-record-entry.mjs'
 export const RECORD_SCRIPT = '.claude/skills/claim-pr/pr-record.mjs'
 
 const ABOUT = `#!/usr/bin/env node
-/* eslint-disable */
 // Erzeugt mit \`npm run pr-record:build\` aus ${ENTRY}. Nicht von Hand ändern. Braucht nur Node.
 //`
 
@@ -19,5 +18,6 @@ export async function bundleRecordScript() {
   // Der Kopfkommentar nennt alle Aufrufe; der Bündler ließe ihn weg.
   const [usage] = /^(?:\/\/.*\n)+/.exec((await readFile(ENTRY, 'utf8')).replaceAll('\r\n', '\n')) ?? ['']
   const { content, modules } = await readableBundle(ENTRY, `${ABOUT}\n${usage.trimEnd()}`)
-  return { code: content, modules }
+  // Hinweise an Coverage-Werkzeuge aus `yaml`; im Bündel sagen sie nichts mehr.
+  return { code: content.replaceAll(/\/\* istanbul ignore [^*]*\*\/ ?/g, ''), modules }
 }
