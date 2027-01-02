@@ -2,11 +2,11 @@
 export const avatarEdge = 160
 const frames = new Set([0xc0, 0xc1, 0xc2])
 
-function smallFrame(view: DataView, start: number, length: number) {
+function smallFrame(view: DataView, segmentOffset: number, length: number) {
   // SOF enthält Bittiefe, Höhe, Breite, Anzahl der Komponenten und je Komponente drei Bytes.
-  if (length < 11 || length !== 8 + 3 * view.getUint8(start + 7)) return false
-  const height = view.getUint16(start + 3)
-  const width = view.getUint16(start + 5)
+  if (length < 11 || length !== 8 + 3 * view.getUint8(segmentOffset + 7)) return false
+  const height = view.getUint16(segmentOffset + 3)
+  const width = view.getUint16(segmentOffset + 5)
   return height > 0 && height <= avatarEdge && width > 0 && width <= avatarEdge
 }
 
@@ -16,10 +16,10 @@ function tableOrMetadata(marker: number) {
 
 function segmentAt(view: DataView, offset: number) {
   if (offset + 4 > view.byteLength || view.getUint8(offset) !== 0xff) return
-  const start = offset + 2
-  const length = view.getUint16(start)
-  if (length < 2 || start + length > view.byteLength - 2) return
-  return { marker: view.getUint8(offset + 1), start, length }
+  const segmentOffset = offset + 2
+  const length = view.getUint16(segmentOffset)
+  if (length < 2 || segmentOffset + length > view.byteLength - 2) return
+  return { marker: view.getUint8(offset + 1), segmentOffset, length }
 }
 
 /** Ab dem Startmarker die Segmente an ihren Längen durchlaufen. Maße nur aus einem einzigen Frame vor den Bilddaten. */
@@ -32,11 +32,11 @@ export function compactJpeg(bytes: Uint8Array) {
   while (offset < view.byteLength - 2) {
     const segment = segmentAt(view, offset)
     if (!segment) return false
-    const { marker, start, length } = segment
-    offset = start + length
+    const { marker, segmentOffset, length } = segment
+    offset = segmentOffset + length
     if (marker === 0xda) return frame && length >= 8 && offset < view.byteLength - 2
     if (frames.has(marker)) {
-      if (frame || !smallFrame(view, start, length)) return false
+      if (frame || !smallFrame(view, segmentOffset, length)) return false
       frame = true
     } else if (!tableOrMetadata(marker)) return false
   }

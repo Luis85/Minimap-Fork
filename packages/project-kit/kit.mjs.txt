@@ -1,4 +1,4 @@
-// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: 1beb244a51157e92995f5eb28b95caf8225478cfe3cdb2669724f351b3ec72b2
+// Minimap Projekt-Kit · Fassung 1 · SHA-256 ab Zeile 2: ae25c3270382211c2e1632563b3c557ae349580f21f8ab60d77dc3705f8eb6cc
 /* eslint-disable */
 //
 // Fragt dieses Projekt ohne Minimap ab: node .minimap/kit.mjs hilfe
@@ -2253,10 +2253,10 @@ const frames = /* @__PURE__ */ new Set([
 	193,
 	194
 ]);
-function smallFrame(view, start, length) {
-	if (length < 11 || length !== 8 + 3 * view.getUint8(start + 7)) return false;
-	const height = view.getUint16(start + 3);
-	const width = view.getUint16(start + 5);
+function smallFrame(view, segmentOffset, length) {
+	if (length < 11 || length !== 8 + 3 * view.getUint8(segmentOffset + 7)) return false;
+	const height = view.getUint16(segmentOffset + 3);
+	const width = view.getUint16(segmentOffset + 5);
 	return height > 0 && height <= 160 && width > 0 && width <= 160;
 }
 function tableOrMetadata(marker) {
@@ -2264,12 +2264,12 @@ function tableOrMetadata(marker) {
 }
 function segmentAt(view, offset) {
 	if (offset + 4 > view.byteLength || view.getUint8(offset) !== 255) return;
-	const start = offset + 2;
-	const length = view.getUint16(start);
-	if (length < 2 || start + length > view.byteLength - 2) return;
+	const segmentOffset = offset + 2;
+	const length = view.getUint16(segmentOffset);
+	if (length < 2 || segmentOffset + length > view.byteLength - 2) return;
 	return {
 		marker: view.getUint8(offset + 1),
-		start,
+		segmentOffset,
 		length
 	};
 }
@@ -2282,11 +2282,11 @@ function compactJpeg(bytes) {
 	while (offset < view.byteLength - 2) {
 		const segment = segmentAt(view, offset);
 		if (!segment) return false;
-		const { marker, start, length } = segment;
-		offset = start + length;
+		const { marker, segmentOffset, length } = segment;
+		offset = segmentOffset + length;
 		if (marker === 218) return frame && length >= 8 && offset < view.byteLength - 2;
 		if (frames.has(marker)) {
-			if (frame || !smallFrame(view, start, length)) return false;
+			if (frame || !smallFrame(view, segmentOffset, length)) return false;
 			frame = true;
 		} else if (!tableOrMetadata(marker)) return false;
 	}
