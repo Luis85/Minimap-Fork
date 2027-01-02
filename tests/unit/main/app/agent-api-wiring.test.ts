@@ -2,6 +2,7 @@
  * Die Agenten-API im Zusammenbau (agenten-zugriff/08): Client-Tokens mit Namen im Fenster des Zugriffs, unter
  * „Vorab erteilt“ je Umgebung, und ein Widerruf, der Zugriffe beendet und den vorab erteilten Zugriff aus der Einstellung nimmt.
  */
+import { writingOver } from '@tests/fakes/file-writing'
 import { readingOver } from '@tests/fakes/file-reading'
 import { describe, expect, it, vi } from 'vitest'
 import { composeAgentApiWiring } from '@src/main/app/agent-api-wiring'
@@ -65,6 +66,7 @@ async function setup(headless = false, openWithoutWindow?: OpenWithoutWindow, mo
       canonicalPath: async (path) => path,
       views: noViews,
       steering: noShow.steering,
+      fileWriting: writingOver(memoryFiles({})),
       fileReading: readingOver(memoryFiles({})),
       previewFields: { field: () => ({ reason: 'no-window' }) },
       ticketCopies: { field: () => ({ reason: 'no-window' }) },

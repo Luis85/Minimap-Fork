@@ -105,6 +105,8 @@ export const agentReasons: Messages['agentReasons'] = {
   'wrong-run': 'different run',
   'wrong-request': 'wrong request',
   'not-owner': 'Not the owner',
+  'history-full': 'version history full',
+  'review-forbidden': 'review note change not allowed',
   'no-window': 'no window',
   'window-hidden': 'window hidden',
   'private-files-shown': 'private files in the window',

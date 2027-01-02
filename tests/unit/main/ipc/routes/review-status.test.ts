@@ -1,5 +1,4 @@
 import { jsonEditor } from '@src/main/adapters/app-data/editor-profile'
-import { jsonSettings } from '@src/main/adapters/app-data/settings'
 import { mkdir, mkdtemp, realpath, readFile, writeFile, rm } from 'node:fs/promises'
 import { join } from 'node:path'
 import { tmpdir } from 'node:os'
@@ -12,7 +11,6 @@ import { createAppData } from '@src/main/adapters/app-data'
 import { environmentFiles as files } from '@src/main/adapters/node-files/text-files'
 import { fileWatchingServices } from '@tests/fakes/file-watching-services'
 import { routePreview } from '@src/main/ipc/routes/preview'
-import { createSettings } from '@src/main/settings'
 import { createConnectionScopes } from '@src/main/page/connection-scope'
 import { fakePage } from '@tests/fakes/connection'
 import type { WindowConnection as Page } from '@src/main/ports/connection'
@@ -50,8 +48,6 @@ async function project(name: string) {
     files,
     editor,
     gate,
-    log,
-    settings: createSettings({ store: jsonSettings(appData), broadcast: vi.fn(), log }),
     scopeOf,
     host: 'win32',
     system: {
@@ -191,4 +187,28 @@ it('zeigt den Inhalt im eigenen Feld und beendet die Vorschau ohne Pfad', async 
   expect(previews.shownIn(sender, slot)).toMatchObject({ root, entry: path })
   route.send(preview.show, { slot }, sender)
   await vi.waitFor(() => expect(previews.shownIn(sender, slot)).toBeUndefined())
+})
+
+it('meldet den Konflikt im Fenster und gibt beim Wiederherstellen nur den Text zurück (dateien/94)', async () => {
+  const { route, root } = await project('speichern')
+  const input = { path, text: 'Erste Fassung', expectedHash: null, overwrite: false }
+  const created = await route.call(preview.save, input, sender)
+  if (!created.ok) throw new Error(created.message)
+  const named = await route.call(
+    preview.markdownHistory,
+    { action: 'name', path, text: input.text, name: 'Beginn' },
+    sender
+  )
+  if ('reason' in named) throw new Error(named.reason)
+  const id = named.entries[0]!.id
+  await writeFile(join(root, path), 'Andere Fassung')
+  expect(await route.call(preview.save, { ...input, expectedHash: created.hash }, sender)).toMatchObject({
+    ok: false,
+    reason: 'changed',
+    message: expect.any(String)
+  })
+  expect(
+    await route.call(preview.markdownHistory, { action: 'restore', path, id, current: 'Entwurf' }, sender)
+  ).toMatchObject({ text: input.text })
+  expect(await readFile(join(root, path), 'utf8')).toBe('Andere Fassung')
 })

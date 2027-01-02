@@ -1,10 +1,11 @@
 /** Anfragen des Bereichs Explorer. */
 import { explorer } from '../../../shared/contract/explorer'
-import { showEntryMenu, deleteEntries, type ExplorerWatch } from '../../explorer'
+import { showEntryMenu, type ExplorerWatch } from '../../explorer'
 import type { SystemHost } from '../../host'
 import type { EnvironmentFiles } from '../../ports/environment-files'
 import type { FileWatcher } from '../../ports/file-watcher'
-import type { Logger } from '../../ports/logger'
+import { filesDelete } from '../../../shared/agent-api/operations/write-files'
+import { askExplained } from './gate-answers'
 import type { PlatformId } from '../../ports/host-platform'
 import type { MenuHost } from '../../ports/menu-host'
 import type { AppRouter } from '../sender'
@@ -24,11 +25,11 @@ interface ExplorerParts extends AgentOperationParts {
   claudeReady(): boolean
   /** Die Ordner je Fenster, einmal im Zusammenbau gebaut (architecture/99). */
   explorers: ExplorerWatch
-  log: Pick<Logger, 'error'>
 }
 
 export function routeExplorer(router: AppRouter, parts: ExplorerParts): Disposable {
-  const { files, registry, system } = parts
+  const { registry } = parts
+  const remove = askExplained(parts, filesDelete)
   const environmentPathOf = environmentPathIn(registry)
   const target = askGate(parts, operationRequest(filesLinkTarget))
   const existing = askGate(parts, operationRequest(filesExistingFiles))
@@ -82,11 +83,9 @@ export function routeExplorer(router: AppRouter, parts: ExplorerParts): Disposab
       const answer = await existing({ paths }, sender)
       return 'reason' in answer ? paths.map(() => null) : answer.value
     },
-    delete: ({ paths, permanent }, sender) =>
-      deleteEntries(environmentPathOf(sender), paths, permanent, {
-        trash: (path) => system.shell.trash(path),
-        files,
-        log: parts.log
-      })
+    delete: async (input, sender) => {
+      const answer = await remove(input, sender)
+      return 'reason' in answer ? input.paths.map((path) => ({ path, result: 'refused' as const })) : answer.value
+    }
   })
 }

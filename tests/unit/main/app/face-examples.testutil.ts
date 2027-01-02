@@ -2,7 +2,8 @@
  * Je Operation des Kerns eine Eingabe für `face-parity.test.ts`, dazu das Projekt, auf das sie passt. Eine neue Operation ohne
  * Beispiel scheitert beim Übersetzen.
  */
-import { sha256OfText } from '@src/main/adapters/node-hash'
+import { writeExamples } from '@tests/support/file-examples'
+import { sha1OfBytes, sha256OfText } from '@src/main/adapters/node-hash'
 import { workflowDefaults } from '@src/main/workflow/config-store'
 import { serializeTemplate } from '@src/shared/workflow/templates'
 import type { EnvironmentFiles } from '@src/main/ports/environment-files'
@@ -122,6 +123,11 @@ export const examples: Record<Id, readonly [Input, ...Input[]]> = {
   'files.markdown-links': [{ path: TICKET }],
   'files.markdown-suggestions': [{}],
   'files.read': [{ path: TICKET }],
+  ...eachOnce({
+    ...writeExamples('README.md'),
+    // Flags übergeben Text. Nur das JSON-Argument kann für eine neue Datei null tragen.
+    'files.save': { path: 'README.md', text: 'Neu', expectedHash: sha1OfBytes(Buffer.from('a')) }
+  }),
   'files.show-preview': [{ slot: 'p1', path: TICKET }],
   'plugins.list': [{}],
   'core.start-recording': [{}, { minutes: 3 }],

@@ -6,6 +6,7 @@ import { isMarkdownName, PREVIEW_IMAGE_BYTES } from '../../shared/explorer'
 import { sniffImageType } from '../../shared/workflow/images'
 import { ticketImageExtensions } from '../../shared/workflow/model'
 import { relativePath } from '../../shared/workflow/paths'
+import type { CheckWrite } from './write-access'
 import type { EnvironmentFiles } from '../ports/environment-files'
 
 interface Request {
@@ -28,9 +29,11 @@ function destination({ path, folder, name }: Request) {
 export async function saveDocumentImage(
   files: EnvironmentFiles,
   root: AbsolutePath,
-  request: Request
+  request: Request,
+  check?: CheckWrite,
+  signal?: AbortSignal
 ): Promise<OutputOf<typeof preview.saveDocumentImage>> {
-  const { path, name, data } = request
+  const { path, data } = request
   const folder = destination(request)
   if (!folder) return { reason: 'invalid' }
   if (data.byteLength > PREVIEW_IMAGE_BYTES) return { reason: 'too-large' }
@@ -39,13 +42,34 @@ export async function saveDocumentImage(
   const kind = await files.kind(root, path)
   if (typeof kind !== 'string') return kind
   if (kind !== 'file') return { reason: 'not-a-file' }
-  const prepared = await files.makeFolder(root, folder, { parents: true })
-  if (typeof prepared !== 'string') return prepared
+  return storeImage(files, root, request, folder, ticketImageExtensions[type], check, signal)
+}
+
+const numberedName = (name: string, extension: string, n: number) => name + (n === 1 ? '' : '-' + n) + '.' + extension
+
+async function storeImage(
+  files: EnvironmentFiles,
+  root: AbsolutePath,
+  request: Request,
+  folder: EntryPath,
+  extension: string,
+  check?: CheckWrite,
+  signal?: AbortSignal
+): Promise<OutputOf<typeof preview.saveDocumentImage>> {
+  const { name, data } = request
   for (let n = 1; n <= 1000; n++) {
-    const filename = name + (n === 1 ? '' : '-' + n) + '.' + ticketImageExtensions[type]
+    const filename = numberedName(name, extension, n)
     const entry = childEntry(folder, filename)
     if (!entry) return { reason: 'invalid' }
-    const saved = await files.createExclusive(root, entry, data)
+    const denied = await check?.(entry)
+    if (denied) return denied
+    if (n === 1) {
+      signal?.throwIfAborted()
+      const prepared = await files.makeFolder(root, folder, { parents: true })
+      if (typeof prepared !== 'string') return prepared
+    }
+    signal?.throwIfAborted()
+    const saved = await files.createExclusive(root, entry, data, undefined, 'atomic')
     if (!('reason' in saved)) return { path: request.folder + '/' + filename }
     if (saved.reason !== 'exists') return saved
   }

@@ -50,7 +50,7 @@ E116 und E122 entscheiden die drei ursprünglich offenen Einträge. Der Nachtrag
 
 ### Vorschlag für den Schnitt in Tickets
 
-D1 und D2 nutzen die Dienste aus dateien/95 und 96. Der Dateiinhalt ist als Ergebnis und als Strom abrufbar. D3 umfasst die verbleibenden Schreiboperationen.
+D1 und D2 nutzen die Dienste aus dateien/95 und 96. Der Dateiinhalt ist als Ergebnis und als Strom abrufbar. D3 bildet sechs Fenstereinträge auf elf Operationen ab (dateien/94). Das Fenster und die CLI gehen durch dasselbe Tor. Der Aufrufer bestimmt die Umgebung und die Rolle. Der Schreibdienst prüft die Pfade in der Sicht des Aufrufers, einschließlich der Ziele für Bilder und Prüfnotizen. Für alle außer dem Besitzer bleibt Minimaps Datenordner auch beim Löschen eines übergeordneten Ordners geschützt.
 Die Zahlen zählen heutige Einträge; `preview.markdownHistory` geteilt und das Lesen des Dateiinhalts kommen dazu.
 
 | Gruppe | Operationen | Kennungen |
@@ -72,7 +72,7 @@ Lesart: **Stufe** nach A11 (`see` für Lesen, `control` für Schreiben). **Antwo
 | `explorer.showFolders` | Beobachtet den Inhalt der gezeigten Ordner | lesend | `see` | Strom (heute `explorer.listing`) | Umgebung des Aufrufers | `files.watch-folder`. Ein Ordner je Strom.| D2 |
 | `explorer.showMenu` | Zeigt das Rechtsklick-Menü einer Datei oder eines Ordners | fensterprivat | – | – | nur Fenster | Menü. Die Wahl kommt über 13 Ereignisse `…Chosen` zurück; auch sie bleiben fensterprivat. (Nachricht, mit `reads`) | – |
 | `explorer.existingFiles` | Prüft, welche Einträge Dateien der Umgebung sind | lesend | `see` | Ergebnis | Umgebung des Aufrufers | `files.existing-files`. Für Dateipfade in der Ausgabe eines Terminals. (Anfrage, mit `reads`) | D1 |
-| `explorer.delete` | Löscht Einträge, in den Papierkorb oder endgültig | schreibend | `control` | Ergebnis | vom Fenster | Fragt nicht nach; gefragt hat die Oberfläche. Ohne `permanent` in den Papierkorb des Systems. (Anfrage, ohne `reads`) | D3 |
+| `explorer.delete` | Löscht Einträge, in den Papierkorb oder endgültig | schreibend | `control` | Ergebnis | vom Aufrufer | `files.delete` fragt nicht nach. Ohne `permanent` geht jeder Eintrag in den Papierkorb oder meldet `no-trash`. | D3 |
 
 ### `preview` (Kern)
 
@@ -81,18 +81,19 @@ Lesart: **Stufe** nach A11 (`see` für Lesen, `control` für Schreiben). **Antwo
 | `preview.reviewSource` | Liest den Text einer gemerkten Fassung eines Dokuments | lesend | `see` | Ergebnis | Umgebung des Aufrufers | `files.review-source`. Für die Prüfung eines Markdown-Dokuments. (Anfrage, mit `reads`) | D1 |
 | `preview.reviewCurrent` | Prüft, ob eine gemerkte Fassung noch gilt | lesend | `see` | Ergebnis | Umgebung des Aufrufers | `files.review-current`. (Anfrage, mit `reads`) | D1 |
 | `preview.markdownCurrent` | Prüft, ob eine Datei noch den erwarteten Stand hat | lesend | `see` | Ergebnis | Umgebung des Aufrufers | `files.markdown-current`. (Anfrage, mit `reads`) | D1 |
-| `preview.exportDiagram` | Schreibt ein Diagramm als SVG oder PNG in die Umgebung | schreibend | `control` | Ergebnis | vom Fenster | Die Zeichnung rechnet die Oberfläche; die Eingabe trägt ihre Teile oder Bytes. (Anfrage, ohne `reads`) | D3 |
+| `preview.exportDiagram` | Schreibt ein Diagramm als SVG oder PNG in die Umgebung | schreibend | `control` | Ergebnis | vom Aufrufer | `files.export-diagram` übernimmt SVG-Teile oder PNG-Daten in Base64. | D3 |
 | `preview.externalImage` | Lädt ein Bild von einem freigegebenen fremden Host | lesend | `see` | Ergebnis | Umgebung des Aufrufers | `files.external-image`. Greift ins Netz. `once: true` ist eine einmalige Freigabe des Hosts durch den Nutzer; im Katalog nur vom `owner` annehmen, sonst gelten allein die gespeicherten Regeln (`markdownImageAccess`). Antwort mit Bytes. (Anfrage, mit `reads`) | D1 |
-| `preview.markdownHistory` | Listet, öffnet, benennt, stellt lokale Fassungen wieder her | schreibend | `control` | Ergebnis | vom Fenster | Gemischt nach `action`: `list` und `open` lesen, `checkpoint`, `name`, `restore`, `remove` schreiben ins Profil. Teilen empfohlen: Lesen `see`, Rest `control`. (Anfrage, ohne `reads`) | D3 |
-| `preview.saveDocumentImage` | Speichert ein eingefügtes Bild neben dem Dokument | schreibend | `control` | Ergebnis | vom Fenster | Eingabe mit Bytes. (Anfrage, ohne `reads`) | D3 |
+| `preview.markdownHistory` (list, open) | Listet oder liest lokale Fassungen | lesend | `see` | Ergebnis | vom Aufrufer | `files.history-list` und `files.history-open` ändern das Profil nicht. | D3 |
+| `preview.markdownHistory` (checkpoint, name, restore, remove) | Verwaltet lokale Fassungen | schreibend | `control` | Ergebnis | vom Aufrufer | `files.history-checkpoint`, `files.history-name`, `files.history-restore` und `files.history-remove` ändern das Profil. Die Wiederherstellung liefert Text für den Editor. | D3 |
+| `preview.saveDocumentImage` | Speichert ein eingefügtes Bild neben dem Dokument | schreibend | `control` | Ergebnis | vom Aufrufer | `files.save-document-image` übernimmt Bilddaten in Base64 und den Zielordner als `directory`. | D3 |
 | `preview.readMarkdownDraft` | Liest den ungespeicherten Entwurf eines Markdown-Dokuments | fensterprivat | – | Ergebnis | vom Fenster | E122. Aus dem Profil, je Ordner und Datei. (Anfrage, mit `reads`) | – |
 | `preview.writeMarkdownDraft` | Schreibt oder verwirft diesen Entwurf | fensterprivat | – | Ergebnis | vom Fenster | E122. (Anfrage, ohne `reads`) | – |
 | `preview.documentImage` | Liest ein Bild der Umgebung als Bytes | lesend | `see` | Ergebnis | Umgebung des Aufrufers | `files.document-image`. (Anfrage, mit `reads`) | D1 |
 | `preview.reviewNotes` | Liest die Prüfnotizen zu einem Dokument | lesend | `see` | Ergebnis | Umgebung des Aufrufers | `files.review-notes`. (Anfrage, mit `reads`) | D1 |
-| `preview.saveReviewNote` | Speichert eine Prüfnotiz zu einem Dokument | schreibend | `control` | Ergebnis | vom Fenster | Die Route schreibt den Autor fest als `user`; im Katalog kommt er vom Aufrufer. (Anfrage, ohne `reads`) | D3 |
+| `preview.saveReviewNote` | Speichert eine Prüfnotiz zu einem Dokument | schreibend | `control` | Ergebnis | vom Aufrufer | `files.save-review-note` übernimmt die Rolle vom Aufrufer (E172). Agenten dürfen nur den Status `review` setzen. | D3 |
 | `preview.show` | Zeigt die Vorschau eines Feldes | navigate | `view` | Ergebnis | Fenster der Umgebung | `files.show-preview` (E121). Ohne Fenster `no-window`. Nur das Fenster selbst belegt das Feld neu. Für den Inhalt nach Pfad gibt es `files.read` und `files.watch` ab `see` (E126). | D2 |
 | `preview.openFile` | Öffnet eine Datei im Standardprogramm des Systems | fensterprivat | – | Ergebnis | vom Fenster, dazu Zustand je Fenster | E116. Vor einem Programm fragt ein nativer Dialog (ausführen, im Ordner zeigen, abbrechen). (Anfrage, mit `reads`) | – |
-| `preview.save` | Schreibt den Text einer Datei der Umgebung | schreibend | `control` | Ergebnis | vom Fenster | Nur über den geladenen Stand (`expectedHash`), sonst mit `overwrite`. Markdown bekommt dabei eine lokale Fassung in der Historie. (Anfrage, ohne `reads`) | D3 |
+| `preview.save` | Schreibt den Text einer Datei der Umgebung | schreibend | `control` | Ergebnis | vom Aufrufer | `files.save` prüft den geladenen Stand bei allen Dateitypen. Nur `overwrite` übergeht die Prüfung. Für eine neue Datei gilt `expectedHash: null`. | D3 |
 
 ### `search` (Kern)
 

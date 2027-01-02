@@ -1,5 +1,6 @@
 /** Vertrag für den Bereich Vorschau. */
-import { hash, textPreview, noPreview, reviewVersion, markdownVersion } from '../file-preview-schemas'
+import { saveFields, diagramExportFields, MAX_DRAWING_PARTS } from '../file-write-schemas'
+import { textPreview, noPreview, reviewVersion, markdownVersion } from '../file-preview-schemas'
 export { unavailableReason } from '../file-preview-schemas'
 import { historyAction, historyReply } from '../markdown-history'
 import { FILE_REASONS } from '../file-problem'
@@ -8,7 +9,6 @@ import { reviewSaved, reviewChange, reviewPath, reviewList } from '../review-not
 import * as v from 'valibot'
 import {
   PREVIEW_IMAGE_BYTES,
-  PREVIEW_TEXT_BYTES,
   type FilePreview,
   type FileSaveResult,
   type PreviewLinkRequest,
@@ -16,13 +16,6 @@ import {
 } from '../explorer'
 import { event, message, request, schemaOf } from './define'
 import { bytes, entry, filledEntry, filledPath, paneId } from './values'
-
-/**
- * Text zum Speichern. Mehr als `PREVIEW_TEXT_BYTES` Bytes schreibt die App
- * nicht; das sagt sie aber selbst mit einem Grund. Erst weit darüber ist die
- * Seite kaputt.
- */
-const MAX_SAVE_TEXT = 2 * PREVIEW_TEXT_BYTES
 
 /** Das Feld, in dem eine Vorschau oder Canvas steht: seine ID (`shared/pane.ts`). */
 export const previewSlot = paneId
@@ -44,7 +37,6 @@ const fileSaveResult = schemaOf<FileSaveResult>()(
   ])
 )
 
-const diagramExportFields = { path: filledEntry, name: v.pipe(v.string(), v.nonEmpty(), v.maxLength(140)) }
 const drawingPart = v.union([
   v.null(),
   v.string(),
@@ -67,7 +59,7 @@ export const preview = {
       v.object({
         ...diagramExportFields,
         format: v.literal('svg'),
-        parts: v.pipe(v.array(drawingPart), v.maxLength(50_000))
+        parts: v.pipe(v.array(drawingPart), v.maxLength(MAX_DRAWING_PARTS))
       }),
       v.object({
         ...diagramExportFields,
@@ -92,9 +84,8 @@ export const preview = {
   markdownHistory: request('preview.markdown-history', { in: historyAction, out: historyReply }),
   saveDocumentImage: request('preview.save-document-image', {
     in: v.object({
-      path: filledEntry,
+      ...diagramExportFields,
       folder: filledPath,
-      name: v.pipe(v.string(), v.nonEmpty(), v.maxLength(140)),
       data: v.pipe(
         bytes,
         v.check((data) => data.byteLength > 0 && data.byteLength <= PREVIEW_IMAGE_BYTES)
@@ -140,9 +131,7 @@ export const preview = {
    */
   save: request('preview.save', {
     in: v.object({
-      path: filledEntry,
-      text: v.pipe(v.string(), v.maxLength(MAX_SAVE_TEXT)),
-      expectedHash: v.nullable(hash),
+      ...saveFields,
       overwrite: v.boolean()
     }),
     out: fileSaveResult

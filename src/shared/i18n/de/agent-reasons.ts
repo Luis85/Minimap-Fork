@@ -112,6 +112,8 @@ export const agentReasons: Readonly<Record<KernelReason | keyof typeof COMMON_RE
   'wrong-run': 'anderer Lauf',
   'wrong-request': 'falsche Rückfrage',
   'not-owner': 'Kein Schreibzugriff',
+  'history-full': 'Versionsverlauf voll',
+  'review-forbidden': 'Änderung der Prüfnotiz nicht erlaubt',
   'no-window': 'kein Fenster',
   'window-hidden': 'Fenster verborgen',
   'private-files-shown': 'private Dateien im Fenster',

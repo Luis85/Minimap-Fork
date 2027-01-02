@@ -15,11 +15,14 @@ import {
 } from '../../shared/review-notes'
 import { readYamlHead } from '../../shared/yaml-head'
 import type { EditorProfile } from '../ports/editor-profile'
+import type { CheckWrite } from './write-access'
 import type { EnvironmentFiles } from '../ports/environment-files'
 
 interface ReviewStorage {
   files: EnvironmentFiles
-  editor: EditorProfile
+  editor: Pick<EditorProfile, 'confirmations' | 'confirm'>
+  check?: CheckWrite | undefined
+  signal?: AbortSignal | undefined
 }
 
 /** Nur dieses Profil kann einen Abschluss für genau diese Version bestätigen. */
@@ -31,7 +34,12 @@ function confirmedNotes(editor: Pick<EditorProfile, 'confirmations'>, root: Abso
   return notes
 }
 
-function recordStatus(editor: EditorProfile, root: AbsolutePath, note: ReviewNote, version: string): ReviewSaved {
+function recordStatus(
+  editor: ReviewStorage['editor'],
+  root: AbsolutePath,
+  note: ReviewNote,
+  version: string
+): ReviewSaved {
   const proof = note.status === 'done' ? version : undefined
   return editor.confirm(root, note.id, proof) ? { note, version } : { reason: 'failed' }
 }
@@ -43,9 +51,10 @@ const invalid = { reason: 'invalid' } as const
 const outside = { reason: 'outside' } as const
 
 /** Auch ein Verweis innerhalb der Umgebung darf die Ablage nicht auf das Original umlenken. */
-async function prepare(files: EnvironmentFiles, root: AbsolutePath, create: boolean) {
+async function prepare(files: EnvironmentFiles, root: AbsolutePath, create: boolean, signal?: AbortSignal) {
   for (const path of [base, reviews, folder]) {
     if (create) {
+      signal?.throwIfAborted()
       const result = await files.makeFolder(root, path)
       if (typeof result !== 'string') return result
     }
@@ -105,7 +114,7 @@ export async function readReviewNotes(
 }
 
 async function createNote(
-  files: EnvironmentFiles,
+  { files, check, signal }: ReviewStorage,
   root: AbsolutePath,
   change: Extract<ReviewChange, { action: 'create' }>
 ): Promise<ReviewSaved> {
@@ -113,12 +122,17 @@ async function createNote(
   const note: ReviewNote = { ...fields, id: randomUUID(), kind: change.kind ?? 'comment', status: 'open' }
   const entry = childEntry(folder, note.id + '.md')
   if (!entry) return invalid
-  const saved = await files.createExclusive(root, entry, markdown(note))
+  const denied = (await check?.(change.path)) ?? (await check?.(entry))
+  if (denied) return denied
+  const problem = await prepare(files, root, true, signal)
+  if (problem) return problem
+  signal?.throwIfAborted()
+  const saved = await files.createExclusive(root, entry, markdown(note), undefined, 'atomic')
   return 'reason' in saved ? saved : { note, version: saved.version }
 }
 
 async function changeNote(
-  { files, editor }: ReviewStorage,
+  { files, editor, check, signal }: ReviewStorage,
   root: AbsolutePath,
   entry: EntryPath,
   change: Exclude<ReviewChange, { action: 'create' }>
@@ -128,13 +142,18 @@ async function changeNote(
   if (kind !== 'file') return outside
   if (!editor.confirmations(root)) return { reason: 'failed' }
   let note: ReviewNote | undefined
+  let denied: Awaited<ReturnType<CheckWrite>>
+  signal?.throwIfAborted()
   const saved = await files.update(
     root,
     entry,
-    (text) => {
+    async (text) => {
       const current = decode(text, change.id + '.md')
       if (!current) return undefined
       if (change.action === 'reanchor' && change.path !== current.path) return undefined
+      denied = await check?.(current.path)
+      signal?.throwIfAborted()
+      if (denied) return undefined
       note =
         change.action === 'status'
           ? { ...current, status: change.status }
@@ -144,6 +163,7 @@ async function changeNote(
     },
     { expect: { version: change.version } }
   )
+  if (denied) return denied
   if ('reason' in saved) return saved
   return note ? recordStatus(editor, root, note, saved.version) : invalid
 }
@@ -158,9 +178,9 @@ export async function saveReviewNote(
   const { files } = storage
   if (!v.is(reviewChange, change)) return invalid
   if (actor !== 'user' && (change.action !== 'status' || change.status !== 'review')) return { reason: 'forbidden' }
-  const problem = await prepare(files, root, change.action === 'create')
+  if (change.action === 'create') return createNote(storage, root, change)
+  const problem = await prepare(files, root, false)
   if (problem) return problem
-  if (change.action === 'create') return createNote(files, root, change)
   const entry = childEntry(folder, change.id + '.md')
   return entry ? changeNote(storage, root, entry, change) : invalid
 }

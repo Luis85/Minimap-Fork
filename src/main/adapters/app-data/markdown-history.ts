@@ -13,7 +13,7 @@ export function filesOf(data: AppData, root: AbsolutePath): VersionHistory {
   const index: HistoryIndex = `markdown-history/${folder}/index.json`
   const file = (id: string): HistoryFile => `markdown-history/${folder}/v-${id}.json`
 
-  function read() {
+  function read(mode: 'read' | 'write') {
     const current = data.read(index)
     if (!current.ok) return undefined
     if (current.value === undefined) return []
@@ -22,7 +22,7 @@ export function filesOf(data: AppData, root: AbsolutePath): VersionHistory {
     const { entries, pending } = parsed.output
     if (pending.length) {
       if (pending.some((id) => entries.some((entry) => entry.id === id))) return undefined
-      if (!purge(entries, pending)) return undefined
+      if (mode === 'write' && !purge(entries, pending)) return undefined
     }
     return entries
   }
@@ -36,7 +36,7 @@ export function filesOf(data: AppData, root: AbsolutePath): VersionHistory {
     const retained = new Set(entries)
     const pending = previous.filter((entry) => !retained.has(entry)).map((entry) => entry.id)
     if (!pending.length && previous.length === entries.length) return true
-    // Ein Abbruch zwischen Index und Löschung wird beim nächsten Zugriff aufgeholt.
+    // Ein Abbruch zwischen Index und Löschung wird beim nächsten Schreiben aufgeholt.
     if (!data.setKey(index, 'catalog', { entries, pending }).ok) return false
     return !pending.length || purge(entries, pending)
   }

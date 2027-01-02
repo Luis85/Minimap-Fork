@@ -69,9 +69,12 @@ describe('Lokale Markdown-Historie', () => {
     expect(list()[1]).toEqual(recent)
     advance(31 * day)
     expect(list()).toEqual([])
-    expect(
+    const jsonFiles = () =>
       readdirSync(join(home, 'markdown-history'), { recursive: true }).filter((name) => String(name).endsWith('.json'))
-    ).toHaveLength(1)
+    expect(jsonFiles()).toHaveLength(3)
+    archive.automatic(root, path, 'D')
+    expect(jsonFiles()).toHaveLength(2)
+    expect(list()).toHaveLength(1)
   })
   it('reserviert auch neben großen geschützten Ständen einen eigenen automatischen Platz', () => {
     const { archive, list, limits } = setup()
@@ -155,13 +158,20 @@ describe('Lokale Markdown-Historie', () => {
   })
 })
 
-it('behält eine fehlgeschlagene Löschung bis zum nächsten Zugriff im Index', () => {
+it('behält eine fehlgeschlagene Löschung bis zum nächsten Schreiben im Index', () => {
   const { archive, list, data } = setup()
   archive.automatic(root, path, 'A')
   const id = list()[0]!.id
+  archive.run(root, { action: 'name', path, name: 'Titel', text: 'Alt' })
+  const saved = list()[0]!
   const remove = vi.spyOn(data, 'removeHistoryVersion').mockReturnValueOnce({ reason: 'unavailable' })
   expect(archive.run(root, { action: 'remove', path, id })).toEqual({ reason: 'unavailable' })
-  expect(list()).toEqual([])
+  const writes = vi.spyOn(data, 'setKey')
+  expect(list()).toEqual([saved])
+  expect(archive.run(root, { action: 'open', path, id: saved.id })).toMatchObject({ text: 'Alt' })
+  expect(writes).not.toHaveBeenCalled()
+  expect(remove).toHaveBeenCalledOnce()
+  expect(archive.automatic(root, path, 'B')).toBe(true)
   expect(remove).toHaveBeenCalledTimes(2)
   expect(remove.mock.calls[0]).toEqual(remove.mock.calls[1])
 })

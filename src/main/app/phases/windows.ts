@@ -15,7 +15,7 @@ import type { WindowConnection } from '../../ports/connection'
 import { composeAgentApiWiring } from '../agent-api-wiring'
 import { eventFeed } from '../event-feed'
 import { composeEnvironmentServices } from '../environment-service-parts'
-import { createFileReading, type PreviewWatch } from '../../explorer'
+import { createFileReading, createFileWriting, type PreviewWatch } from '../../explorer'
 import type { AssistantRuntime } from '../../workflows'
 import { closeNativeWindow } from '../native-lifecycle'
 import { composeSandboxes } from '../sandbox-wiring'
@@ -210,6 +210,13 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
       views: windows.views,
       steering: windows.steering,
       previewFields,
+      fileWriting: createFileWriting({
+        files,
+        editor: profile.editor,
+        settings,
+        trash: (path) => base.system.shell.trash(path),
+        log
+      }),
       fileReading: createFileReading({
         files,
         host: platform.id,

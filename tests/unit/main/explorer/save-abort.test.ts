@@ -8,7 +8,7 @@ import { saveFile } from '@src/main/explorer/save'
 import { environmentFiles } from '@src/main/adapters/node-files/text-files'
 
 /** Solange `on`, scheitert jedes Schreiben von Bytes mit `code`, wie bei einem Absturz mitten im Speichern. */
-const abort = vi.hoisted(() => ({ on: false, code: 'EIO' }))
+const abort = vi.hoisted(() => ({ on: false, noLinks: false, code: 'EIO' }))
 
 vi.mock('node:fs/promises', async (importOriginal) => {
   const real = await importOriginal<typeof import('node:fs/promises')>()
@@ -16,6 +16,7 @@ vi.mock('node:fs/promises', async (importOriginal) => {
     Promise.reject(Object.assign(new Error(`${abort.code}: Abbruch`), { code: abort.code }))
   return {
     ...real,
+    link: (...args: Parameters<typeof real.link>) => (abort.noLinks ? failing() : real.link(...args)),
     open: async (...args: Parameters<typeof real.open>) => {
       const file = await real.open(...args)
       if (abort.on) Object.assign(file, { writeFile: failing, write: failing })
@@ -33,6 +34,7 @@ beforeAll(async () => {
 
 afterEach(() => {
   abort.on = false
+  abort.noLinks = false
   abort.code = 'EIO'
 })
 
@@ -55,6 +57,16 @@ describe('saveFile bei einem Abbruch (dateien/25)', () => {
     abort.on = false
     expect(result).toMatchObject({ ok: false, reason: 'failed' })
     expect(await readFile(join(environment, 'a.txt'), 'utf8')).toBe('alter Inhalt\n')
+  })
+
+  it('veröffentlicht eine neue Datei nur atomar, auch wenn Verknüpfungen nicht möglich sind', async () => {
+    abort.noLinks = true
+    abort.code = 'EPERM'
+    expect(await saveFile(environmentFiles, environment, entryPath('neu.txt'), 'Text', null, false)).toMatchObject({
+      ok: false,
+      reason: 'failed'
+    })
+    await expect(readFile(join(environment, 'neu.txt'))).rejects.toMatchObject({ code: 'ENOENT' })
   })
 
   // Aus den Gründen des Datei-Ports (architecture/54): voll, nur lesbar, ohne Rechte, sonst eine Meldung aus dem Katalog.

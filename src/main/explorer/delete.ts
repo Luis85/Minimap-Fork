@@ -15,6 +15,7 @@ export interface DeleteOps {
   files: DeleteFiles
   /** Bekommt die Meldung, mit der der Papierkorb scheiterte; die Oberfläche sieht nur den Grund. */
   log: Pick<Logger, 'error'>
+  signal?: AbortSignal | undefined
 }
 
 /** Gescheitert, mit dem Grund des Ports als Daten (reliability/09); die Oberfläche übersetzt ihn. */
@@ -54,10 +55,12 @@ async function deleteEntry(
   permanent: boolean,
   ops: DeleteOps
 ): Promise<DeleteOutcome> {
+  ops.signal?.throwIfAborted()
   const { files } = ops
   // Auch die Umgebung selbst, auch unter anderem Namen (etwa `../UMGEBUNG` unter
   // Windows oder macOS), lehnt `resolve` ab; ein Verweis auf sie ist nur ein Verweis.
   const found = await files.resolve(environmentPath, entry)
+  ops.signal?.throwIfAborted()
   if (found.kind === 'outside') return { path: entry, result: 'refused' }
   // Fehlt er oder sein Ordner, war er schon weg.
   if (found.kind !== 'entry' && found.kind !== 'link') return { path: entry, result: 'gone' }
@@ -72,7 +75,7 @@ async function deleteEntry(
     return { path: entry, result: 'deleted' }
   } catch (error) {
     ops.log.error(`In den Papierkorb: ${entry}`, error)
-    return notTrashed(files, environmentPath, entry)
+    return notTrashed(files, environmentPath, entry, ops.signal)
   }
 }
 
@@ -83,9 +86,15 @@ async function deleteEntry(
  * nicht in den Papierkorb ging, zählt als „kein Papierkorb“; dann fragt die
  * Oberfläche eigens.
  */
-async function notTrashed(files: DeleteFiles, environmentPath: AbsolutePath, entry: EntryPath): Promise<DeleteOutcome> {
+async function notTrashed(
+  files: DeleteFiles,
+  environmentPath: AbsolutePath,
+  entry: EntryPath,
+  signal?: AbortSignal
+): Promise<DeleteOutcome> {
   // Manches System meldet einen Fehler, obwohl der Eintrag schon fort ist.
   if (await isGone(files, environmentPath, entry)) return { path: entry, result: 'deleted' }
+  signal?.throwIfAborted()
   const probe = await files.probeMove(environmentPath, entry)
   if (probe !== 'movable') return failed(entry, probe)
   return { path: entry, result: 'no-trash' }

@@ -26,6 +26,7 @@ import { REMOTE_OPERATIONS } from './operations/remote-operations'
 import { sessionsStart, sessionsEnd, sessionsRename } from './operations/manage-sessions'
 import { fileReads } from './operations/read-files'
 import { fileWatches } from './operations/watch-files'
+import { fileWrites } from './operations/write-files'
 import { pluginsList } from './operations/plugins'
 import { sessionsList, sessionsGet, sessionsRead, sessionsWatch } from './operations/read-sessions'
 import type { AgentOperation, ReasonOf } from './define-operation'
@@ -396,6 +397,7 @@ export const KERNEL_OPERATIONS = [
   ...projectKitOperations,
   ...fileReads,
   ...fileWatches,
+  ...fileWrites,
   pluginsList,
   sessionsList,
   sessionsGet,

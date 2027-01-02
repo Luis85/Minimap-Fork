@@ -5,6 +5,7 @@ import { staticSvg, type DrawingPart } from '../../shared/diagram-file'
 import { isMarkdownName } from '../../shared/explorer'
 import { sniffImageType } from '../../shared/workflow/images'
 import { relativePath } from '../../shared/workflow/paths'
+import type { CheckWrite } from './write-access'
 import type { EnvironmentFiles } from '../ports/environment-files'
 
 type Export = { path: string; name: string } & (
@@ -16,7 +17,9 @@ type Export = { path: string; name: string } & (
 export async function exportDiagram(
   files: EnvironmentFiles,
   root: AbsolutePath,
-  request: Export
+  request: Export,
+  check?: CheckWrite,
+  signal?: AbortSignal
 ): Promise<OutputOf<typeof preview.exportDiagram>> {
   const { path, name, format } = request
   const refused = { reason: 'invalid' } as const
@@ -25,6 +28,8 @@ export async function exportDiagram(
   if (!source || source !== path || path.split('/').some((part) => part.toLowerCase() === '.git')) return refused
   const target = relativePath(path.slice(0, path.lastIndexOf('/') + 1) + name + '.' + format)
   if (!target || (await files.kind(root, source)) !== 'file') return refused
+  const denied = await check?.(target)
+  if (denied) return denied
   const payload =
     format === 'svg'
       ? staticSvg(request.parts)
@@ -32,6 +37,7 @@ export async function exportDiagram(
         ? request.data
         : undefined
   if (!payload) return refused
-  const result = await files.createExclusive(root, target, payload)
+  signal?.throwIfAborted()
+  const result = await files.createExclusive(root, target, payload, undefined, 'atomic')
   return 'reason' in result ? result : { path: target }
 }

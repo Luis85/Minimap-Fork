@@ -71,6 +71,37 @@ function canReplace(request: Extract<Action, { action: 'checkpoint' }>, current:
   return request.kind !== 'handoff' || !current?.notes?.length || !!request.notes?.length
 }
 
+function forDocument(entries: LocalVersion[], path: string, text?: string) {
+  const result = { entries: entries.filter((entry) => entry.path === path) }
+  return text === undefined ? result : { ...result, text }
+}
+
+function storeVersion(
+  {
+    files,
+    previous,
+    request,
+    limits,
+    now
+  }: { files: VersionHistory; previous: LocalVersion[]; request: Action; limits: Limits; now: number },
+  entries: LocalVersion[]
+): LocalVersion[] | Extract<HistoryReply, { reason: string }> {
+  const { action, path } = request
+  if (action === 'checkpoint') {
+    const current = entries.find((item) => item.path === path && item.kind === request.kind)
+    if (!canReplace(request, current)) return missing
+    entries = entries.filter((item) => item !== current)
+  }
+  if ('text' in request || action === 'restore') {
+    const { body, entry } = prepare(request, now)
+    entries = retain([entry, ...entries], limits, now)
+    if (!entries.includes(entry)) return { reason: 'full' }
+    if (!files.store(previous, entry.id, body)) return unavailable
+  }
+
+  return entries
+}
+
 function runAction(
   history: EditorProfile['history'],
   root: AbsolutePath,
@@ -80,27 +111,19 @@ function runAction(
 ): HistoryReply {
   const { path, action } = request
   const files = history(root)
-  const previous = files.read()
+  const reading = action === 'list' || action === 'open'
+  const previous = files.read(reading ? 'read' : 'write')
   if (!previous) return unavailable
   const selection = selectVersion(files, retain(previous, limits, now), request)
   if ('reason' in selection) return selection
-  let entries = selection.entries
+  const entries = selection.entries
   const text = 'text' in selection ? selection.text : undefined
+  if (reading) return forDocument(entries, path, text)
 
-  if (action === 'checkpoint') {
-    const current = entries.find((item) => item.path === path && item.kind === request.kind)
-    if (!canReplace(request, current)) return missing
-    entries = entries.filter((item) => item !== current)
-  }
-  if (action === 'name' || action === 'restore' || action === 'automatic' || action === 'checkpoint') {
-    const { body, entry } = prepare(request, now)
-    entries = retain([entry, ...entries], limits, now)
-    if (!entries.includes(entry)) return { reason: 'full' }
-    if (!files.store(previous, entry.id, body)) return unavailable
-  }
-  if (!files.commit(previous, entries)) return unavailable
-  const result = { entries: entries.filter((entry) => entry.path === path) }
-  return text === undefined ? result : { ...result, text }
+  const updated = storeVersion({ files, previous, request, limits, now }, entries)
+  if (!Array.isArray(updated)) return updated
+  if (!files.commit(previous, updated)) return unavailable
+  return forDocument(updated, path, text)
 }
 
 export function createMarkdownHistory(
