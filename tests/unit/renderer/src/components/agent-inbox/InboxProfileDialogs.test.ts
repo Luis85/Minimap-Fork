@@ -202,6 +202,7 @@ it('zeigt das Profilbild in der Liste und entfernt es beim Bearbeiten ohne leere
   await flushPromises()
   expect(saveProfile).toHaveBeenCalledOnce()
   expect(saveProfile.mock.calls[0]![0].fields).not.toHaveProperty('avatar')
+  expect(saveProfile.mock.calls[0]![0].fields.removeAvatar).toBe(true)
 })
 
 it('zeigt Initialen ohne Bild und behält gespeicherte Symbole', async () => {
@@ -261,4 +262,23 @@ it('zeigt das gespeicherte Symbol in der Bildvorschau und markiert Initialen ers
   expect(symbol.element.value).toBe('')
   expect(initials.attributes('aria-pressed')).toBe('true')
   expect(wrapper.get('.avatar-preview').text()).toBe('T')
+})
+
+it.each(['unverändert', 'Initialen', 'Motiv'])('speichert ein Profil ohne lesbares Bild: %s', async (choice) => {
+  const saveProfile = vi.fn().mockResolvedValue({ ok: true, id: profile.id })
+  const { wrapper } = show('list', { saveProfile })
+  await flushPromises()
+  await wrapper.get('.agent-row button').trigger('click')
+  await flushPromises()
+  await wrapper.get('input[autofocus]').setValue('Prüfer')
+  if (choice !== 'unverändert') await wrapper.get('button[aria-label="Initialen"]').trigger('click')
+  if (choice === 'Motiv') await wrapper.get('button[aria-label="Echo"]').trigger('click')
+  await wrapper.get('form').trigger('submit')
+  await flushPromises()
+  expect(saveProfile).toHaveBeenCalledOnce()
+  const { fields } = saveProfile.mock.calls[0]![0]
+  if (choice === 'Initialen') expect(fields.removeAvatar).toBe(true)
+  else expect(fields).not.toHaveProperty('removeAvatar')
+  if (choice === 'Motiv') expect(fields.avatar).toBe('echo')
+  else expect(fields).not.toHaveProperty('avatar')
 })

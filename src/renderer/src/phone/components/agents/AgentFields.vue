@@ -31,6 +31,9 @@ const emit = defineEmits<{
   template: [id: string]
   avatarBusy: [busy: boolean]
 }>()
+function changeAvatar(avatar: string | undefined) {
+  if (!props.locked) emit('write', { avatar, removeAvatar: avatar === undefined ? true : undefined })
+}
 const t = useRemoteText()
 const fields = computed(() => props.draft.fields)
 const provider = computed(() => fields.value.provider ?? 'claude-code')
@@ -93,7 +96,7 @@ watch(
       :language="currentLanguage()"
       :disabled="locked"
       @busy="emit('avatarBusy', $event)"
-      @change="!locked && emit('write', { avatar: $event })"
+      @change="changeAvatar"
     />
     <FormField :label="words.description">
       <input

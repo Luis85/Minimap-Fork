@@ -41,8 +41,12 @@ const abilities = ref((fields.value.capabilities ?? []).join(', '))
 function changeAvatar(avatar: string | undefined) {
   if (avatar === undefined) {
     delete fields.value.avatar
+    fields.value.removeAvatar = true
     mark.value = null
-  } else fields.value.avatar = avatar
+  } else {
+    delete fields.value.removeAvatar
+    fields.value.avatar = avatar
+  }
 }
 function capabilities() {
   fields.value.capabilities = Array.from(new Set(abilities.value.split(/[,\s]+/).filter(Boolean)))

@@ -163,6 +163,7 @@ it('lässt sich vom Profilbild auf die Initialen zurückstellen', async () => {
   await click(page, 'Speichern')
   expect(orders()).toMatchObject([{ kind: 'save', write: { fields: { name: 'Reviewer' } } }])
   expect(orders()[0]).not.toHaveProperty('write.fields.avatar')
+  expect(orders()[0]).toHaveProperty('write.fields.removeAvatar', true)
 })
 
 it('sperrt Speichern während der Bildverarbeitung und übernimmt dann das fertige Bild', async () => {
@@ -182,4 +183,17 @@ it('sperrt Speichern während der Bildverarbeitung und übernimmt dann das ferti
   await settle()
   await click(page, 'Speichern')
   expect(orders()).toMatchObject([{ kind: 'save', write: { fields: { avatar } } }])
+})
+
+it.each(['unverändert', 'Initialen', 'Motiv'])('speichert ein Profil ohne lesbares Bild: %s', async (choice) => {
+  const page = await openAgent()
+  if (choice === 'unverändert') await field(page, 'Beschreibung').setValue('Prüft gründlich')
+  else await page.get('button[aria-label="Initialen"]').trigger('click')
+  if (choice === 'Motiv') await page.get('button[aria-label="Echo"]').trigger('click')
+  await click(page, 'Speichern')
+  expect(orders()).toHaveLength(1)
+  if (choice === 'Initialen') expect(orders()[0]).toHaveProperty('write.fields.removeAvatar', true)
+  else expect(orders()[0]).not.toHaveProperty('write.fields.removeAvatar')
+  if (choice === 'Motiv') expect(orders()[0]).toHaveProperty('write.fields.avatar', 'echo')
+  else expect(orders()[0]).not.toHaveProperty('write.fields.avatar')
 })
