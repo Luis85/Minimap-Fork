@@ -4,9 +4,9 @@ import { flushPromises } from '@vue/test-utils'
 import { deferred } from '@tests/support/deferred'
 import { jpegAvatar } from '@tests/fakes/avatar'
 import { editableProfile } from '@src/shared/agent-inbox/profile-fields'
-import { listAgents, readAgent } from '@src/renderer/src/phone/api/agents'
+import { readAgent } from '@src/renderer/src/phone/api/agents'
 import { forgetAvatars } from '@src/renderer/src/phone/api/avatars'
-import { listInbox } from '@src/renderer/src/phone/api/inbox'
+import { listInbox, listAgents } from '@src/renderer/src/phone/composables/use-contact-avatars'
 
 const avatar = jpegAvatar
 const hash = 'a'.repeat(64)

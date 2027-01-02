@@ -11,19 +11,12 @@ import {
   type RemoteAgentOrder,
   type RemoteAgentProject
 } from '../../../../shared/remote/agents'
-import { teamPeople } from '../../../../shared/remote/avatars'
-import { reactive } from 'vue'
 import { avatarsFor } from './avatars'
 import { patient, settled } from './outcome'
 import { read, type Send, type Unread } from './sessions'
 
 export async function listAgents(send: Send): Promise<RemoteAgentProject[] | Unread> {
-  const fill = avatarsFor(send, 'agents')
-  const list = read(remoteAgentProjects, await patient(() => send(remotePaths.agents)))
-  if (!Array.isArray(list)) return list
-  const projects = reactive(list)
-  void fill(teamPeople(projects))
-  return projects
+  return read(remoteAgentProjects, await patient(() => send(remotePaths.agents)))
 }
 
 /** `left`: Wer die Ansicht verlässt, wartet nicht weiter. */

@@ -11,9 +11,6 @@ import {
   type RemoteInboxList,
   type RemoteInboxOrder
 } from '../../../../shared/remote/inbox'
-import { inboxPeople } from '../../../../shared/remote/avatars'
-import { reactive } from 'vue'
-import { avatarsFor } from './avatars'
 import { patient, settled } from './outcome'
 import { read, type Send, type Unread } from './sessions'
 
@@ -21,8 +18,7 @@ export async function listInbox(
   send: Send,
   search?: { project: string; term: string }
 ): Promise<RemoteInboxList | Unread> {
-  const fill = avatarsFor(send, 'inbox')
-  const list = read(
+  return read(
     remoteInboxList,
     await patient(() =>
       send(
@@ -32,22 +28,11 @@ export async function listInbox(
       )
     )
   )
-  if ('projects' in list) {
-    list.projects = reactive(list.projects)
-    void fill(inboxPeople(list))
-  }
-  return list
 }
 
 /** `left`: Wer die Ansicht verlässt, wartet nicht weiter. */
 export async function readInboxChat(send: Send, id: string, left: AbortSignal): Promise<RemoteInboxAnswer | Unread> {
-  const fill = avatarsFor(send, 'inbox')
-  const chat = read(remoteInboxAnswer, await patient(() => send(remoteItems.inboxChat + id, undefined, left)))
-  if ('contacts' in chat) {
-    chat.contacts = reactive(chat.contacts)
-    void fill(chat.contacts)
-  }
-  return chat
+  return read(remoteInboxAnswer, await patient(() => send(remoteItems.inboxChat + id, undefined, left)))
 }
 
 /** `right`: Das Gerät darf das nicht (mehr). */

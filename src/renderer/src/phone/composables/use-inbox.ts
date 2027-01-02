@@ -14,7 +14,7 @@ import {
   storePlaces,
   type AgentPlacement
 } from '../defaults-store'
-import { listInbox } from '../api/inbox'
+import { listInbox } from './use-contact-avatars'
 import { needsYou } from '../inbox/inbox-list'
 import { useConnection } from './use-connection'
 import { useNotifications } from './use-notifications'
