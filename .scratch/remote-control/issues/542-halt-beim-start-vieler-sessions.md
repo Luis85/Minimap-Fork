@@ -65,3 +65,13 @@ Nach Zählung der Integration sind es 2 von 20 zuletzt geprüften Läufen.
   - **In Ruhe etwas länger:** im Mittel rund 30 ms mehr, weil jetzt mehr Terminals in derselben Runde starten.
   - **Bleibt synchron und kann auf einer langsamen Platte stehen:** Öffnen eines Projekts (`environments`, `open-projects`), Ändern des Layouts, eigene Starts und Shells. Dafür wäre ein eigenes Ticket nötig.
   - **Fork #30** (Session-Dienst) löst das nicht: Das Register schreibt dort weiter synchron und je Start häufiger.
+
+- 2027-01-02, unabhängige Durchsicht von Fork #60 auf `6f38a177c6`: kein P1, zwei P2, vier P3. Der Delivery Manager will erst Fork #30 in `main`; danach wird #60 darauf neu aufgesetzt, die Befunde werden behoben und die Messreihe einmal wiederholt. Bis dahin ruht der Pull Request.
+  - **P2-1:** `isObservation` (`save-schedule.ts`) hält die Angaben eines eigenen Katalog-Starts (`origin.catalogStart`, `origin.request`) für Beobachtung. Nach einem Absturz fehlen sie, und derselbe Auftrag könnte eine zweite Session starten. Die Regel umdrehen: Warten darf nur eine geschlossene Liste (Schreiber und Zaun, Status, Titel vom Anbieter), nur bei `own === false`.
+  - **P2-2:** Entfernt jemand einen Ordner aus dem Register, während eine neue Session daraus nebenher gesichert wird, trägt der zweite Versuch sie wieder ein. Vor dem Entfernen das Wartende sichern.
+  - **P3-1:** Eine beim Schreiben verdrängte und gleichzeitig wiederbelebte Session wird nie mehr gesichert. `afterSave` nimmt sie aus `stored`.
+  - **P3-2:** Kam während eines gescheiterten Sicherns etwas dazu, noch genau einmal versuchen.
+  - **P3-3:** `updateBehind` erkennt einen bytegleichen Zwischenstand nicht. Einen Zähler der sofortigen Schreibvorgänge mitprüfen; den Lösch-Test mit echter Datei führen.
+  - **P3-4:** Die Messung belegt nur das Anzeigen von zwanzig Kacheln. Andere Halte von 1,0 bis 3,8 s bleiben (571); „aus anderer Ursache“ ist zu stark.
+  - **Beim Neuaufsetzen auf #30, sonst P1:** `unclear` auch an fremden Terminals sofort schreiben, ebenso `origin.userWritten` und `origin.firstTurn`. Dazu: `sessionOwners` samt `processes` in `merged()` aufnehmen; `commit`, `settle`, `markFirst`, `process` und `claim` synchron lassen; `afterSave` je Zeile abgleichen statt `clear()`; vor Prüfungen gegen die Datei das Wartende sichern; die Einstufung in `publish` vor `index(row)`.
+- 2027-01-02, Product Manager: Kriterium 3 genügt mit der genannten Grenze. Die drei Ausfälle bei sehr hoher Last (678, 767 und 807 ms) bleiben als Zahlen stehen. Abgehakt wird erst, wenn die Durchsicht keinen schweren Befund mehr offen hat.
