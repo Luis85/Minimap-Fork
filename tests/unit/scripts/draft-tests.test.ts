@@ -42,12 +42,12 @@ describe('draftTestSteps', () => {
     const [all] = steps(['src/main/a.ts', file])
     expect(all?.name).toBe('Alle Unit-Tests')
     expect(all?.args).not.toContain('--changed')
-    expect(draftTestParts([file])).toBe(2)
+    expect(draftTestParts([file])).toBe(3)
   })
 
   it('fährt ohne Dateiliste alle: Der Umfang ist unbekannt', () => {
     expect(named([])[0]).toBe('Alle Unit-Tests')
-    expect(draftTestParts([])).toBe(2)
+    expect(draftTestParts([])).toBe(3)
   })
 
   it('wählt für CSS, Fixtures und Workflows die Tests, die sie lesen, auch über eine Testhilfe', () => {
@@ -67,16 +67,16 @@ describe('draftTestSteps', () => {
 })
 
 describe('draftTestParts', () => {
-  it('nimmt einen Teil, zwei bei src/shared oder sehr vielen Modulen, nie mehr', () => {
+  it('nimmt einen Teil, drei bei src/shared oder sehr vielen Modulen, nie mehr', () => {
     const many = (count: number) => Array.from({ length: count }, (_, index) => `src/main/${index}.ts`)
     expect(draftTestParts(['src/main/a.ts', 'docs/a.md'])).toBe(1)
-    expect(draftTestParts(['src/shared/a.ts'])).toBe(2)
+    expect(draftTestParts(['src/shared/a.ts'])).toBe(3)
     expect(draftTestParts(many(100))).toBe(1)
-    expect(draftTestParts(many(2000))).toBe(2)
+    expect(draftTestParts(many(2000))).toBe(3)
   })
 
   it('schreibt die Teile als Liste für die Matrix', () => {
     expect(draftTestOutput('src/main/a.ts\r\n')).toBe('unit_teile=[1]\n')
-    expect(draftTestOutput('src/shared/a.ts\n')).toBe('unit_teile=[1,2]\n')
+    expect(draftTestOutput('src/shared/a.ts\n')).toBe('unit_teile=[1,2,3]\n')
   })
 })

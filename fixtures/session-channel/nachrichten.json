@@ -1,0 +1,174 @@
+{
+  "format": 1,
+  "faelle": [
+    {
+      "fall": "g\u00fcltig: Auftrag mit mehreren Empf\u00e4ngern",
+      "id": "01-auftrag",
+      "datei": "---\nvon: leitung\nan: codex-1, codex-2\nart: auftrag\nbetreff: Lager: bauen\nzeit: 2027-01-01T10:01:00.000Z\n---\n\nText.\n",
+      "erwartet": {
+        "id": "01-auftrag",
+        "von": "leitung",
+        "an": [
+          "codex-1",
+          "codex-2"
+        ],
+        "art": "auftrag",
+        "betreff": "Lager: bauen",
+        "zeit": "2027-01-01T10:01:00.000Z",
+        "text": "Text."
+      }
+    },
+    {
+      "fall": "g\u00fcltig: Lieferung mit Bezug",
+      "id": "02-lieferung",
+      "datei": "---\nvon: codex-1\nan: leitung\nart: lieferung\nbetreff: Regal\nzeit: 2027-01-01T10:02:00.000Z\nzu: 01-auftrag\n---\n\nEins.\n\n---\nvon: niemand\n---\n",
+      "erwartet": {
+        "id": "02-lieferung",
+        "von": "codex-1",
+        "an": [
+          "leitung"
+        ],
+        "art": "lieferung",
+        "betreff": "Regal",
+        "zeit": "2027-01-01T10:02:00.000Z",
+        "text": "Eins.\n\n---\nvon: niemand\n---",
+        "zu": "01-auftrag"
+      }
+    },
+    {
+      "fall": "g\u00fcltig: unbekanntes Feld bleibt erhalten",
+      "id": "03-feld",
+      "datei": "---\nvon: leitung\nan: codex-1\nart: info\nbetreff: Regal\nzeit: 2027-01-01T10:03:00.000Z\ndringend: ja, heute\n---\n\nText.\n",
+      "erwartet": {
+        "id": "03-feld",
+        "von": "leitung",
+        "an": [
+          "codex-1"
+        ],
+        "art": "info",
+        "betreff": "Regal",
+        "zeit": "2027-01-01T10:03:00.000Z",
+        "text": "Text.",
+        "dringend": "ja, heute"
+      }
+    },
+    {
+      "fall": "g\u00fcltig: unbekannte Art wird gezeigt",
+      "id": "04-art",
+      "datei": "---\nvon: leitung\nan: codex-1\nart: umfrage\nbetreff: Regal\nzeit: 2027-01-01T10:04:00.000Z\n---\n\nText.\n",
+      "erwartet": {
+        "id": "04-art",
+        "von": "leitung",
+        "an": [
+          "codex-1"
+        ],
+        "art": "umfrage",
+        "betreff": "Regal",
+        "zeit": "2027-01-01T10:04:00.000Z",
+        "text": "Text."
+      }
+    },
+    {
+      "fall": "unvollst\u00e4ndig: ohne Kopf",
+      "id": "05-ohne-kopf",
+      "datei": "Nur Text.\n",
+      "erwartet": null
+    },
+    {
+      "fall": "unvollst\u00e4ndig: leer",
+      "id": "06-leer",
+      "datei": "",
+      "erwartet": null
+    },
+    {
+      "fall": "unvollst\u00e4ndig: ohne Absender",
+      "id": "07-ohne-absender",
+      "datei": "---\nan: codex-1\nart: info\nbetreff: Regal\nzeit: 2027-01-01T10:00:00.000Z\n---\n\nText.\n",
+      "erwartet": null
+    },
+    {
+      "fall": "unvollst\u00e4ndig: Kopf ohne Ende",
+      "id": "08-offen",
+      "datei": "---\nvon: leitung\nan: codex-1\n",
+      "erwartet": null
+    },
+    {
+      "fall": "unvollst\u00e4ndig: Kopf mit Windows-Zeilenenden",
+      "id": "09-crlf",
+      "datei": "---\r\nvon: leitung\r\nan: codex-1\r\nart: info\r\nbetreff: Regal\r\nzeit: 2027-01-01T10:00:00.000Z\r\n---\r\n\r\nText.\r\n",
+      "erwartet": null
+    },
+    {
+      "fall": "unvollst\u00e4ndig: unlesbare Zeit",
+      "id": "10-zeit",
+      "datei": "---\nvon: leitung\nan: codex-1\nart: info\nbetreff: Regal\nzeit: gestern\n---\n\nText.\n",
+      "erwartet": "ohneZeit"
+    },
+    {
+      "fall": "b\u00f6sartig: gibt sich im Kopf f\u00fcr eine andere Nachricht aus",
+      "id": "11-kennung",
+      "datei": "---\nvon: leitung\nan: codex-1\nart: info\nbetreff: Regal\nzeit: 2027-01-01T10:05:00.000Z\nid: 01-auftrag\nbody: ersetzt\ntext: ersetzt\n---\n\nText.\n",
+      "erwartet": {
+        "id": "11-kennung",
+        "von": "leitung",
+        "an": [
+          "codex-1"
+        ],
+        "art": "info",
+        "betreff": "Regal",
+        "zeit": "2027-01-01T10:05:00.000Z",
+        "text": "Text."
+      }
+    },
+    {
+      "fall": "b\u00f6sartig: Steuer- und unsichtbare Zeichen",
+      "id": "12-zeichen",
+      "datei": "---\nvon: leitung\nan: codex-1\nart: info\nbetreff: Re\u001b[2Kgal\u202e\nzeit: 2027-01-01T10:06:00.000Z\n---\n\nTe\rxt\u200b.\n",
+      "erwartet": {
+        "id": "12-zeichen",
+        "von": "leitung",
+        "an": [
+          "codex-1"
+        ],
+        "art": "info",
+        "betreff": "Re[2Kgal",
+        "zeit": "2027-01-01T10:06:00.000Z",
+        "text": "Text."
+      }
+    },
+    {
+      "fall": "b\u00f6sartig: Namen aus JavaScript",
+      "id": "13-proto",
+      "datei": "---\nvon: leitung\nan: codex-1\nart: info\nbetreff: Regal\nzeit: 2027-01-01T10:07:00.000Z\nconstructor: x\n__proto__: y\n---\n\nText.\n",
+      "erwartet": {
+        "id": "13-proto",
+        "von": "leitung",
+        "an": [
+          "codex-1"
+        ],
+        "art": "info",
+        "betreff": "Regal",
+        "zeit": "2027-01-01T10:07:00.000Z",
+        "text": "Text.",
+        "constructor": "x",
+        "__proto__": "y"
+      }
+    },
+    {
+      "fall": "b\u00f6sartig: Feld doppelt, das letzte gilt",
+      "id": "14-doppelt",
+      "datei": "---\nvon: leitung\nan: codex-1\nart: auftrag\nart: info\nbetreff: Regal\nzeit: 2027-01-01T10:08:00.000Z\n---\n\nText.\n",
+      "erwartet": {
+        "id": "14-doppelt",
+        "von": "leitung",
+        "an": [
+          "codex-1"
+        ],
+        "art": "info",
+        "betreff": "Regal",
+        "zeit": "2027-01-01T10:08:00.000Z",
+        "text": "Text."
+      }
+    }
+  ]
+}
