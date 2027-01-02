@@ -144,7 +144,7 @@ async function upload() {
   outline-offset: 2px;
 }
 .avatar-choice button:focus-visible {
-  outline: 3px solid #609bf2;
+  outline: 3px solid var(--accent, var(--ui-primary, currentColor));
   outline-offset: 3px;
 }
 .upload {

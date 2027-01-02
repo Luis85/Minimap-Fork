@@ -14,7 +14,8 @@ export async function makeAvatar(file: File): Promise<string | undefined> {
       canvas.width = canvas.height = size
       const context = canvas.getContext('2d')
       if (!context) return
-      context.fillStyle = '#fff'
+      // JPEG hat keinen Alphakanal. Transparente Bereiche bleiben auch im Dunkelmodus weiß.
+      context.fillStyle = 'white'
       context.fillRect(0, 0, size, size)
       context.drawImage(bitmap, (bitmap.width - edge) / 2, (bitmap.height - edge) / 2, edge, edge, 0, 0, size, size)
       const image = canvas.toDataURL('image/jpeg', 0.8)

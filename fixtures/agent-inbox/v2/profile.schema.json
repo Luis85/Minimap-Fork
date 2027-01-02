@@ -14,6 +14,29 @@
       "maxLength": 1000,
       "minLength": 1
     },
+    "avatar": {
+      "anyOf": [
+        {
+          "enum": [
+            "nova",
+            "echo",
+            "wave",
+            "sprout",
+            "sunny",
+            "pixel",
+            "diver",
+            "coral",
+            "onyx"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "string",
+          "maxLength": 12288,
+          "pattern": "^data:image/jpeg;base64,/9j/"
+        }
+      ]
+    },
     "description": {
       "type": "string",
       "maxLength": 1000
