@@ -191,6 +191,7 @@ it.each([
   ['Erster Auftrag', 'Erster Auftrag', 'Erster Auftrag'],
   ['Erster Auftrag', '  Erster Auftrag  ', '  Erster Auftrag  '],
   ['Erster Auftrag', combined, combined],
+  ['Beispiel:\n\n    run()', 'Beispiel:\n\nrun()', 'Beispiel:\n\n    run()\n\nBeispiel:\n\nrun()'],
   ['A\n\nB', 'A\n\nB\n\nC', 'A\n\nB\n\nC'],
   ['A\n\nB\n\nC', 'B\n\nC', 'A\n\nB\n\nC'],
   [combined, 'Meine Eingabe', combined]

@@ -34,14 +34,7 @@ export function savedRevision(draft: PrPrompt) {
 
 function combine(saved: string, input: string) {
   // Die Leerzeilen an beiden Enden begrenzen auch Folgen ganzer Absätze.
-  const blocks = (text: string) =>
-    '\n\n' +
-    text
-      .trim()
-      .split(/\r?\n[ \t]*\r?\n/)
-      .map((block) => block.trim())
-      .join('\n\n') +
-    '\n\n'
+  const blocks = (text: string) => '\n\n' + text.trim().replace(/\r?\n[ \t]*\r?\n/g, '\n\n') + '\n\n'
   const original = blocks(saved)
   const entered = blocks(input)
   if (!saved.trim() || entered.includes(original)) return input
