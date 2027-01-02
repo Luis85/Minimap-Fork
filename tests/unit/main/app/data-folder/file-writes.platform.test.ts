@@ -63,3 +63,23 @@ it.each([
   }
   expect(await contentsOf(world.root)).toEqual(before)
 })
+
+it('erlaubt dem Minimap-Agenten mit Steuerung nur die Übergabe zur Prüfung', async () => {
+  const world = await dataFolderWorld('above', stored, { beside: { 'Plan.md': 'Plan' } })
+  onTestFinished(world.dispose)
+  const gate = gateOver(world, { fileWriting: writingOver(world.files) })
+  const operation = 'files.save-review-note'
+  const create = { action: 'create', path: 'Plan.md', body: 'Bitte prüfen.' }
+  const agent = async (input: object) => (await gate.answer(operation, input, 'minimap-agent')).answer
+  expect(await agent(create)).toMatchObject({ reason: 'review-forbidden' })
+  const created = await gate.gate.forWindow.answer({
+    caller: { kind: 'owner', environment: world.environment },
+    operation,
+    input: create
+  })
+  if ('reason' in created) throw new Error(created.reason)
+  const { note, version } = asObject(created.value)
+  const update = { action: 'status', id: asObject(note)['id'], version }
+  expect(await agent({ ...update, status: 'done' })).toMatchObject({ reason: 'review-forbidden' })
+  expect(await agent({ ...update, status: 'review' })).toMatchObject({ value: { note: { status: 'review' } } })
+})
