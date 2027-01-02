@@ -1,1 +1,1 @@
-(2027-01-02 06:43 UTC) #30 auf 8bab432238 nach Gegenlesen und grünem check:push gepusht. Entwurfslauf 53261728733 und Dokumentation 53261728737. Offen Codex 1, Messung P3-4 nach P2-3, main, volle CI einschließlich Paketen.
+(2027-01-02 07:06 UTC) #30 auf 8bab432238, Entwurf 53261728733. Schnellprüfung, Build und PTY, Doku sowie Linux-Electron 97/97, 129/129, 116/116 grün. Zwei Unit-Gruppen laufen. Vorgehen zum Abgleich mit #483 vereinbart. Für P3-4 nach P2-3 und die Integration fehlt die Übergabe von Codex 1. main und volle CI samt Paketen danach.
