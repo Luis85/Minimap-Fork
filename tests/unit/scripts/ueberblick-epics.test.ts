@@ -24,10 +24,12 @@ const epic = (id: string, name: string) => ({ id, title: name, description: '', 
 const ticket = (feature: string, status: string, stage = '', type = 'task') => ({
   path: `.scratch/${feature}/issues/01-${type}.md` as Ticket['path'],
   feature,
+  number: '01',
   title: `${type} in ${feature}`,
   type,
   status,
-  stage
+  stage,
+  archivedFrom: ''
 })
 const merge = (pr: number, bereich: string, nurDoku: boolean, nurNotizen = nurDoku): Merge => ({
   pr,
@@ -42,9 +44,9 @@ const merge = (pr: number, bereich: string, nurDoku: boolean, nurNotizen = nurDo
 const bestand: Bestand = {
   config: { ...defaultConfig(titel, '', '', ''), epics: [epic('start', 'Start'), epic('leer', 'Leer')] },
   bereiche: [
-    { id: 'paket', title: 'Paket', epic: 'start' },
-    { id: 'hilfe', title: 'Hilfe', epic: 'start' },
-    { id: 'lose', title: 'Lose', epic: 'weg' }
+    { id: 'paket', title: 'Paket', epic: 'start', sunset: false },
+    { id: 'hilfe', title: 'Hilfe', epic: 'start', sunset: false },
+    { id: 'lose', title: 'Lose', epic: 'weg', sunset: false }
   ],
   tickets: [
     ticket('paket', 'ready-for-agent'),

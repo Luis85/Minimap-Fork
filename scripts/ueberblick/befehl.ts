@@ -33,7 +33,8 @@ import {
   leseConfig,
   leseDokumente,
   leseMerges,
-  leseOffene
+  leseOffene,
+  lesePlaene
 } from './lesen.ts'
 import { epicBerichtText, epicListe } from './epic-text.ts'
 import {
@@ -106,13 +107,15 @@ async function leseBestand(root: string, { commits, bis }: Zeitraum): Promise<Be
   ])
   const merges = await leseMerges(root, commits, config.root, angaben)
   if (!merges) return undefined
+  const vorhaben = leseRoadmap(roadmap ?? '')
   return {
     config,
     bereiche,
     tickets,
     offen,
     merges: merges.filter(({ tag }) => !bis || tag <= bis),
-    roadmap: leseRoadmap(roadmap ?? '')
+    roadmap: vorhaben,
+    plaene: await lesePlaene(root, config.root, vorhaben)
   }
 }
 

@@ -52,6 +52,7 @@ import { feedbackHandlers, type FeedbackHandlerParts } from './feedback/handlers
 import type { OperationHandlers } from './gate'
 import { ownChatHandlers, type OwnChatHandlerParts } from './own-chat/handlers'
 import { projectKitHandlers, type ProjectKitHandlerParts } from './project-kit/handlers'
+import { roadmapHandlers, type RoadmapHandlerParts } from './roadmap/handlers'
 import { showHandlers, type ShowHandlerParts } from './show/handlers'
 import { viewHandlers, type ViewHandlerParts } from './view/handlers'
 import { workflowAssistantHandlers, type WorkflowAssistantHandlerParts } from './workflows/assistant-handlers'
@@ -76,7 +77,8 @@ import { workflowSteerHandlers } from './workflows/steer-handlers'
  * `access.grant`, `access.pre-grant` und `client-tokens.*` das Register und die Client-Tokens (agenten-zugriff/44),
  * `devices.*` das Register der gekoppelten Geräte (agenten-zugriff/59),
  * `events.subscribe` den Strom der Ereignisse und ihr Journal (agenten-zugriff/42),
- * `project-kit.*` den Dienst des Projekt-Kits der Umgebung (geteilte-domaene/11).
+ * `project-kit.*` den Dienst des Projekt-Kits der Umgebung (geteilte-domaene/11),
+ * `roadmap.read` das Board und die Dateien der Umgebung (remote-control/570).
  */
 export type AgentApiHandlerParts = ViewHandlerParts &
   ShowHandlerParts &
@@ -91,6 +93,7 @@ export type AgentApiHandlerParts = ViewHandlerParts &
   EventHandlerParts &
   FeedbackHandlerParts &
   ProjectKitHandlerParts &
+  RoadmapHandlerParts &
   BoardWatchHandlerParts &
   BoardLookUpHandlerParts &
   BoardImportHandlerParts &
@@ -175,7 +178,8 @@ export function agentApiHandlers(parts: AgentApiHandlerParts | { probe: true }) 
       ...checkDeviceHandlers(parts),
       ...accessRequestDeviceHandlers(parts),
       ...eventHandlers(parts),
-      ...projectKitHandlers(parts)
+      ...projectKitHandlers(parts),
+      ...roadmapHandlers(parts)
     },
     deviceOperations,
     deviceViews,

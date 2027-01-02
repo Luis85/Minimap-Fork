@@ -1,11 +1,26 @@
 // Der Stand des Projekts aus Epics, Bereichen, Tickets, Merges und offenen Pull Requests. Reine Auswertung, damit
 // derselbe Bestand immer dasselbe ergibt; gelesen wird in lesen.ts, geschrieben wird der Text in ausgabe.ts.
+// Tickets zählt `src/shared/roadmap/progress.ts`, derselbe Code wie in der App; hier bekommen die Zahlen ihre deutschen
+// Namen für `--json`, und die Pull Requests kommen dazu.
+import {
+  type Area,
+  type ColumnCount,
+  type ColumnRole,
+  type CountedTicket,
+  type Progress,
+  type ReleasePlan,
+  areasOf,
+  belongsTo,
+  countColumns,
+  roleOf,
+  undertakingProgress
+} from '../../src/shared/roadmap/progress.ts'
 import { columnOf, reviewColumn } from '../../src/shared/workflow/board.ts'
 import type { Feature, Ticket, WorkflowConfig } from '../../src/shared/workflow/model.ts'
-import type { Verweis, Vorhaben } from './dokumente.ts'
+import { type Verweis, type Vorhaben, alsReference } from './dokumente.ts'
 
-export type Bereich = Pick<Feature, 'id' | 'title' | 'epic'>
-export type TicketStand = Pick<Ticket, 'path' | 'feature' | 'title' | 'type' | 'status' | 'stage'>
+export type Bereich = Pick<Feature, 'title'> & Area
+export type TicketStand = Pick<Ticket, 'title'> & CountedTicket
 
 export interface Merge {
   pr: number
@@ -42,27 +57,25 @@ export interface Bestand {
   /** `undefined`: GitHub hat nicht geantwortet. */
   offen: OffenerPr[] | undefined
   roadmap: Vorhaben[]
+  /** Die Plandatei je Version, die ein Vorhaben nennt. */
+  plaene?: ReadonlyMap<string, ReleasePlan>
 }
 
 /** Was eine Spalte des Boards bedeutet, unabhängig von ihrem Titel. `''`: keine der bekannten. */
 export type Rolle = 'einordnen' | 'klaeren' | 'bereit' | 'bau' | 'abnahme' | 'fertig' | ''
 
-function rolleVon(spalte: string, config: WorkflowConfig): Rolle {
-  if (spalte === reviewColumn(config)?.id) return 'abnahme'
-  const { mapping } = config
-  const rollen: [string, Rolle][] = [
-    [mapping.resolved, 'fertig'],
-    [mapping['needs-triage'], 'einordnen'],
-    [mapping['needs-info'], 'klaeren'],
-    [mapping['ready-for-agent'], 'bereit'],
-    [mapping.claimed, 'bau']
-  ]
-  return rollen.find(([id]) => id === spalte)?.[1] ?? ''
+const ROLLEN: Record<ColumnRole, Rolle> = {
+  triage: 'einordnen',
+  clarify: 'klaeren',
+  ready: 'bereit',
+  build: 'bau',
+  review: 'abnahme',
+  done: 'fertig',
+  other: ''
 }
 
 /** Was die Spalte eines Tickets bedeutet. */
-export const rolleDes = (ticket: TicketStand, config: WorkflowConfig): Rolle =>
-  rolleVon(columnOf(ticket, config), config)
+export const rolleDes = (ticket: TicketStand, config: WorkflowConfig): Rolle => ROLLEN[roleOf(ticket, config)]
 
 interface Ausschnitt {
   merges: Merge[]
@@ -81,21 +94,23 @@ export interface VorhabenStand extends Ausschnitt {
   vorhaben: Vorhaben
   /** Merges in seinen Bereichen, die kein Vorhaben nennen: Ohne sie sähe Arbeit wie Stillstand aus. */
   ohneAngabe: number
+  /** Nur, wenn es ein Release nennt: Dann zählen dessen Tickets, nicht die seiner Bereiche. */
+  umfang?: Umfang
 }
 
-export function spaltenVon(
+/** Der Umfang des Release eines Vorhabens. `ungueltig`: Ein Teil der Plandatei zählt nicht. */
+export type Umfang =
+  | { erledigt: number; gesamt: number; verworfen: number; fehlen: number; ungueltig: boolean }
+  | { ausgeliefert: number; ungueltig: boolean }
+  | { grund: 'ungueltige-version' | 'fehlt' | 'unlesbar' }
+
+const alsSpalten = (counts: readonly ColumnCount[]): Ausschnitt['spalten'] =>
+  counts.map(({ title, role, count }) => ({ titel: title, rolle: ROLLEN[role], anzahl: count }))
+
+export const spaltenVon = (
   { config, tickets }: Bestand,
   gehoertDazu: (ticket: TicketStand) => boolean
-): Ausschnitt['spalten'] {
-  const eigene = tickets.filter(gehoertDazu).map((ticket) => columnOf(ticket, config))
-  return config.columns
-    .map(({ id, title }) => ({
-      titel: title,
-      rolle: rolleVon(id, config),
-      anzahl: eigene.filter((spalte) => spalte === id).length
-    }))
-    .filter(({ anzahl }) => anzahl)
-}
+): Ausschnitt['spalten'] => alsSpalten(countColumns(tickets.filter(gehoertDazu), config))
 
 /**
  * Je Epic ein Ausschnitt, in der Reihenfolge des Feature Backlogs, danach die Bereiche ohne Epic. Ein Pull Request zählt
@@ -117,22 +132,35 @@ export function nachEpic(bestand: Bestand): Gruppe[] {
 }
 
 /** Die Bereiche hinter den Verweisen eines Vorhabens; ein Epic steht für alle seine Bereiche. */
-export function bereicheVon(verweise: readonly Verweis[], bereiche: readonly Bereich[]): Set<string> {
-  return new Set(
-    verweise.flatMap((v) => {
-      if (v.art === 'bereich') return [v.id]
-      return v.art === 'epic' ? bereiche.filter(({ epic }) => epic === v.id).map(({ id }) => id) : []
-    })
-  )
-}
+export const bereicheVon = (verweise: readonly Verweis[], bereiche: readonly Bereich[]): Set<string> =>
+  areasOf(verweise.map(alsReference), bereiche)
 
 /** Ob ein Ticket zu den Verweisen gehört. */
-function ticketsVon(verweise: readonly Verweis[], bereiche: readonly Bereich[]): (ticket: TicketStand) => boolean {
-  const eigene = bereicheVon(verweise, bereiche)
-  const ohne = new Set(verweise.flatMap((v) => (v.art === 'ohne' ? [v.id] : [])))
-  const hat = (art: Verweis['art']) => verweise.some((v) => v.art === art)
-  const [alle, bugs] = [hat('alle'), hat('bugs')]
-  return ({ feature, type }) => !ohne.has(feature) && (alle || (bugs && type === 'bug') || eigene.has(feature))
+const ticketsVon = (verweise: readonly Verweis[], bereiche: readonly Bereich[]): ((ticket: TicketStand) => boolean) =>
+  belongsTo(verweise.map(alsReference), bereiche)
+
+const GRUENDE = { 'invalid-version': 'ungueltige-version', missing: 'fehlt', unreadable: 'unlesbar' } as const
+
+function umfangAus(progress: Progress): { umfang?: Umfang } {
+  switch (progress.basis) {
+    case 'release': {
+      const { done, total, discarded, missing, partly } = progress
+      return { umfang: { erledigt: done, gesamt: total, verworfen: discarded, fehlen: missing, ungueltig: partly } }
+    }
+    case 'shipped':
+      return { umfang: { ausgeliefert: progress.shipped, ungueltig: progress.partly } }
+    case 'release-unavailable':
+      return { umfang: { grund: GRUENDE[progress.reason] } }
+    default:
+      return {}
+  }
+}
+
+/** Die Tickets eines Vorhabens, gezählt wie in der App. */
+function gezaehlt({ release = '', verweise }: Vorhaben, { config, bereiche, tickets, plaene }: Bestand) {
+  const board = { config, areas: bereiche, tickets }
+  const progress = undertakingProgress({ release, references: verweise.map(alsReference) }, board, plaene?.get(release))
+  return { spalten: alsSpalten('columns' in progress ? progress.columns : []), ...umfangAus(progress) }
 }
 
 type Zugeordnet = Pick<Merge, 'pr' | 'vorhaben'>
@@ -158,7 +186,7 @@ export function nachVorhaben(bestand: Bestand): VorhabenStand[] {
     ohneAngabe: inBereichen(vorhaben),
     merges: merges.filter((pr) => vorhabenVon(pr, roadmap) === vorhaben),
     offen: offen.filter((pr) => vorhabenVon(pr, roadmap) === vorhaben),
-    spalten: spaltenVon(bestand, ticketsVon(vorhaben.verweise, bereiche))
+    ...gezaehlt(vorhaben, bestand)
   }))
 }
 

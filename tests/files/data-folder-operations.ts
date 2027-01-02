@@ -55,6 +55,7 @@ import { FEEDBACK_ROWS } from './data-folder-feedback'
 import { modelStand, projectFiles } from './data-folder-project'
 import { PROJECT_KIT_ROWS } from './data-folder-kit'
 import type { ProbeEntry } from './data-folder-probe'
+import { roadmapRows } from './data-folder-roadmap'
 import { routeHarness } from '../support/route-harness'
 import { noChats } from '@tests/fakes/own-chat'
 import { extensionSettingsParts, PROBE_SETTINGS } from '../support/extension-settings'
@@ -317,6 +318,7 @@ export const KERNEL_ROWS: Readonly<Record<string, OperationRow>> = {
     }
   ),
   ...boardRows((world, more) => gateOver(world, more)),
+  ...roadmapRows(gateOver),
   ...workflowRows((world) => gateOver(world)),
   ...workflowRunRows((world, more) => gateOver(world, more)),
   'core.status': none(),

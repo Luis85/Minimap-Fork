@@ -8,28 +8,37 @@ import type { Feature, Ticket, WorkflowEpic } from '../workflow/model'
 import { compareVersions } from '../util/semver'
 import { isOpenRelease, type Release, type ScopeEntry } from './model'
 
+/** Was die Zählung von einem Ticket braucht; die App gibt das ganze, `npm run ueberblick` auch nur diesen Teil. */
+export type ScopeTicket = Pick<Ticket, 'path' | 'feature' | 'number' | 'status' | 'archivedFrom'>
+
 /** Der Teil des Boards, gegen den ein Release aufgelöst wird. */
-export interface ReleaseBoard {
+export interface ReleaseBoard<T extends ScopeTicket = Ticket> {
   readonly features: readonly Pick<Feature, 'id' | 'epic' | 'sunset'>[]
-  readonly tickets: readonly Ticket[]
+  readonly tickets: readonly T[]
   /** Die eingetragenen Epics (`WorkflowConfig.epics`): Eines ohne Features gibt es auch, nur ohne Tickets. */
   readonly epics: readonly Pick<WorkflowEpic, 'id'>[]
 }
 
 /** Ein Eintrag mit seinem Ziel. Ohne `found` heißt er „nicht gefunden“ und hat keine Tickets. */
-interface ResolvedEntry extends ScopeEntry {
+interface ResolvedEntry<T extends ScopeTicket = Ticket> extends ScopeEntry {
   readonly found: boolean
-  readonly tickets: readonly Ticket[]
+  readonly tickets: readonly T[]
 }
 
 /** Löst die Einträge in ihrer Reihenfolge auf; ein Epic umfasst die Features mit `epic: "<id>"` in ihrer `spec.md`. */
-export function resolveEntries(entries: readonly ScopeEntry[], board: ReleaseBoard): ResolvedEntry[] {
-  const ticketsIn = (features: ReadonlySet<string>): Ticket[] =>
+export function resolveEntries<T extends ScopeTicket>(
+  entries: readonly ScopeEntry[],
+  board: ReleaseBoard<T>
+): ResolvedEntry<T>[] {
+  const ticketsIn = (features: ReadonlySet<string>): T[] =>
     board.tickets.filter((ticket) => features.has(ticket.feature))
   return entries.map(({ kind, id }) => {
     if (kind === 'ticket') {
-      // Wie bei `Blocked by`: Tragen zwei Dateien dieselbe Nummer, gilt die erste.
-      const ticket = board.tickets.find((one) => ticketEntry(one).id === id)
+      // Wie bei `Blocked by`: Tragen zwei Dateien dieselbe Nummer, gilt die erste. Geteilt wird die Kennung nur einmal:
+      // Ein großer Umfang gegen ein großes Board sind Millionen Vergleiche.
+      const slash = id.lastIndexOf('/')
+      const [feature, number] = [id.slice(0, slash), id.slice(slash + 1)]
+      const ticket = board.tickets.find((one) => one.number === number && one.feature === feature)
       return { kind, id, found: !!ticket, tickets: ticket ? [ticket] : [] }
     }
     const members = board.features.filter((feature) => (kind === 'epic' ? feature.epic : feature.id) === id)
@@ -50,21 +59,24 @@ export const ticketEntry = ({ feature, number }: Pick<Ticket, 'feature' | 'numbe
 })
 
 /** Löst Ticket-Kennungen `<bereich>/NN` auf, wie sie in `shipped` und `follow_ups` stehen; jede einmal. */
-export const resolveTickets = (ids: readonly string[], board: ReleaseBoard): ResolvedEntry[] =>
+export const resolveTickets = <T extends ScopeTicket>(
+  ids: readonly string[],
+  board: ReleaseBoard<T>
+): ResolvedEntry<T>[] =>
   resolveEntries(
     [...new Set(ids)].map((id) => ({ kind: 'ticket', id })),
     board
   )
 
 /** Die Einträge, die für ein Release gelten: `shipped`, sobald es veröffentlicht ist, sonst der Umfang (Festlegung 7). */
-export const releaseEntries = (
+export const releaseEntries = <T extends ScopeTicket>(
   release: Pick<Release, 'status' | 'scope' | 'shipped'>,
-  board: ReleaseBoard
-): ResolvedEntry[] =>
+  board: ReleaseBoard<T>
+): ResolvedEntry<T>[] =>
   release.status === 'released' ? resolveTickets(release.shipped, board) : resolveEntries(release.scope, board)
 
 /** Die Tickets mehrerer Einträge, jedes einmal. */
-export const ticketsOf = (entries: readonly ResolvedEntry[]): Ticket[] => [
+export const ticketsOf = <T extends ScopeTicket>(entries: readonly ResolvedEntry<T>[]): T[] => [
   ...new Map(entries.flatMap(({ tickets }) => tickets.map((ticket) => [ticket.path, ticket] as const))).values()
 ]
 
@@ -84,7 +96,10 @@ export interface ShippedProgress {
 }
 
 /** Die Tickets, die im Nenner zählen, also ohne die verworfenen (`TicketProgress.discarded`, D12). */
-export function countedTickets(tickets: readonly Ticket[], { features }: Pick<ReleaseBoard, 'features'>): Ticket[] {
+export function countedTickets<T extends ScopeTicket>(
+  tickets: readonly T[],
+  { features }: Pick<ReleaseBoard, 'features'>
+): T[] {
   const sunset = new Set(features.filter((feature) => feature.sunset).map(({ id }) => id))
   return tickets.filter(
     (ticket) => !sunset.has(ticket.feature) && ticket.status !== 'wontfix' && (!isArchived(ticket) || isDone(ticket))
@@ -92,7 +107,7 @@ export function countedTickets(tickets: readonly Ticket[], { features }: Pick<Re
 }
 
 /** Der Fortschritt über `tickets`, etwa die eines Epics oder Features im Umfang. */
-export function countProgress(tickets: readonly Ticket[], board: Pick<ReleaseBoard, 'features'>): TicketProgress {
+export function countProgress(tickets: readonly ScopeTicket[], board: Pick<ReleaseBoard, 'features'>): TicketProgress {
   const counted = countedTickets(tickets, board)
   return { done: counted.filter(isDone).length, total: counted.length, discarded: tickets.length - counted.length }
 }
@@ -103,7 +118,7 @@ export function countProgress(tickets: readonly Ticket[], board: Pick<ReleaseBoa
  */
 export function releaseProgress(
   release: Pick<Release, 'status' | 'scope' | 'shipped'>,
-  board: ReleaseBoard
+  board: ReleaseBoard<ScopeTicket>
 ): (TicketProgress & { readonly missing: number }) | ShippedProgress {
   if (release.status === 'released') return { shipped: new Set(release.shipped).size }
   const entries = resolveEntries(release.scope, board)

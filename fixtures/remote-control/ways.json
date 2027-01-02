@@ -22,6 +22,7 @@
     "remote.link-pull-tickets": "control",
     "remote.grants": "control",
     "remote.decide-grant": "control",
+    "roadmap.read": "paired",
     "remote.checks": "paired",
     "remote.check-content": "control",
     "remote.check-document": "paired",

@@ -1,5 +1,7 @@
 // `npm run ueberblick` (projektkarte/10, 11): Auswertung ohne Git und GitHub, dazu die eingecheckten Dokumente.
 import { describe, expect, it } from 'vitest'
+import { readRelease } from '@src/shared/releases/read'
+import type { ReleasePlan } from '@src/shared/roadmap/progress'
 import { defaultConfig } from '@src/shared/workflow/config'
 import type { Ticket } from '@src/shared/workflow/model'
 import { danebenText, kurzText, neuText, roadmapText, wartetText } from '../../../scripts/ueberblick/ausgabe.ts'
@@ -58,10 +60,12 @@ const config = {
 const ticket = (feature: string, status: string, stage = '', type = 'task') => ({
   path: `.scratch/${feature}/issues/01-x.md` as Ticket['path'],
   feature,
+  number: '01',
   title: `Frage zu ${feature}`,
   type,
   status,
-  stage
+  stage,
+  archivedFrom: ''
 })
 const pr = (nummer: number, bereiche: string[], stufe = 'in-development', labels: string[] = []): OffenerPr => ({
   pr: nummer,
@@ -75,9 +79,9 @@ const pr = (nummer: number, bereiche: string[], stufe = 'in-development', labels
 const bestand: Bestand = {
   config,
   bereiche: [
-    { id: 'doku', title: 'Doku', epic: 'start' },
-    { id: 'paket', title: 'Paket', epic: 'start' },
-    { id: 'suche', title: 'Suche', epic: '' }
+    { id: 'doku', title: 'Doku', epic: 'start', sunset: false },
+    { id: 'paket', title: 'Paket', epic: 'start', sunset: false },
+    { id: 'suche', title: 'Suche', epic: '', sunset: false }
   ],
   tickets: [
     ticket('doku', 'resolved'),
@@ -164,6 +168,36 @@ describe('Roadmap', () => {
 })
 
 describe('Stand', () => {
+  it('zählt ein Vorhaben mit Release aus dessen Umfang und nennt, worauf es wartet', () => {
+    const mit = (plan?: ReleasePlan) => {
+      const felder = '**Release:** 0.1.0\n\n**Wartet auf:** Die Freigabe.\n\n**Gehört dazu:** `epic:start`'
+      const vorhaben = leseRoadmap(roadmap.replace('**Gehört dazu:** `epic:start`, #7', felder))
+      const plaene = plan && new Map([['0.1.0', plan]])
+      const staende = nachVorhaben({ ...bestand, roadmap: vorhaben, ...(plaene && { plaene }) })
+      return { stand: staende[0], text: roadmapText(staende, '2026-12-10').join('\n') }
+    }
+    const plan = (...umfang: string[]) =>
+      readRelease(
+        '0.1.0.md',
+        `---\nversion: "0.1.0"\nscope:\n${umfang.map((id) => `  - ticket: "${id}"\n`).join('')}---\n`
+      )
+    const gezaehlt = mit(plan('doku/01', 'suche/01', 'weg/01'))
+    expect(gezaehlt.stand).toMatchObject({
+      vorhaben: { release: '0.1.0', wartetAuf: 'Die Freigabe.' },
+      umfang: { erledigt: 1, gesamt: 2, verworfen: 0, fehlen: 1, ungueltig: false },
+      spalten: [
+        { rolle: 'klaeren', anzahl: 1 },
+        { rolle: 'fertig', anzahl: 1 }
+      ]
+    })
+    expect(gezaehlt.text).toContain('- Release 0.1.0: 1 von 2 Tickets erledigt (1 nicht gefunden)')
+    expect(gezaehlt.text).toContain('Wartet auf: Die Freigabe.')
+    expect(mit().text).toContain('- Release 0.1.0: ohne Plandatei')
+    // Ohne die beiden Felder nennt `--json` sie nicht.
+    expect(bestand.roadmap[0]).not.toHaveProperty('release')
+    expect(nachVorhaben(bestand)[0]).not.toHaveProperty('umfang')
+  })
+
   it('rechnet einem Vorhaben seine Tickets und die Pull Requests zu, die es nennen', () => {
     const [release, suche] = nachVorhaben(bestand)
     expect(release).toMatchObject({

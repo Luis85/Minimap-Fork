@@ -16,6 +16,8 @@
  * „Gekoppelte Geräte verwalten“ mit `devices.*` (agenten-zugriff/59). Den
  * Ereignissen seines Ordners folgt ein Aufrufer mit `events.subscribe` (agenten-zugriff/42). Den Handler je Operation verlangt das Register im Hauptprozess (`src/main/agent-api/handlers.ts`) beim Übersetzen.
  *
+ * „Die Roadmap lesen“ mit `roadmap.read` (remote-control/570), auch am gekoppelten Gerät.
+ *
  * „Das Projekt-Kit einrichten“ mit `project-kit.*` (geteilte-domaene/11): Lesen für alle, Schreiben nur der Mensch.
  *
  * Eine Kern-Erweiterung nennt ihre Operationen in `definePlugin`, nicht hier; der ganze Katalog steht in `./catalog.ts`.
@@ -106,12 +108,7 @@ import {
   boardReviewNotes,
   boardRunbook
 } from './operations/read-the-review'
-import {
-  projectKitPreview,
-  projectKitRemove,
-  projectKitStatus,
-  projectKitWrite
-} from './operations/set-up-the-project-kit'
+import { PROJECT_KIT_OPERATIONS } from './operations/set-up-the-project-kit'
 import {
   boardAddCriterion,
   boardAddReference,
@@ -220,6 +217,7 @@ import {
   boardWithdrawObjection,
   boardWritePointText
 } from './operations/write-the-review'
+import { roadmapRead } from './operations/read-the-roadmap'
 import { boardCreateTicket, boardMoveTicket, boardShow } from './operations/work-with-the-board'
 
 /** Die Reihenfolge ist die von `tools/list`. */
@@ -342,6 +340,7 @@ export const KERNEL_OPERATIONS = [
   boardRunImport,
   boardTicketCopy,
   boardShowTicketCopy,
+  roadmapRead,
   workflowsList,
   workflowsOpen,
   workflowsVersion,
@@ -401,10 +400,7 @@ export const KERNEL_OPERATIONS = [
   devicesActivity,
   ...feedbackOperations,
   eventsSubscribe,
-  projectKitStatus,
-  projectKitPreview,
-  projectKitWrite,
-  projectKitRemove,
+  ...PROJECT_KIT_OPERATIONS,
   sessionsList,
   sessionsGet,
   sessionsRead,

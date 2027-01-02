@@ -1,6 +1,6 @@
 // Der Text des Kommandos als Markdown: lesbar im Terminal, im Chat und in einem Dokument.
 import { type Befund, HORIZONTE, type Vorhaben } from './dokumente.ts'
-import type { Daneben, Gruppe, Merge, OffenerPr, Rolle, VorhabenStand, Wartendes } from './stand.ts'
+import type { Daneben, Gruppe, Merge, OffenerPr, Rolle, Umfang, VorhabenStand, Wartendes } from './stand.ts'
 
 const zahl = (anzahl: number, einzahl: string, mehrzahl: string): string =>
   `${anzahl} ${anzahl === 1 ? einzahl : mehrzahl}`
@@ -60,15 +60,34 @@ export const herkunftZeile = ({ ref, commit, tag, github, ordner }: Herkunft): s
     github ? 'Offene Pull Requests von GitHub.' : 'GitHub nicht erreichbar: offene Pull Requests fehlen.'
   ].join(' ')
 
-function vorhabenText({ vorhaben, merges, ohneAngabe, offen, spalten }: VorhabenStand, von: string): string[] {
-  const { titel, warum, fertigWenn, entschieden } = vorhaben
+/** Der Stand des Release, das ein Vorhaben nennt. */
+function umfangText(umfang: Umfang): string {
+  if ('grund' in umfang) {
+    const gruende = {
+      'ungueltige-version': 'keine gültige Version',
+      fehlt: 'ohne Plandatei',
+      unlesbar: 'Plandatei nicht lesbar'
+    }
+    return gruende[umfang.grund]
+  }
+  const ungueltig = umfang.ungueltig ? ', Plandatei zum Teil ungültig' : ''
+  if ('ausgeliefert' in umfang) return `${zahl(umfang.ausgeliefert, 'Ticket', 'Tickets')} ausgeliefert${ungueltig}`
+  const { erledigt, gesamt, verworfen, fehlen } = umfang
+  const ohne = [verworfen ? `${verworfen} verworfen` : '', fehlen ? `${fehlen} nicht gefunden` : ''].filter(Boolean)
+  return `${erledigt} von ${gesamt} Tickets erledigt${ohne.length ? ` (${ohne.join(', ')})` : ''}${ungueltig}`
+}
+
+function vorhabenText({ vorhaben, umfang, merges, ohneAngabe, offen, spalten }: VorhabenStand, von: string): string[] {
+  const { titel, warum, fertigWenn, entschieden, wartetAuf, release } = vorhaben
   return [
     '',
     `### ${titel}${entschieden ? '' : ' (Vorschlag)'}`,
     '',
     warum,
     ...(fertigWenn ? ['', `Fertig, wenn: ${fertigWenn}`] : []),
+    ...(wartetAuf ? ['', `Wartet auf: ${wartetAuf}`] : []),
     '',
+    ...(release && umfang ? [`- Release ${release}: ${umfangText(umfang)}`] : []),
     `- Seit ${von} gemergt: ${merges.length}${ohneAngabe ? ` (dazu ${ohneAngabe} in seinen Bereichen ohne Angabe)` : ''}, offen: ${offen.length}`,
     ...ticketZeilen(spalten),
     ...offen.map(prZeile)

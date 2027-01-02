@@ -124,6 +124,7 @@ describe('Kernoperationen (agenten-zugriff/14)', () => {
       'board.run-import',
       'board.ticket-copy',
       'board.show-ticket-copy',
+      'roadmap.read',
       'workflows.list',
       'workflows.open',
       'workflows.version',

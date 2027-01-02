@@ -13,6 +13,6 @@ it('Board und Überblick zählen dieselben Bereiche, auch ohne spec.md mit issue
 
   // `agent-inbox` hat nur `issues/`, `terminal` eine `map.md`, `sessions` eine `spec.md`.
   expect(bereiche.map(({ id }) => id)).toEqual(['agent-inbox', 'sessions', 'terminal'])
-  expect(bereiche).toEqual(board.features.map(({ id, title, epic }) => ({ id, title, epic })))
+  expect(bereiche).toEqual(board.features.map(({ id, title, epic, sunset }) => ({ id, title, epic, sunset })))
   expect(tickets.map(({ path }) => path)).toEqual(board.tickets.map(({ path }) => path))
 })

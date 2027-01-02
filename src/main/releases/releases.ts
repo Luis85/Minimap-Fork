@@ -11,6 +11,7 @@ import {
   type ReleaseChange,
   type ReleaseWriteReason
 } from '../../shared/releases/change'
+import { planFolder } from '../../shared/releases/folder'
 import { releaseFileName } from '../../shared/releases/version'
 import { changedRelease, newRelease } from '../../shared/releases/write'
 import { lineDiff } from '../../shared/util/line-diff'
@@ -18,7 +19,6 @@ import { createSerially } from '../../shared/util/serially'
 import { WindowPart, type ScopeOf } from '../page/connection-scope'
 import type { Connection } from '../ports/connection'
 import type { EnvironmentFiles, FileReason, Refused } from '../ports/environment-files'
-import { planFolder } from './folder'
 import { ReleasesOfWindow, type ReleaseWatchParts } from './watch'
 
 interface ReleaseParts extends ReleaseWatchParts {

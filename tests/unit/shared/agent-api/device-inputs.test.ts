@@ -70,6 +70,7 @@ const cases: readonly [string, 'session' | 'project' | undefined, object][] = [
     { session, question: 'q1', answer: { version: 1, eventId: 'e1', action: 'own', text: 'Später' } }
   ],
   ['remote.routines', 'project', { project, action: { kind: 'list' } }],
+  ['roadmap.read', 'project', { project }],
   ['remote.assign-agent', 'session', { session, more: [id], agent: 'agent:design' }],
   ['remote.screen', 'session', { session }],
   ['remote.input', 'session', { ...message, kind: 'prompt' }],
@@ -81,8 +82,8 @@ const cases: readonly [string, 'session' | 'project' | undefined, object][] = [
 ]
 
 describe('Eingaben der Geräte am Tor (E200)', () => {
-  it('kennt genau die 35 Operationen', () => {
-    expect(Object.keys(deviceInputs)).toHaveLength(35)
+  it('kennt genau die 36 Operationen', () => {
+    expect(Object.keys(deviceInputs)).toHaveLength(36)
     expect(new Set(Object.keys(deviceInputs))).toEqual(new Set(cases.map(([name]) => name)))
   })
   it.each(cases)('%s übernimmt genau das vorgesehene Ziel', (name, target, input) => {

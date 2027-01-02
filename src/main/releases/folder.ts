@@ -1,11 +1,10 @@
-/** Der Ordner der Release-Dateien, `<Basisordner>/releases/plan/` (Festlegung 4), und das Lesen seiner Dateien. */
+/** Liest die Release-Dateien aus ihrem Ordner (`planFolder`, `src/shared/releases/folder.ts`). */
 import { childEntry, type AbsolutePath, type EntryPath } from '../../shared/brands'
 import { MAX_RELEASE_BYTES, type ReleaseFile, type ReleaseFolder } from '../../shared/releases/change'
 import { readRelease } from '../../shared/releases/read'
 import { isReleaseVersion, versionOfFile } from '../../shared/releases/version'
 import { compareText } from '../../shared/util/compare'
 import { compareVersions } from '../../shared/util/semver'
-import { relativePath } from '../../shared/workflow/paths'
 import type { EnvironmentFiles } from '../ports/environment-files'
 
 /** So viele Dateien liest die App höchstens: die größten Versionen, und nur wenn Platz bleibt, die ohne Version im Namen. */
@@ -14,12 +13,6 @@ const MAX_RELEASES = 500
 const PARALLEL_READS = 32
 
 const SUFFIX = '.md'
-
-/** Der Ordner zum Basisordner `root`; `undefined`, wenn dieser kein Pfad in der Umgebung ist. */
-export function planFolder(root: string): EntryPath | undefined {
-  const base = relativePath(root)
-  return base === undefined ? undefined : childEntry(base, 'releases', 'plan')
-}
 
 /** Die Dateien, die gelesen werden, nach SemVer; was keine Version im Namen trägt, steht danach. */
 function chosen(names: readonly string[]): string[] {
