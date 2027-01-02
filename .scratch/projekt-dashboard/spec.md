@@ -1,6 +1,7 @@
 ---
 title: "Projekt-Dashboard als Startseite"
 description: "Ein Dashboard als erste Ansicht: je Ordner ein Überblick über Sessions, Tickets, Dateien und Git, und auf der Startseite einer über alle Ordner."
+epic: "feature-backlog"
 ---
 
 # Projekt-Dashboard als Startseite

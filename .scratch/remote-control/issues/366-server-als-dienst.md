@@ -4,7 +4,7 @@
 
 **Type:** task
 
-**Blocked by:** Merge von #372
+**Blocked by:** 510
 
 **Status:** ready-for-agent
 
@@ -49,3 +49,4 @@ Der Nutzer hat die App am 28.12.2026 beendet und arbeitet über den Server. „d
 - 29.12.2026, Projektleitung: Angelegt und freigegeben, als Erstes nach dem Merge von #372, vor 0.1.0. Bis dahin bleibt der Server, wie er ist; neue Stände spielt der Chat „Remote Control Neustart nach Absturz“ mit dem Nutzer ein. Das Einrichten auf dem Rechner braucht ein eigenes Ja des Nutzers.
 - 29.12.2026, Umsetzung: Kriterium zum direkten Start aufgenommen (P2 der Cloud zu 369). Bis dahin lehnt der Kern nur ab, wenn das Token einer Minimap-Session in seiner Umgebung liegt.
 - 29.12.2026, Projektleitung: Fund der Cloud, nur gelesen: `serve` ohne `--remote` nimmt Antworten auf Zugriffsanfragen auch über eine Pipe an (`serve-core.ts:265`), ohne Prüfung auf das Session-Token. Bitte hier mit lösen.
+- 01.01.2027, Product Manager: #372 ist in `main`. Neu davor: 510, weil dort der Start im Hintergrund entsteht. 511 folgt danach, sein letztes Kriterium braucht den Dienst aus diesem Ticket.
