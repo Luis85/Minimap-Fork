@@ -65,6 +65,25 @@ describe('Quelle „Aktionen“ aus dem Befehlsregister (suche/02, Q3)', () => {
     expect(found).not.toContain('new-terminal')
   })
 
+  it.each([
+    ['de', 'Feedback geben', 'Feedback geben …'],
+    ['en', 'Give Feedback', 'Give Feedback…']
+  ] as const)(
+    'findet Feedback ohne Ordner und Claude Code und führt den Befehl aus (%s, release/08)',
+    (lang, query, title) => {
+      const { actions, input } = source({
+        messages: messagesFor(lang),
+        state: state({ inEnvironment: false, claudeReady: false }),
+        fileOpen: false
+      })
+      const feedback = actions.search(query, signal).filter(({ id }) => id === 'give-feedback')
+      expect(feedback).toEqual([expect.objectContaining({ source: 'actions', keys: undefined })])
+      expect(feedback[0]!.parts.map(({ text }) => text).join('')).toBe(title)
+      actions.open(feedback[0]!, 'here')
+      expect(input.run).toHaveBeenCalledExactlyOnceWith('give-feedback')
+    }
+  )
+
   it('„Speichern“ nur mit offener Datei im aktiven Feld, „Startseite“ nicht auf der Startseite', () => {
     expect(ids(source().actions.search('', signal))).toEqual(expect.arrayContaining(['save', 'start-page']))
     expect(ids(source({ fileOpen: false }).actions.search('', signal))).not.toContain('save')

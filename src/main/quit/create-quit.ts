@@ -4,15 +4,17 @@
  * und reicht es weiter (architecture/94).
  */
 import type { Leave } from '../windows'
-import { mayQuit, type QuitDependencies } from './quit'
+import { mayQuit, quitPages, type QuitDependencies } from './quit'
 import { createQuitQuestion } from './quit-question'
 import { createStopFromWindow } from './stop-from-window'
 import { createStopQuestion } from './stop-question'
 
-export function createQuit(leave: Pick<Leave, 'askToLeave' | 'stillAllowed'>) {
+export function createQuit(leave: QuitDependencies['leave'] & Pick<Leave, 'hasProtectedPage'>) {
   const quitQuestion = createQuitQuestion()
   const stopQuestion = createStopQuestion()
   return {
+    pages: (windows: Parameters<typeof quitPages>[0]) => quitPages(windows, leave),
+    hasProtectedPage: leave.hasProtectedPage,
     /** `true`: Die App darf sich beenden. */
     mayQuit: (deps: Omit<QuitDependencies, 'leave' | 'quitQuestion'>): Promise<boolean> =>
       mayQuit({ ...deps, leave, quitQuestion }),

@@ -11,6 +11,9 @@ import { extraChanges, type ExtraChoice, type ExtraScope } from '../../../shared
 
 type Target = Pick<ExtraChoice, 'path' | 'source'>
 
+const sameScope = (a: ExtraScope, b: ExtraScope) =>
+  a.ticket === b.ticket && a.assignment === b.assignment && a.head === b.head && a.worktree === b.worktree
+
 async function stampOf(scope: ExtraScope, file: Target) {
   const patch = await api.git.reviewDiff({ path: scope.worktree, file: file.path, source: file.source })
   return patch && 'stamp' in patch ? patch.stamp : undefined
@@ -53,22 +56,25 @@ export function useExtraChanges(
       ticket().comments
     )
   )
-  const scope = computed(() => {
+  /**
+   * Bleibt derselbe Wert, solange sich nichts daran ändert: Das Board meldet ein Ticket nach jedem Schreiben noch einmal,
+   * und ein neues Objekt mit gleichem Inhalt lüde die Entscheidungen erneut (testarchitektur/113).
+   */
+  const scope = computed<ExtraScope | undefined>((before) => {
     const head = changes.details?.head
     const worktree = changes.selected?.path
-    if (!head || !worktree || !assignment.value) return
-    return {
-      ticket: ticket().path,
-      assignment: assignment.value.original?.hash || ticket().hash || 'unknown',
-      head,
-      worktree
-    }
+    if (!head || !worktree || !assignment.value) return undefined
+    const { path, hash } = ticket()
+    const now = { ticket: path, assignment: assignment.value.original?.hash || hash || 'unknown', head, worktree }
+    return before && sameScope(before, now) ? before : now
   })
   const decisions = reactive(new Map<string, ExtraChoice['decision']>())
   const items = computed(() => report.value.items.map((item) => ({ ...item, decision: decisions.get(fileKey(item)) })))
   const open = computed(() => items.value.filter((item) => item.decision !== 'accept'))
   const suggestions = computed(() => report.value.suggestions)
   const ready = ref(false)
+  /** Der Stand des Worktrees oder die Entscheidungen dazu laden, auch erneut, wenn Git den Worktree neu meldet. */
+  const loading = computed(() => changes.loading || (!!changes.details?.head && !ready.value))
   const busy = shallowRef<string>()
   const failed = ref(false)
 
@@ -132,6 +138,6 @@ export function useExtraChanges(
       if (snapshot === scope.value) busy.value = undefined
     }
   }
-  return reactive({ items, open, suggestions, ready, busy, failed, choose })
+  return reactive({ items, open, suggestions, ready, loading, busy, failed, choose })
 }
 export type ExtraChanges = ReturnType<typeof useExtraChanges>

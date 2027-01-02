@@ -62,7 +62,7 @@ import { createBrain, type AgentBrain } from './brain'
 import { createHalts } from './halts'
 import { openAgentJournal } from './journal'
 import { createMemory } from './memory'
-import { createPauses } from './pauses'
+import { createPauses, followChats } from './pauses'
 import { think, type ThoughtSession } from './think'
 import type { AgentThoughts } from './thought'
 import { createWaiting, type Due } from './waiting'
@@ -150,7 +150,14 @@ function createInstance(
     return found === root
   }
 
-  const { pauses, halted, ask: askHalt, known: halts, mayBegin } = createPauses(parts, root, initial.id)
+  const {
+    pauses,
+    halted,
+    ask: askHalt,
+    known: halts,
+    mayBegin,
+    stop: stopPauses
+  } = createPauses(parts, root, initial.id, () => environments.size > 0 && !stop.signal.aborted)
   const waiting = createWaiting({ world: () => memory.world, isOpen, mayBegin, halts, files, changed, wake: wakeUp })
 
   const running = createHalts(stop.signal)
@@ -367,6 +374,7 @@ function createInstance(
       environments.delete(environment)
       // Was dort wartet, nennt jetzt sein geschlossenes Fenster.
       if (environments.size) return changed()
+      stopPauses()
       retry.stop()
       replies.stop()
       memory.idle()
@@ -412,6 +420,7 @@ function createInstance(
     /** Die App endet: Laufende Gedanken brechen ab; ihr Ende steht nicht im Journal, beim Start gelten sie als unterbrochen. */
     dispose() {
       stop.abort()
+      stopPauses()
       retry.stop()
       replies.stop()
     }
@@ -436,30 +445,18 @@ export function createAgentRuntime(given: AgentRuntimeParts): AgentRuntime {
   const failed = (error: unknown) => parts.log.error('agents.runtime', error)
   const windows = createWindows({
     wake: (environment) => void wake(environment).catch(failed),
-    changed(locked) {
-      if (locked) parts.log.error('agents.halted', 'delivery-waiting')
-      parts.changed()
-    }
+    changed: () => parts.changed(),
+    report: () => parts.log.error('agents.halted', 'delivery-waiting')
   })
 
-  let followed: { chats: AgentChats; watch: Disposable } | undefined
-  /** Die Chats, und mit ihnen Pausen und Notstopp: Schaltet der Nutzer die Inbox aus und ein, sind es andere. */
-  function chats(): AgentChats | undefined {
-    const now = given.chats()
-    if (now === followed?.chats) return now
-    followed?.watch.dispose()
-    followed = now && {
-      chats: now,
-      watch: now.follow({
-        changed: messageReceived,
-        emergency(root) {
-          for (const instance of instances.values()) if (instance.root === root) instance.stopThoughts()
-        }
-      })
+  const followed = followChats(
+    () => given.chats(),
+    messageReceived,
+    (root) => {
+      for (const instance of instances.values()) if (instance.root === root) instance.stopThoughts()
     }
-    return now
-  }
-  const parts: AgentRuntimeParts = { ...given, chats }
+  )
+  const parts: AgentRuntimeParts = { ...given, chats: followed.chats }
   const brain = createBrain(given.thoughts, given)
 
   const instanceIn = (environment: AbsolutePath, agentId: string) =>
@@ -473,11 +470,13 @@ export function createAgentRuntime(given: AgentRuntimeParts): AgentRuntime {
     const found: Instance[] = []
     for (const agent of parts.definitions(environment)) {
       const known = instanceIn(environment, agent.id)
+      const question = windows.question(environment)
       const answer = await parts.chats()?.rootOf(environment, agent.id)
+      if (!question.open()) continue
       if (typeof answer !== 'object') windows.settled(environment)
-      else if (!known) unsure?.(environment)
+      else if (!known && unsure) question.unanswered(unsure)
       const root = typeof answer === 'object' ? known?.root : answer
-      if (!root || !windows.isOpen(environment)) continue
+      if (!root) continue
       const key = JSON.stringify([root, agent.id])
       const instance = instances.get(key) ?? createInstance(parts, root, agent, brain, windows.isOpen)
       instances.set(key, instance)
@@ -532,7 +531,7 @@ export function createAgentRuntime(given: AgentRuntimeParts): AgentRuntime {
     running: () => [...instances.values()].reduce((sum, instance) => sum + instance.thinking(), 0),
     ownSessions: () => new Set([...instances.values()].flatMap((instance) => instance.sessions())),
     dispose() {
-      followed?.watch.dispose()
+      followed.dispose()
       windows.dispose()
       for (const instance of instances.values()) instance.dispose()
     }

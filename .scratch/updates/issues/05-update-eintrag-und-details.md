@@ -22,3 +22,5 @@ Ohne Clickdummy (Entscheidung im Grilling): Platz und Aussehen folgen den vorhan
 - [ ] Mit Tastatur bedienbar, Texte nur aus dem Katalog, Deutsch und Englisch.
 
 ## Comments
+
+Grenze des einmaligen Hinweises nach der Übergabe an den Installer (28.12.2026). Der nächste Start vergleicht die gerade laufende Version mit der erwarteten. Wer nach erfolgreicher Installation vor diesem ersten Start von Hand eine ältere Version einspielt oder während der Installation noch die alte Fassung startet, kann deshalb ebenfalls „Update nicht installiert“ sehen. Ein Erfolg oder Abbruch des externen Installers ist zu diesem Zeitpunkt nicht direkt beobachtbar.

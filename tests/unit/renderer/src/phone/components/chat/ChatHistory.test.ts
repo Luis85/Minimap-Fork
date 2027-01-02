@@ -10,9 +10,11 @@ import { createNotifications, notificationsKey } from '@src/renderer/src/phone/c
 import type { RemoteView } from '@src/shared/remote'
 import type { HistoryEntry } from '@src/shared/session'
 import { fakeComputer, PAGE } from '../../fake-computer'
-import { stubResize } from '../../phone-page'
+import { open as openChat, pairedPage, stubResize } from '../../phone-page'
 
 const ID = '5b0c7c1e-0a44-4a5e-9f0c-0d6a5a3f1b11'
+const OMISSION =
+  'Arbeitsstände konnten nicht geprüft werden. Minimap hat daraus keine Wissensquellen oder Übergaben angehängt.'
 const say = (text: string, role: 'user' | 'assistant' = 'assistant'): HistoryEntry => ({ kind: 'message', role, text })
 const steps = (count: number) => Array.from({ length: count }, (_, index) => say(`Schritt ${index}`))
 
@@ -30,6 +32,15 @@ afterEach(() => {
 })
 async function settle(): Promise<void> {
   for (let round = 0; round < 12; round++) await flushPromises()
+}
+
+/** Der native Chat braucht auch die Startvorgaben der Handyseite. */
+async function openNative(history: HistoryEntry[]) {
+  computer.add({ id: ID, kind: 'native' }, { writable: true })
+  computer.histories.set(ID, history)
+  const page = await pairedPage(computer.state.token)
+  await openChat(page)
+  return page
 }
 
 async function open(history: HistoryEntry[] | undefined, view: Partial<RemoteView> = {}): Promise<VueWrapper> {
@@ -93,6 +104,19 @@ it('zeigt Nachrichten mit Markdown und klappt Werkzeuge auf', async () => {
   ;(tools.element as HTMLDetailsElement).open = true
   await tools.trigger('toggle')
   expect(tools.text()).toContain('src/a.ts')
+})
+
+it('zeigt ausgelassene Anhänge nur am betroffenen Auftrag im Verlauf eines nativen Chats', async () => {
+  const text = 'Bitte prüfe die Änderungen.'
+  const page = await openNative([
+    { kind: 'message', role: 'user', text, contextOmitted: true },
+    say('Ich prüfe.'),
+    say(text, 'user')
+  ])
+  const users = page.findAll('.history .message.own')
+  expect(users.map((row) => row.get('.text').text())).toEqual([text, text])
+  expect(users[0]!.get('.context-omitted[role="status"]').text()).toBe(OMISSION)
+  expect(users[1]!.find('.context-omitted').exists()).toBe(false)
 })
 
 it('zeigt die offene Frage mit ihren Antworten am Ende, ohne Knöpfe, und unten nur den Ort', async () => {
@@ -193,4 +217,28 @@ it('zeigt eine Weckung als stille Zeile und erst aufgeklappt, was der Agent beka
     'Prüfungen beendet · #372',
     'Wiedervorlage · Nachsehen'
   ])
+})
+
+it('zeigt den Hinweis auch bei eingeklappter Wecknachricht nur an der betroffenen Runde', async () => {
+  const text = 'Ein Arbeitsstand wurde aktualisiert.'
+  const reason = { by: 'again', reason: 'Nachsehen' } as const
+  const page = await openNative([
+    { kind: 'message', role: 'user', text, woken: [reason], contextOmitted: true },
+    say('Erste Antwort'),
+    { kind: 'message', role: 'user', text, woken: [reason] }
+  ])
+  const [omitted, normal] = page.findAll<HTMLDetailsElement>('.wake')
+  const status = page.get('.wake + .wake-status[role="status"]')
+  expect(omitted!.element.open).toBe(false)
+  expect(omitted!.element.nextElementSibling).toBe(status.element)
+  expect(normal!.element.nextElementSibling?.matches('.wake-status')).not.toBe(true)
+  expect(page.findAll('.wake-status')).toHaveLength(1)
+  expect(status.text()).toBe(OMISSION)
+  expect(status.isVisible()).toBe(true)
+  expect(omitted!.find('.text').exists()).toBe(false)
+
+  omitted!.element.open = true
+  await omitted!.trigger('toggle')
+  expect(omitted!.get('.text').text()).toBe(text)
+  expect(page.findAll('.wake-status')).toHaveLength(1)
 })

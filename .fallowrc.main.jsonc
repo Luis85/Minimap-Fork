@@ -176,6 +176,7 @@
       },
       { "name": "setup", "patterns": ["src/main/setup/**"], "publicFiles": ["src/main/setup/index.ts"] },
       { "name": "settings", "patterns": ["src/main/settings/**"], "publicFiles": ["src/main/settings/index.ts"] },
+      { "name": "updates", "patterns": ["src/main/updates/**"], "publicFiles": ["src/main/updates/index.ts"] },
       { "name": "terminal", "patterns": ["src/main/terminal/**"], "publicFiles": ["src/main/terminal/index.ts"] },
       { "name": "view", "patterns": ["src/main/view/**"], "publicFiles": ["src/main/view/index.ts"] },
       {
@@ -270,6 +271,7 @@
       { "from": "platform", "allow": [] },
       { "from": "git", "allow": ["git-ports", "page", "platform", "terminal"] },
       { "from": "settings", "allow": ["page"] },
+      { "from": "updates", "allow": [] },
       // Die Ansicht je Fenster (agenten-zugriff/05): Ihr Stand endet mit dem Fensterbereich; sonst Ports und shared.
       { "from": "view", "allow": ["page"] },
       { "from": "i18n", "allow": ["settings"] },
@@ -477,6 +479,7 @@
           "setup",
           "system-monitor",
           "terminal",
+          "updates",
           "whiteboards",
           "windows",
           "workflow",

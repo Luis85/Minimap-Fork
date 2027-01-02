@@ -40,7 +40,7 @@ export interface WindowParts {
   dialog: Pick<DialogHost, 'message'>
   scopeOf: ScopeOf
   /** Die Rückfrage vor dem Schließen; ihren Zustand baut der Zusammenbau (`createLeave`). */
-  leave: Pick<Leave, 'askToLeave' | 'closed' | 'stillAllowed'>
+  leave: Pick<Leave, 'askToLeave' | 'closed' | 'stillAllowed' | 'registration'>
   /** Fragt nach laufenden Shells und Aufträgen (terminal/44). */
   mayCloseShells(page: WindowConnection): Promise<CloseAgreement | false>
   /** Der Zusteller übersteht das Neuladen einer Seite, solange das Fenster offen bleibt. */
@@ -100,16 +100,17 @@ export function createWindows(
   const permissions = new Map<number, CloseAgreement>()
 
   /**
-   * Schließt sich ein Umgebungs-Fenster, fragt es vorher bei ungespeicherten
-   * Änderungen nach, danach bei Shells, in denen ein Programm läuft (terminal/44).
-   * Bis es antwortet, bleibt das Fenster offen. „Abbrechen“ lässt es offen.
+   * Bei ungespeicherten Änderungen fragt jede Umgebung und auch eine Startseite
+   * mit geschützter Eingabe nach. Nur Umgebungen fragen danach bei Shells,
+   * in denen ein Programm läuft (terminal/44).
+   * Bis zur Antwort bleibt das Fenster offen. „Abbrechen“ lässt es offen.
    * Ein Wechsel der Umgebung fragt nach den Shells schon vor dem Öffnen
    * (Entscheidung 18) und übergibt die Zustimmung an `closePage`. Verbirgt
    * Schließen das Fenster (`close-hides.ts`), fragt es nicht: Die Fragen kommen beim Beenden.
    */
-  function askBeforeClosing(window: AppWindow, root: AbsolutePath): void {
+  function askBeforeClosing(window: AppWindow, root?: AbsolutePath): void {
     const connection = window.page.id
-    let confirmed = false
+    let confirmed: symbol | undefined
     let asking = false
     window.on('closed', () => leave.closed(connection, confirmed || quitting() ? root : undefined))
 
@@ -128,16 +129,20 @@ export function createWindows(
       const transition = agreed ?? Symbol()
       if (!agreed && !(await leave.askToLeave(window.page, dialog, scopeOf, transition))) return
       if (window.isDestroyed()) return
-      if (!(await shellsAllowed(prior, transition)) || overtaken(transition)) return
-      confirmed = true
+      if (root && !(await shellsAllowed(prior, transition))) return
+      if (overtaken(transition)) return
+      confirmed = transition
       window.close()
     }
     window.on('close', (event) => {
-      if (quitting() || confirmed || closeHides.hides(window)) return
-      event.preventDefault()
+      if (quitting() || closeHides.hides(window)) return
+      if (confirmed && leave.stillAllowed(window.page, confirmed)) return scopeOf(window.page).beginLeaving()
+      confirmed = undefined
       // Gilt nur für dieses eine Schließen, auch wenn schon eine Frage aussteht; ein abgelehntes fragt beim nächsten Mal wieder.
       const prior = permissions.get(window.page.pageId)
       permissions.delete(window.page.pageId)
+      if (!root && !leave.registration(window.page)) return scopeOf(window.page).beginLeaving()
+      event.preventDefault()
       if (asking) return
       asking = true
       void closeIfAllowed(prior)
@@ -194,12 +199,21 @@ export function createWindows(
       if (lastUsed === window) lastUsed = undefined
     })
     // Nach einem Absturz, beim Hängen und wenn das Laden scheitert nicht leer stehen bleiben (A15, security/07).
+    const { page } = window
     watchPageHealth(
-      window.page,
-      (trouble) => {
+      {
+        on: page.on.bind(page),
+        isClosed: () => page.isClosed(),
+        // Erst der tatsächliche Auftrag zählt. Eine überholte Rückfrage lässt die Seite nutzbar.
+        reload() {
+          scopeOf(page).beginLeaving()
+          page.reload()
+        }
+      },
+      (trouble, signal) => {
         // Eine Rückfrage zu einem verborgenen Fenster soll man sehen.
         if (!window.isVisible()) window.bringToFront()
-        return askAboutPage(window.page, trouble)
+        return askAboutPage(page, trouble, signal)
       },
       () => closeHides.closeForReal(window),
       log
@@ -208,7 +222,11 @@ export function createWindows(
   }
 
   /** Die Rückfrage über dem Fenster: neu laden, oder schließen bzw. bei einer hängenden Seite warten. */
-  async function askAboutPage(page: WindowConnection, trouble: PageTrouble): Promise<TroubleAnswer> {
+  async function askAboutPage(
+    page: WindowConnection,
+    trouble: PageTrouble,
+    signal?: AbortSignal
+  ): Promise<TroubleAnswer> {
     const text = messages().dialogs
     const { message, detail, reload, other, otherAnswer } =
       trouble === 'crashed'
@@ -222,6 +240,7 @@ export function createWindows(
               otherAnswer: 'close' as const
             }
     const answer = await dialog.message(page, {
+      ...(signal && { signal }),
       kind: 'error',
       message,
       detail,
@@ -242,6 +261,7 @@ export function createWindows(
   function showStartWindow(): void {
     if (startWindow) return startWindow.bringToFront()
     const window = createWindow('start', 'Minimap')
+    askBeforeClosing(window)
     startWindow = window
     window.on('closed', () => {
       if (startWindow === window) startWindow = undefined
