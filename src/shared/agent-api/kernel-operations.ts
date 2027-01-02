@@ -147,7 +147,7 @@ import {
   boardSetReviewHistory,
   boardStoreConfigInRepo
 } from './operations/set-up-the-board'
-import { boardOrderTickets, boardTicketOrder } from './operations/order-the-tickets'
+import { TICKET_ORDER_OPERATIONS } from './operations/order-the-tickets'
 import { workflowsAskAssistant } from './operations/ask-the-workflow-assistant'
 import { boardShowTicketCopy } from './operations/show-a-ticket-of-a-worktree'
 import { boardWatch, boardWatchConfig, boardWatchMap, boardWatchTemplates } from './operations/watch-the-board'
@@ -312,8 +312,7 @@ export const KERNEL_OPERATIONS = [
   boardSaveLocalTemplate,
   boardDeleteLocalTemplate,
   boardSeedLocalTemplates,
-  boardTicketOrder,
-  boardOrderTickets,
+  ...TICKET_ORDER_OPERATIONS,
   boardUndoQuickAcceptance,
   boardReportBug,
   boardWritePointText,

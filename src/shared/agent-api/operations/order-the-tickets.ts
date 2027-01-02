@@ -56,3 +56,5 @@ export const boardOrderTickets = defineOperation({
     'environment. write-failed: it could not be saved; "file" in "detail" says why.',
   example: { tickets: ['checkout/04', 'search/12'], revision: 'none' }
 })
+
+export const TICKET_ORDER_OPERATIONS = [boardTicketOrder, boardOrderTickets] as const
