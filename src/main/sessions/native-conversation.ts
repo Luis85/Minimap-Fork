@@ -4,8 +4,7 @@ import type { NativeAgentProvider, NativeReply } from '../ports/native-agent-pro
 import type { Disposable } from '../ports/disposable'
 import type { NativeFolders } from '../ports/native-folders'
 import type { NativeExtras } from './native-extras'
-import { liveToolCapture } from './native-tool-stats'
-import { harnessRuntime } from './harness-runtime'
+import { conversationHarness } from './harness-runtime'
 import { nativeTurns } from './native-turns'
 import type { ContextFiles } from './native-context'
 import { nativeReads } from './native-reads'
@@ -43,8 +42,9 @@ export function createNativeConversation(
   access?: NativeAccess,
   observe?: NativeObserver,
   sessions?: Pick<SessionEventSource, 'watchNative'>,
-  { sessionRegister: service, recordTool }: NativeExtras = {}
+  extras: NativeExtras = {}
 ) {
+  const { sessionRegister: service } = extras
   const { allowed, denied } = conversationAccess(entry, access)
   const save = () => store(entry)
   const events = nativeEvents(entry, sessions)
@@ -64,7 +64,7 @@ export function createNativeConversation(
   let detaching: Promise<unknown> | undefined
   let finished: (() => void) | undefined
   const current = () => entry.conversation.snapshot
-  const harness = harnessRuntime(provider, () => lost(), undefined, recordTool && liveToolCapture(entry, recordTool))
+  const harness = conversationHarness(entry, provider, lost, extras)
   const writer = nativeWriter(ownership, current)
   const first = nativeFirstMessage({ entry, provider, writer, refresh, save }, () => attached, lost)
   const compactions = nativeCompactions(entry, provider, {
@@ -93,7 +93,7 @@ export function createNativeConversation(
   function advance(confirmed: NativeEvent, next: NativeSnapshot) {
     const event = answers.settle(current(), confirmed)
     const compacted = compactions.note(event, current(), next)
-    harness.changed(next)
+    harness.changed(next, event)
     entry.conversation.snapshot = next
     const transient = events.record(event)
     inspection.note(event)

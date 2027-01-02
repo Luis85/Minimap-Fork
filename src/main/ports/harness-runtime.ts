@@ -1,6 +1,6 @@
 /** Ein Turn mit der Session-Kennung und dem Werkzeugzugang des gebundenen Adapters. */
 import type { NativeAgentProvider } from './native-agent-provider'
-import type { NativeSnapshot } from '../../shared/sessions/native-session'
+import type { NativeEvent, NativeSnapshot } from '../../shared/sessions/native-session'
 import type { Disposable } from './disposable'
 
 export interface HarnessRuntime extends Disposable {
@@ -10,5 +10,5 @@ export interface HarnessRuntime extends Disposable {
   connection: NativeAgentProvider['connection']
   capabilities: NativeAgentProvider['capabilities']
   /** Nur die vom Session-Kern bestätigten Übergänge beenden die Überwachung. */
-  changed(state: NativeSnapshot): void
+  changed(state: NativeSnapshot, event?: NativeEvent): void
 }

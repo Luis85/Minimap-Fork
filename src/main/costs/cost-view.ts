@@ -18,6 +18,7 @@ import type { CallRetention, RawToolDetail, TechnicalCall } from '../../shared/c
 import type { AbsolutePath } from '../../shared/brands'
 import { costs } from '../../shared/contract/costs'
 import { costDataOf, linksOf, type CostData } from '../../shared/costs/cost-data'
+import type { RuntimeSpan } from '../../shared/costs/runtime-spans'
 import type { ToolSessionStat } from '../../shared/costs/tool-stats'
 import type { Session } from '../../shared/session'
 import { follow, type Follower } from '../../shared/util/follow'
@@ -55,6 +56,7 @@ interface CostViewParts {
   calls?(environment: AbsolutePath): Promise<TechnicalCall[]>
   callRetentionDays?(environment: AbsolutePath): CallRetention
   nativeTools?(environment: AbsolutePath, timeZone: string): ToolSessionStat[]
+  runtimeSpans?: { read(environment: AbsolutePath): RuntimeSpan[] } | undefined
   sessionsOf(environment: AbsolutePath): Promise<Session[]>
   registry: Pick<WindowRegistry, 'environmentOf'>
   scopeOf: ScopeOf
@@ -141,9 +143,11 @@ export function createCostView(parts: CostViewParts) {
       )
     })
     parts.book.noteLinks(environment, linksOf(data.assignment))
+    const spans = parts.runtimeSpans?.read(environment)
     return {
       ...data,
       toolCalls,
+      ...(spans?.length && { spans }),
       ...(parts.callRetentionDays && { callRetentionDays: parts.callRetentionDays(environment) }),
       revision: ++revision
     }

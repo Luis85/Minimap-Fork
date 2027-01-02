@@ -168,6 +168,7 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
     { events, settings, files, registry, own, platform: platform.id, operations: core.contributions.operations },
     {
       during: base.mainThread.during,
+      runtimeSpans: base.runtimeSpans,
       endpoint: base.mcpEndpoint,
       sessionReaders: {
         list: (root) => late.get('sessions').environmentList(root),
@@ -219,6 +220,7 @@ export function composeWindowPhase({ parts, shell, headless, serve, late }: Star
         log
       }),
       analyticsRead: createAnalyticsRead({
+        spans: base.runtimeSpans.read,
         profile: profile.costs,
         calls: technicalCalls({
           profile: profile.costs,

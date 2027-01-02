@@ -131,6 +131,7 @@ interface AgentApiSources {
   log: Pick<Logger, 'error' | 'warn'>
   /** Benennt laufende Operationen für den Wächter des Hauptthreads (remote-control/313). */
   during?: Parameters<typeof composeAgentApi>[0]['during']
+  runtimeSpans?: Parameters<typeof composeAgentApi>[0]['runtimeSpans']
   /**
    * Die lokale Tür (`AppParts.agentDoorHost`) und der Ordner der Nutzerdaten, in dem ihre Datei liegt. Ohne Fenster
    * (Autopilot, `minimap autopilot`) keine: Der Lauf teilt das Profil mit der App und überschriebe sonst ihre Datei.
@@ -291,6 +292,7 @@ export function composeAgentApiWiring(
   const { gate } = sources.own(
     composeAgentApi({
       during: api.during,
+      runtimeSpans: api.runtimeSpans,
       log: api.log,
       sessionReaders: api.sessionReaders,
       endpoint: api.endpoint,

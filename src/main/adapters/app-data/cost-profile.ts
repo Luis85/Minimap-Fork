@@ -1,6 +1,7 @@
 import { asObject } from '../../../shared/util/as-object'
 import { callRetentionSchema, DEFAULT_CALL_RETENTION, toolDetailsSchema } from '../../../shared/costs/tool-details'
 import * as v from 'valibot'
+import { storedRuntimeSpansSchema } from '../../../shared/costs/runtime-spans'
 import { cleanMachineLabel } from '../../../shared/costs/team-snapshot'
 import { readPriceFile } from '../../../shared/costs/price-file'
 import { editPrices } from '../../../shared/costs/price-edit'
@@ -42,6 +43,16 @@ export function jsonCosts(data: Data, platform: PathPlatform): CostProfile {
           onCorrupt: 'preserve'
         })
       )
+    },
+    runtimeSpans: {
+      load() {
+        const read = data.read(APP_FILES.runtimeSpans)
+        const found = v.safeParse(storedRuntimeSpansSchema, read.ok ? read.value?.['rows'] : undefined)
+        return found.success ? found.output : []
+      },
+      save(rows) {
+        data.update(APP_FILES.runtimeSpans, () => ({ rows }), { onCorrupt: 'preserve' })
+      }
     },
     recordings() {
       const read = data.read(APP_FILES.toolDetails)

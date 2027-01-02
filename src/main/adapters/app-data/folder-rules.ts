@@ -54,6 +54,7 @@ export const FOLDER_RULES: Record<keyof typeof APP_FILES, Rule> = {
   prices: GLOBAL,
   callRetention: setting(),
   toolDetails: trace(),
+  runtimeSpans: { fate: 'kept', because: 'Technischer Verlauf je Umgebungsfingerabdruck' },
   machineLabel: GLOBAL,
   lastStand: GLOBAL,
   cliCalls: GLOBAL,

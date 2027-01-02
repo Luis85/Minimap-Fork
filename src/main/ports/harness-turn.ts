@@ -1,8 +1,11 @@
 import * as v from 'valibot'
+import { providerOfInstance } from '../../shared/accounts/instance'
 import { turnEventSchema } from '../../shared/agent-provider'
 import type { AbsolutePath } from '../../shared/brands'
 import type { TurnInput, TurnEvent } from '../../shared/agent-provider'
 import type { SessionEndReason } from '../../shared/sessions/session-record'
+import { runtimeFailure } from '../../shared/costs/runtime-spans'
+import type { OpenRuntimeSpan, RuntimeSpans } from './runtime-spans'
 import type { AgentTurns, TurnGuard } from './agent-provider'
 
 export type TurnSource = 'inbox' | 'assistant' | 'autopilot' | 'thought' | 'routine'
@@ -49,7 +52,14 @@ export function harnessTurn(
   turns: AgentTurns,
   input: TurnInput,
   signal: AbortSignal,
-  binding?: { begin: BeginTurn; provider: string; source: TurnSource; environment?: AbsolutePath | undefined },
+  binding?: {
+    begin: BeginTurn
+    provider: string
+    providerVersion?: string | undefined
+    source: TurnSource
+    environment?: AbsolutePath | undefined
+    runtimeSpans?: RuntimeSpans | undefined
+  },
   mayStart?: TurnGuard
 ): AsyncIterable<TurnEvent> {
   if (!binding) return turns.startTurn(input, signal, mayStart)
@@ -59,28 +69,70 @@ export function harnessTurn(
     begin,
     source,
     provider,
-    environment
+    environment,
+    providerVersion,
+    runtimeSpans
   }: NonNullable<typeof binding>): AsyncGenerator<TurnEvent> {
+    const scope = environment ?? input.cwd
+    const metadata = {
+      provider: providerOfInstance(provider),
+      providerVersion,
+      sessionId: input.session.id,
+      runId: input.runId
+    }
+    const session = runtimeSpans?.start(scope, { kind: 'session', ...metadata })
     const finish = begin(source, provider, input.cwd, environment, input)
     if (typeof finish !== 'function') {
+      session?.finish(runtimeFailure(finish.reason))
       yield { kind: 'failure', reason: finish.reason === 'busy' ? 'session-busy' : finish.reason }
       return
     }
+    const adapter = runtimeSpans?.start(scope, { kind: 'adapter', ...metadata, parentId: session?.id })
+    let wait: OpenRuntimeSpan | undefined
+    let failure: ReturnType<typeof runtimeFailure> | undefined
     let bound = false
+    function observe(event: TurnEvent) {
+      switch (event.kind) {
+        case 'started':
+          adapter?.finish()
+          wait ??= runtimeSpans?.start(scope, { kind: 'model-wait', ...metadata, parentId: session?.id })
+          break
+        case 'failure':
+          failure = runtimeFailure(event.reason)
+          break
+        case 'permission-required':
+          failure = 'access'
+          break
+        case 'usage':
+          break
+        case 'result':
+        case 'text-delta':
+          wait?.finish()
+          break
+        case 'session-bound':
+          bound = true
+          break
+      }
+    }
     let reason: SessionEndReason = 'connection-lost'
     try {
       for await (const event of turns.startTurn(input, signal, mayStart)) {
         if (reason !== 'failed') {
           reason = signal.aborted ? 'stopped' : resultOf(event, input.session, source, bound)
         }
-        if (event.kind === 'session-bound') bound = true
+        observe(event)
         yield event
       }
     } catch (error) {
       reason = 'failed'
       throw error
     } finally {
-      finish(signal.aborted && reason === 'connection-lost' ? 'stopped' : reason)
+      const ended = signal.aborted && reason === 'connection-lost' ? 'stopped' : reason
+      const error = ended === 'exited' ? undefined : (failure ?? runtimeFailure(ended))
+      adapter?.finish(error)
+      wait?.finish(error)
+      session?.finish(error)
+      finish(ended)
     }
   }
 }

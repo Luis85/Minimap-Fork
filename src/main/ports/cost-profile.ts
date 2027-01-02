@@ -1,4 +1,5 @@
 import type { CallRetention, ToolDetail } from '../../shared/costs/tool-details'
+import type { StoredRuntimeSpan } from '../../shared/costs/runtime-spans'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { SessionRead } from '../../shared/claude-data/usage-session'
 import type { EpicSessions } from '../../shared/workflow/epic-sessions'
@@ -41,6 +42,10 @@ type ToolRecordings = Record<string, ToolRecording>
 export interface CostProfile {
   callRetentionDays(root: AbsolutePath): CallRetention
   setCallRetention(root: AbsolutePath, days: CallRetention): boolean
+  runtimeSpans?: {
+    load(): StoredRuntimeSpan[]
+    save(rows: StoredRuntimeSpan[]): void
+  }
   recordings(): ToolRecordings
   saveRecordings(value: ToolRecordings): void
   readBook(environment: string): Read<{ content: CostBookContent; dropped: boolean }>

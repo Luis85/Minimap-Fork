@@ -1,6 +1,7 @@
 import { jsonProviderRules } from '@src/main/adapters/app-data/provider-profile'
 import { describe, expect, it, vi } from 'vitest'
 import { parse } from 'valibot'
+import { createRuntimeSpans } from '@src/main/costs'
 import { createProviderPolicy, createProviderRegistry } from '@src/main/providers'
 import { offerRequest } from '@src/shared/sessions/provider-offer'
 import { absolutePath } from '@src/shared/brands'
@@ -22,6 +23,44 @@ const rules = (value: Record<string, unknown>) =>
   createProviderPolicy(jsonProviderRules({ read: () => ({ ok: true, value }) }), 'posix', 'test')
 const target = { instanceId: 'test', kind: 'terminal' } as const
 describe('Lokale Grenzen', () => {
+  it('misst Adapterstart und die Wartezeit bis zur ersten Ausgabe eines echten Turns', async () => {
+    let ticks = 0
+    const runtimeSpans = createRuntimeSpans({ appVersion: '1.2.3', clock: () => ticks })
+    const policy = createProviderPolicy(
+      () => [],
+      'posix',
+      'test',
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      () => () => {},
+      runtimeSpans
+    )
+    const provider = policy.turns(
+      {
+        async *startTurn() {
+          ticks += 6
+          yield { kind: 'started' }
+          ticks += 14
+          yield { kind: 'text-delta', text: 'vertraulich' }
+          ticks += 5
+          yield { kind: 'result', decision: { kind: 'no_reply' } }
+        }
+      },
+      'gemini'
+    )
+    const observed = []
+    for await (const event of provider.startTurn(input, new AbortController().signal)) observed.push(event.kind)
+    expect(observed).toEqual(['started', 'text-delta', 'result'])
+    const [session, wait, adapter] = runtimeSpans.read(root)
+    expect(session).toMatchObject({ kind: 'session', durationMs: 25, provider: 'gemini' })
+    expect(wait).toMatchObject({ kind: 'model-wait', durationMs: 14, parentId: session?.id })
+    expect(adapter).toMatchObject({ kind: 'adapter', durationMs: 6, parentId: session?.id })
+    expect(JSON.stringify(runtimeSpans.read(root))).not.toContain('vertraulich')
+    runtimeSpans.dispose()
+  })
+
   it('meldet erst einen bestätigten Turn und bei ausbleibendem Abschluss einen unbekannten Ausgang', async () => {
     const finish = vi.fn()
     const start = vi.fn(() => finish)

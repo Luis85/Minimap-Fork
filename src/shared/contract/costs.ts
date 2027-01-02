@@ -1,4 +1,5 @@
 import { callRetentionSchema, technicalCallSchema, toolDetailsSchema } from '../costs/tool-details'
+import { MAX_RUNTIME_SPANS, runtimeSpanSchema } from '../costs/runtime-spans'
 /**
  * Vertrag der Ansicht „Kosten“ (kosten/06, 07). Die Seite meldet sich an
  * (`watch`), holt den Stand (`snapshot`) und folgt dann `changed`, höchstens
@@ -156,6 +157,7 @@ const data = schemaOf<CostData>()(
     toolCalls: v.exactOptional(v.array(technicalCallSchema)),
     callRetentionDays: v.exactOptional(callRetentionSchema),
     toolStats: v.exactOptional(v.array(toolSessionStatSchema)),
+    spans: v.exactOptional(v.pipe(v.array(runtimeSpanSchema), v.maxLength(MAX_RUNTIME_SPANS))),
     team: v.exactOptional(team)
   })
 )

@@ -13,6 +13,7 @@ import type { CostBookRead } from './cost-book'
 
 interface Parts {
   profile: Pick<CostProfile, 'recordings' | 'callRetentionDays'>
+  spans?(root: AbsolutePath): ToolDataset['spans']
   calls?(root: AbsolutePath): Promise<TechnicalCall[]>
   refresh(root: AbsolutePath): Promise<Pick<CostBookRead, 'sessions' | 'timeZone'>>
   native(root: AbsolutePath, timeZone: string): ToolSessionStat[]
@@ -88,7 +89,15 @@ async function capture(parts: Parts, root: AbsolutePath, filter: ToolDatasetSele
   const today = dayReader(timeZone)(new Date().toISOString())
   const toolStats = toolsOf({ usage: sessions, nativeTools: parts.native(root, timeZone) })
   const data = toolDataset(
-    { today, timeZone, toolStats, toolCalls, callRetentionDays, sessions: sessions.map(costSessionOf) },
+    {
+      today,
+      timeZone,
+      toolStats,
+      spans: parts.spans?.(root) ?? [],
+      toolCalls,
+      callRetentionDays,
+      sessions: sessions.map(costSessionOf)
+    },
     filter,
     undefined
   )

@@ -92,6 +92,11 @@ const FILES = {
   boardSessions: { grows: 'sessions', chat: 'rows' },
   prices: { grows: 'choices', chat: 'none' },
   callRetention: { grows: 'folders', shared: true, chat: 'none' },
+  runtimeSpans: {
+    grows: 'nothing',
+    compact: true,
+    chat: { stays: 'Inhaltsfreie Laufzeitmessungen mit eigener Frist' }
+  },
   toolDetails: {
     grows: 'content',
     compact: true,

@@ -62,6 +62,7 @@ export function composeProviderPhase({ parts, late }: Start, base: Base) {
     () => late.get('claudeStatus').status(),
     {
       sessionRegister,
+      runtimeSpans: base.runtimeSpans,
       environment: endpointParts.mcpEndpoint.environment,
       endpoint,
       claudeCalls: plainCalls,

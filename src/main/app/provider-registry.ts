@@ -163,6 +163,7 @@ export function composeProviders(
   {
     environment,
     sessionRegister,
+    runtimeSpans,
     endpoint,
     claudeCalls,
     programs,
@@ -170,6 +171,7 @@ export function composeProviders(
     log
   }: {
     sessionRegister?: import('../sessions').SessionService
+    runtimeSpans?: import('../ports/runtime-spans').RuntimeSpans
     environment?: EndpointVariables
     endpoint?: SessionServerEndpoint
     /** Der Startdienst über `claude` der Plattform (cli-aufrufe/45), für Codex und das Kontingent. */
@@ -250,7 +252,8 @@ export function composeProviders(
     parts.platform.gitSupport?.ready,
     quotaAfterRun(providers.quota, runtime),
     profile.accountChoice,
-    beginTurn(sessionRegister)
+    beginTurn(sessionRegister),
+    runtimeSpans
   )
   return {
     preferences,
