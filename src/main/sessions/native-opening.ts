@@ -25,7 +25,17 @@ export function linkedStart(ownership: SessionOwnership, open: BoundStart) {
   return (root: AbsolutePath, cwd: AbsolutePath, folder: string, provider: NativeAgentProvider, seed?: NativeSeed) =>
     reserveNative(ownership, (ticket) => open(ticket, root, cwd, folder, provider, seed))
 }
-export type FirstTurn = true | { composer: string; revision?: string | undefined; restore?: boolean | undefined }
+export type FirstTurn =
+  | true
+  | {
+      composer: string
+      revision?: string | undefined
+      restore?: boolean | undefined
+      owner?: {
+        remember(snapshot: NativeSnapshot, digest: string): void
+        reclaim(snapshot: NativeSnapshot, digest: string): boolean
+      }
+    }
 interface Reservation {
   id: NativeSnapshot['sessionId']
   firstTurn?: FirstTurn | undefined
@@ -46,7 +56,8 @@ export async function reserveNative(
   let attached = false
   try {
     const result = await open({ id, writer, request })
-    attached = 'value' in result
+    // Beim Neuladen gehört der vorbereitete Chat weiterhin seinem ursprünglichen Schreiber.
+    attached = 'value' in result && result.value.snapshot.sessionId === id
     return result
   } finally {
     if (!attached) writer.release(true)

@@ -2,6 +2,7 @@ import { nativeResumption } from './session-decision'
 import { glanceFrom } from './native-glance'
 import { nativeAccess } from './native-login'
 import { followSessionList } from './session-list-stream'
+import { preparedComposers } from './prepared-composers'
 import { nativeFollows } from './native-follows'
 import { nativeDevices } from './native-devices'
 import type { RemoteSources } from '../../device-sessions'
@@ -66,6 +67,9 @@ export function routeNative(
   const observing = (page: Connection, id: SessionId) => controls.has(id) && controls.get(id) !== page
   const rootOf = (page: Connection) => (page.isClosed() ? undefined : registry.environmentOf(page)?.path)
   const { watch, follows } = nativeFollows(scopeOf, rootOf, controls, remote?.operations)
+  const prepared = preparedComposers(
+    (id) => controls.has(id) || follows.all().some(({ listeners }) => listeners.has(id))
+  )
   // Auch eine nur lesende Ansicht erhält ihren eigenen Stand der Post (architecture/135).
   const mail = createNativeMail(
     sessions,
@@ -235,16 +239,21 @@ export function routeNative(
       const id = typeof input === 'string' ? input : input.providerId
       const folder = typeof input === 'string' ? undefined : input.folder
       return within(page, (root) => {
+        const scope = scopeOf(page)
         const composer =
           typeof input !== 'string' && 'composer' in input
             ? { composer: input.composer, restore: input.restore, revision: input.revision }
             : undefined
-        const open = () => nativeStarts.open(sessions, root, folder, id, undefined, undefined, composer)
+        const open = (signal?: AbortSignal) => {
+          const owner = prepared(page, scope, () => !signal?.aborted && rootOf(page) === root)
+          const first = composer && { ...composer, owner }
+          return nativeStarts.open(sessions, root, folder, id, undefined, undefined, first)
+        }
         return remote?.operations
           ? startWindowChat(remote.operations, page, {
               provider: id,
               run: async (target, signal) =>
-                target === root && !signal.aborted && rootOf(page) === root ? open() : missing
+                target === root && !signal.aborted && rootOf(page) === root ? open(signal) : missing
             })
           : open()
       })

@@ -1,4 +1,8 @@
 /** Der Entwurf bleibt bis zum bestätigten Erstauftrag am Composer. Danach gehört er zum Chat. */
+import { createHash } from 'node:crypto'
+import type { NativeConversation } from './native-conversation'
+import type { FirstTurn } from './native-opening'
+import type { NativeSnapshot } from '../../shared/sessions/native-session'
 import type { NativeDraftWrite } from '../../shared/sessions/native-draft'
 import type { AbsolutePath, SessionId } from '../../shared/brands'
 import type { NativeReply } from '../ports/native-agent-provider'
@@ -10,6 +14,20 @@ import type { nativeRegister } from './native-registry'
 type ComposerDraft = NativeDraftWrite['draft'] & { dispatchUnclear?: true }
 const began = (turn: NativeEntry['conversation']['history'][number]) =>
   turn.events.some((event) => event.kind === 'started')
+
+interface Target extends Pick<NativeSnapshot, 'accountId' | 'providerId'> {
+  root: AbsolutePath
+  cwd: AbsolutePath
+  folder: string
+}
+
+function untouched(item: NativeConversation, target: Target) {
+  const { entry, snapshot } = item
+  if (item.running() || item.writer() || item.grants().length) return false
+  if (snapshot.phase !== 'free' || snapshot.providerId !== target.providerId || snapshot.accountId !== target.accountId)
+    return false
+  return entry.folder === target.folder && !entry.draft && !entry.conversation.history.length
+}
 
 export function sessionDrafts(
   store: NativeHistory,
@@ -92,13 +110,42 @@ export function sessionDrafts(
     return result
   }
 
+  function preparationOf(target: Target, composer: string, revision: string) {
+    return sessionRegister?.read
+      .snapshot()
+      .records.find(
+        ({ origin, place }) =>
+          place.environment === target.root &&
+          place.cwd === target.cwd &&
+          origin.firstTurn === 'prepared' &&
+          origin.composer === composer &&
+          origin.composerRevision === revision
+      )
+  }
+
   return {
     started,
     // Die Vorschau braucht eine Zuordnung. Der Chat entsteht auf der Platte erst mit der Nachricht.
     pending({ conversation: { snapshot, history } }: NativeEntry) {
       return !history.length && sessionRegister?.read.get(snapshot.sessionId)?.origin.firstTurn === 'prepared'
     },
-    restore(root: AbsolutePath, firstTurn?: import('./native-opening').FirstTurn) {
+    /** Das Fenster hat zwischen Öffnen und Versand neu geladen. Nur eine unveränderte,
+     * leere Vorbereitung derselben Fassung darf den ursprünglichen Schreiber behalten. */
+    prepare(first: FirstTurn | undefined, target: Target) {
+      if (!first || first === true || first.restore || !first.revision || !first.owner) return
+      const { composer, revision, owner } = first
+      const draft = store.drafts?.read(target.root, composer)
+      if (!draft || 'reason' in draft || draft.value?.revision !== revision) return
+      // Den Inhalt vergleichen, ohne eine zweite Kopie des Entwurfs im Fenster zu halten.
+      const digest = createHash('sha256').update(JSON.stringify(draft.value)).digest('hex')
+      const row = preparationOf(target, composer, revision)
+      if (!row) return { remember: (snapshot: NativeSnapshot) => owner.remember(snapshot, digest) }
+      if (row.writer?.by !== 'native' || row.lifecycle !== 'live') return
+      const item = find(target.root, row.id)
+      if ('reason' in item || !untouched(item.value, target)) return
+      if (owner.reclaim(item.value.snapshot, digest)) return { previous: item.value.entry.conversation }
+    },
+    restore(root: AbsolutePath, firstTurn?: FirstTurn) {
       return typeof firstTurn === 'object' && firstTurn.restore
         ? readComposer(root, firstTurn.composer)
         : { value: undefined }

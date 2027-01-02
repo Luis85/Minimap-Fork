@@ -231,7 +231,15 @@ export function createNativeSessions(
     if (seed && seed.accountId !== access.accountId) return { reason: 'wrong-account' }
     if (disposed) return { reason: 'unavailable' }
     if ((seed?.recheck && !(await seed.recheck())) || !allowed(root, cwd)) return refusalFor(provider.id)(root, cwd)
-    return openRegistered({
+    const preparation = drafts.prepare(ticket.firstTurn, {
+      root,
+      cwd,
+      folder,
+      providerId: provider.id,
+      accountId: access.accountId
+    })
+    if (preparation?.previous) return { value: preparation.previous }
+    const result = await openRegistered({
       ticket,
       service: sessionRegister,
       root,
@@ -245,6 +253,8 @@ export function createNativeSessions(
       abandon,
       register: (snapshot) => register(ticket, all.value, snapshot, root, cwd, folder, provider, seed)
     })
+    if ('value' in result) preparation?.remember?.(result.value.snapshot)
+    return result
   }
 
   async function register(
