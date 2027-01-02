@@ -57,3 +57,4 @@ Der Nutzer am 30.12.2026: Agenten müssen sich „ohne weiteres und ohne großen
 - 2027-01-02: Gebaut mit agenten-zugriff/79 im Hauptprojekt #489 (Fork #45), `AGENT_API_VERSION` 1.26. Der volle CI-Lauf auf 4058a3ce77 ist grün (Linux, Lauf 53283794014). `fixed-tools.test.ts` ohne weitere Angabe meint `tests/unit/shared/agent-api/`.
 - 2027-01-02, Grenze: Die 26 Suchen sind gewählt (je Bereich das Wort, dazu übliche Paare wie „create ticket“). Die Verläufe mit den wirklich häufigsten Suchen lagen nicht vor; ob es dort ebenso wirkt, zeigen erst echte Verläufe nach dem Merge. Im schlechtesten Fall („screenshot“, zwei Treffer) kommen Suche und Beschreibung auf 49 % der früheren Zeichen.
 - 2027-01-02, nicht geprüft: Windows und macOS.
+- 2027-01-02: Nach dem Session-Dienst (#30) trägt diese Änderung `AGENT_API_VERSION` 1.29 statt 1.26.

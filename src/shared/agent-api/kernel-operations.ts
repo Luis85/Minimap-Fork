@@ -20,16 +20,13 @@
  *
  * Eine Kern-Erweiterung nennt ihre Operationen in `definePlugin`, nicht hier; der ganze Katalog steht in `./catalog.ts`.
  */
-import {
-  sessionsAnswer,
-  sessionsSend,
-  sessionsSteer,
-  sessionsInterrupt,
-  sessionsTimeline
-} from './operations/native-turns'
+import { NATIVE_TURN_OPERATIONS } from './operations/native-turns'
 import { NATIVE_PREFLIGHT_OPERATIONS } from './operations/native-preflight'
 import { REMOTE_OPERATIONS } from './operations/remote-operations'
 import { sessionsStart, sessionsEnd, sessionsRename } from './operations/manage-sessions'
+import { fileReads } from './operations/read-files'
+import { fileWatches } from './operations/watch-files'
+import { pluginsList } from './operations/plugins'
 import { sessionsList, sessionsGet, sessionsRead, sessionsWatch } from './operations/read-sessions'
 import type { AgentOperation, ReasonOf } from './define-operation'
 import {
@@ -107,7 +104,7 @@ import {
   boardReviewNotes,
   boardRunbook
 } from './operations/read-the-review'
-import { PROJECT_KIT_OPERATIONS } from './operations/set-up-the-project-kit'
+import { projectKitOperations } from './operations/set-up-the-project-kit'
 import {
   boardAddCriterion,
   boardAddReference,
@@ -398,18 +395,17 @@ export const KERNEL_OPERATIONS = [
   ...feedbackOperations,
   eventsSubscribe,
   ...EVENT_CATALOG,
-  ...PROJECT_KIT_OPERATIONS,
+  ...projectKitOperations,
+  ...fileReads,
+  ...fileWatches,
+  pluginsList,
   sessionsList,
   sessionsGet,
   sessionsRead,
   sessionsWatch,
   sessionsStart,
   sessionsEnd,
-  sessionsSend,
-  sessionsSteer,
-  sessionsInterrupt,
-  sessionsTimeline,
-  sessionsAnswer,
+  ...NATIVE_TURN_OPERATIONS,
   ...NATIVE_PREFLIGHT_OPERATIONS,
   sessionsRename,
   ...REMOTE_OPERATIONS

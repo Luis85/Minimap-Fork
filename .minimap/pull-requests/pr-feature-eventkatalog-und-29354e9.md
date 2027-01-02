@@ -89,7 +89,7 @@ flowchart LR
 
 ## Offen
 
-- `AGENT_API_VERSION` steigt hier auf 1.26, denn `main` trägt seit remote-control/536 schon 1.25. #30, #34, #39 und #40 tragen ebenfalls 1.25; wer später zusammenführt, zählt weiter.
+- `AGENT_API_VERSION` steigt hier auf 1.29, denn der Session-Dienst (#30) bringt 1.26 bis 1.28 mit. Wer danach zusammenführt, zählt weiter.
 - **Zwei Brüche**, beide in `docs/breaking-changes.md`: Treffer der Suche tragen keine Schemas mehr, und `catalog.describe` nennt das Schema der Antwort nur mit `output: true`. Beide Antworten sagen, wie man es bekommt.
 - Ein fremder Client ohne jede Erteilung fand Schemas bisher schon in der Suche. `catalog.describe` verlangt „Ansicht“ und fragt den Nutzer nicht danach (E184). Die Suche nennt ihm darum den Aufruf, der fragt: `events.list`.
 - `session.ended` lässt sich abonnieren, kommt aber nie an: Seine Nutzlast nennt kein Projekt. Der Katalog sagt das; behoben wird es mit Ticket 84.
