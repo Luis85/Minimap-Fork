@@ -1,6 +1,8 @@
 /** Prüftab am Tor (design-studio/30): nur das gewählte Fenster, bis seine Verbindung endet. */
 import { expect, it, vi, onTestFinished } from 'vitest'
-import { createAgentApiGate } from '@src/main/agent-api'
+import { holderOf } from '@src/shared/agent-api/caller'
+import { recordingEvents } from '@tests/fakes/event-sink'
+import { createAccessRegister, createAgentApiGate } from '@src/main/agent-api'
 import { jsonStudio } from '@src/main/adapters/app-data/studio-profile'
 import { routeStudioCheck } from '@src/main/ipc/plugins/design-studio/studio-check'
 import type { WindowConnection } from '@src/main/ports/connection'
@@ -17,7 +19,7 @@ import { routeHarness } from '@tests/support/route-harness'
 
 const active: CheckTabState = { state: 'active', session: 'auftrag', scope: 'observe', tabId: 'c1', expiresAt: 500 }
 
-function setup() {
+function setup(granted = true) {
   const { views, scopes, open, environmentOf } = fakeViewWindows()
   const first = open(1, U, { focused: true })
   const second = open(2, U)
@@ -28,7 +30,7 @@ function setup() {
   const onChange = vi.fn((_page: Pick<WindowConnection, 'pageId'>, _send: (value: CheckTabState | null) => void) => ({
     dispose
   }))
-  const state = ({ pageId }: Pick<WindowConnection, 'pageId'>) => (pageId === second.pageId ? active : null)
+  const state = vi.fn(({ pageId }: Pick<WindowConnection, 'pageId'>) => (pageId === second.pageId ? active : null))
   const handlers = testStudioCalls(
     {
       files: memoryFiles({}),
@@ -42,12 +44,15 @@ function setup() {
       studioTool: { resultWay: () => ({ kind: 'tool' }), checks: { state, onChange } }
     }
   )
-  const allow = () => ({ ok: true, level: 'view' }) as const
-  const gate = createAgentApiGate({
-    operations: studioCallOperations,
-    handlers,
-    access: { check: allow, peek: allow, onChange: () => ({ dispose() {} }) }
+  const access = createAccessRegister({
+    now: () => 1_000,
+    timer: () => ({ dispose() {} }),
+    events: recordingEvents(),
+    platform: 'posix',
+    preGranted: () => ({})
   })
+  if (granted) access.grant(holderOf(codex), U, 'view')
+  const gate = createAgentApiGate({ operations: studioCallOperations, handlers, access })
   const stop = new AbortController()
   onTestFinished(() => {
     stop.abort()
@@ -67,7 +72,7 @@ function setup() {
       scopeOf: scopes.scopeOf
     })
   )
-  return { first, second, foreign, subscribe, onChange, dispose, harness, scopes }
+  return { first, second, foreign, subscribe, onChange, dispose, harness, scopes, state }
 }
 
 it('nimmt im Fenster den Absender und meldet das einmalige Lesen sofort ab', async () => {
@@ -94,4 +99,11 @@ it('bleibt beim gewählten Fenster und endet beim Neuladen', async () => {
   scopes.scopeOf(first).reload()
   await cursor.next()
   expect(dispose).toHaveBeenCalledOnce()
+})
+
+it('liest und beobachtet ohne Ansicht auch eine bestehende Prüftab-Freigabe nicht', async () => {
+  const { second, subscribe, state, onChange } = setup(false)
+  expect(await subscribe(second.id)).toMatchObject({ reason: 'access-pending' })
+  expect(state).not.toHaveBeenCalled()
+  expect(onChange).not.toHaveBeenCalled()
 })

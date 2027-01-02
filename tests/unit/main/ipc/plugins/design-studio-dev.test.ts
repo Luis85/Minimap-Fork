@@ -1,4 +1,9 @@
 /** Die Route des Dev-Browsers (agent-driven-interactions/61): Antwort des Fensters und Einstieg des Nutzers. */
+import { createAssignmentChanges } from '@src/main/studio'
+import { createStudioReads } from '@src/main/ipc/plugins/design-studio/read-streams'
+import { routeStudio } from '@src/main/ipc/plugins/design-studio/studio'
+import { studio } from '@src/shared/contract/studio'
+import { codex, U } from '@tests/support/agent-api-example'
 import { createAgentApiGate } from '@src/main/agent-api'
 import { createConnectionScopes } from '@src/main/page/connection-scope'
 import { studioCallOperations } from '@src/shared/plugins/design-studio/operations'
@@ -8,6 +13,7 @@ import { memoryAppData } from '@tests/fakes/app-data'
 import { memoryFiles } from '@tests/fakes/memory-files'
 import { onTestFinished, describe, expect, it, vi } from 'vitest'
 import { routeStudioDev } from '@src/main/ipc/plugins/design-studio/studio-dev'
+import type { EnvironmentFiles } from '@src/main/ports/environment-files'
 import type { WindowConnection as Page } from '@src/main/ports/connection'
 import type { AbsolutePath } from '@src/shared/brands'
 import { studioDev } from '@src/shared/contract/studio-dev'
@@ -21,10 +27,12 @@ const target = { prototypeId: 'pr-01m9fht620fjwa6c2v', source: { kind: 'file' as
 
 function setUp(environment: AbsolutePath | undefined) {
   const shown = vi.fn()
-  const sessionsOf = vi.fn(async () => [])
+  const sessionsOf = vi.fn(async (root: AbsolutePath) =>
+    root === env ? [{ id: session, cwd: env, lastActivity: 0, archived: false, worktree: '/arbeit' }] : []
+  )
   const studioProfile = jsonStudio(memoryAppData().appData)
   studioProfile.assignments.assign(env, target.prototypeId, session)
-  const files = memoryFiles({
+  const project = memoryFiles({
     ['.minimap/studio/prototypes/' + target.prototypeId + '.json']: JSON.stringify({
       schema_version: 1,
       id: target.prototypeId,
@@ -33,29 +41,44 @@ function setUp(environment: AbsolutePath | undefined) {
       source: target.source
     })
   })
+  const other = memoryFiles({})
+  const files: EnvironmentFiles = {
+    ...project,
+    readText: (root, entry, options) => (root === env ? project : other).readText(root, entry, options)
+  }
   const adopt = vi.fn(async () => ({ reason: 'changed' as const }))
+  const scopes = createConnectionScopes(vi.fn())
+  const reads = createStudioReads()
+  onTestFinished(() => {
+    reads.dispose()
+    scopes.dispose()
+  })
+  const { scopeOf } = scopes
+  const handlers = testStudioCalls({ files, studioProfile, sessionsOf, scopeOf })
+  const allow = () => ({ ok: true, level: 'see' }) as const
+  const gate = createAgentApiGate({
+    operations: studioCallOperations,
+    handlers,
+    access: { check: allow, peek: allow }
+  })
+  const parts = {
+    gate: gate.forWindow,
+    scopeOf,
+    registry: { environmentOf: () => (environment ? { path: environment, name: environment } : null) }
+  }
   const harness = routeHarness<Page>((router) => {
-    const scopes = createConnectionScopes(vi.fn())
-    onTestFinished(() => scopes.dispose())
-    const { scopeOf } = scopes
-    const handlers = testStudioCalls({
+    routeStudioDev(router, () => ({ devViews: { shown }, checks: { adopt } }), parts)
+    routeStudio(router, {
+      ...parts,
+      reads,
       files,
       studioProfile,
       sessionsOf,
-      scopeOf
-    })
-    const gate = createAgentApiGate({
-      operations: studioCallOperations,
-      handlers,
-      access: { check: vi.fn(), peek: vi.fn(), onChange: () => ({ dispose() {} }) }
-    })
-    routeStudioDev(router, () => ({ devViews: { shown }, checks: { adopt } }), {
-      gate: gate.forWindow,
-      scopeOf,
-      registry: { environmentOf: () => (environment ? { path: environment, name: environment } : null) }
+      assignmentChanges: createAssignmentChanges(),
+      log: { error: vi.fn() }
     })
   })
-  return { harness, shown, sessionsOf, adopt }
+  return { harness, shown, sessionsOf, adopt, gate }
 }
 
 describe('Route studio-dev (agent-driven-interactions/61)', () => {
@@ -70,6 +93,28 @@ describe('Route studio-dev (agent-driven-interactions/61)', () => {
     const none = setUp(undefined)
     expect(await none.harness.call(studioDev.target, { session }, page)).toEqual({ reason: 'no-environment' })
     expect(none.sessionsOf).not.toHaveBeenCalled()
+  })
+
+  it('liefert dem Fenster und dem externen Aufrufer dasselbe Ziel und dieselbe Quelle nur in ihrer Umgebung', async () => {
+    const page = fakePage(1)
+    const { harness, gate } = setUp(env)
+    const id = target.prototypeId
+    const dev = await harness.call(studioDev.target, { session }, page)
+    const source = await harness.call(studio.resolveSource, { id }, page)
+    expect(dev).toEqual({ ...target, via: { kind: 'file', reason: 'not-studio-started' } })
+    expect(source).toEqual({ ...target.source, root: '/arbeit', where: 'session' })
+    const caller = { ...codex, environment: env }
+    const devCall = { operation: 'design-studio.dev-target', input: { session } }
+    const sourceCall = { operation: 'design-studio.resolve-source', input: { id } }
+    expect(await gate.answer({ ...devCall, caller })).toMatchObject({ ok: true, value: dev })
+    expect(await gate.answer({ ...sourceCall, caller })).toMatchObject({ ok: true, value: source })
+    const other = setUp(U).harness
+    const noTarget = await other.call(studioDev.target, { session }, page)
+    const noSource = await other.call(studio.resolveSource, { id }, page)
+    expect(noTarget).toEqual({ reason: 'no-prototype' })
+    expect(noSource).toEqual({ reason: 'gone' })
+    expect(await gate.answer({ ...devCall, caller: codex })).toMatchObject({ ok: true, value: noTarget })
+    expect(await gate.answer({ ...sourceCall, caller: codex })).toMatchObject({ ok: true, value: noSource })
   })
 
   it('gibt die Antwort des Fensters mit dem Absender weiter; eine fremde Ansicht-Kennung wird abgewiesen', async () => {
