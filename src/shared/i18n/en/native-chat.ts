@@ -207,6 +207,7 @@ export const nativeChat = {
   },
   claudeExpired: 'Claude Code sign-in expired. Sign in to the account under Settings → Accounts, then retry the task.',
   closed: 'Session ended',
+  sendAgain: 'Send again',
   lost: 'Connection lost · outcome unknown',
   proposal: 'Proposal',
   observed: 'Observed change',

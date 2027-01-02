@@ -295,6 +295,7 @@ export function createNativeConversation(
     save,
     lost,
     persist,
+    markFirst: service?.commands.markFirst,
     blocked: () => closing || changes.modifying,
     attached: () => attached && !closing,
     starting: (value) => {

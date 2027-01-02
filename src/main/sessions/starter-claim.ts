@@ -15,7 +15,9 @@ export function pendingTickets(records: readonly SessionRecord[], root: Absolute
 
 /** Dieselbe Belegung beim Planen und bei der endgültigen Übergabe unter der Profilsperre. */
 export function occupiesStart(row: SessionRecord, input: Pick<SessionStart, 'origin' | 'place'> | undefined) {
-  if (!input?.origin?.starter || row.place.environment !== input.place.environment) return false
+  if (!input?.origin || row.place.environment !== input.place.environment) return false
+  if (input.origin.firstTurn && input.origin.request && input.origin.request === row.origin.request) return true
+  if (!input.origin.starter) return false
   if (!pendingStart(row) && !(row.origin.starter === 'autopilot' && row.lifecycle === 'live')) return false
   return (
     (row.origin.starter === input.origin.starter && row.origin.starterRef === input.origin.starterRef) ||

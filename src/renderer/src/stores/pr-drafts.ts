@@ -73,6 +73,8 @@ interface PrDraft {
   damage?: PrDamage | undefined
   context?: string
   created?: PullRequest
+  composer: string
+  revision?: string
   session?: SessionId
   submitted?: boolean
 }
@@ -84,6 +86,7 @@ export const usePrDraftsStore = defineStore('pr-drafts', () => {
   function get(key: string, provider = targets.claudeChat.instanceId) {
     if (!drafts.has(key))
       drafts.set(key, {
+        composer: key,
         links: [],
         prompt: '',
         title: '',
@@ -95,6 +98,46 @@ export const usePrDraftsStore = defineStore('pr-drafts', () => {
         busy: false
       })
     return drafts.get(key)!
+  }
+  async function restorePrompt(draft: PrDraft) {
+    if (draft.revision || draft.busy) return
+    const saved = await api.native.composerDraft({ composer: draft.composer })
+    if ('value' in saved && saved.value && !draft.revision) {
+      const text = saved.value.text
+      if (text !== draft.prompt) draft.prompt = [text, draft.prompt].filter(Boolean).join('\n\n')
+      draft.revision = saved.value.revision
+    }
+  }
+  const pending = new WeakMap<PrDraft, Promise<boolean>>()
+  function savePrompt(draft: PrDraft) {
+    const saved = (pending.get(draft) ?? Promise.resolve()).then(() => writePrompt(draft)).catch(() => false)
+    pending.set(draft, saved)
+    return saved
+  }
+  async function writePrompt(draft: PrDraft) {
+    const text = draft.prompt
+    const revision = crypto.randomUUID()
+    const saved = await api.native.composerDraft({
+      composer: draft.composer,
+      change: { previous: draft.revision ?? null, draft: { revision, text, quote: '', items: [], references: [] } }
+    })
+    if ('reason' in saved) return false
+    draft.revision = revision
+    return draft.prompt === text
+  }
+  const timers = new WeakMap<PrDraft, ReturnType<typeof setTimeout>>()
+  function autosave(draft: PrDraft) {
+    clearTimeout(timers.get(draft))
+    timers.set(
+      draft,
+      setTimeout(() => persist(draft), 450)
+    )
+  }
+  function persist(draft: PrDraft) {
+    if (draft.busy || draft.submitted || drafts.get(draft.composer) !== draft) return
+    void savePrompt(draft).then((ok) => {
+      if (!ok && !draft.busy) draft.error = 'session'
+    })
   }
   async function active(id: string) {
     const context = await api.workContexts.read({ id })
@@ -158,7 +201,7 @@ export const usePrDraftsStore = defineStore('pr-drafts', () => {
     const folder = folders.value.find((item) => sameFolder(item.path, path, pathPlatformFor(api.host.id)))
     if (!folder || (folder.busy && draft.approval)) return
     if (draft.session) return draft.session
-    const reply = await api.native.open({ folder: folder.key, providerId })
+    const reply = await api.native.open({ folder: folder.key, providerId, composer: draft.composer })
     if ('reason' in reply) return
     draft.session = reply.value.snapshot.sessionId
     draft.instance = providerId
@@ -195,18 +238,16 @@ export const usePrDraftsStore = defineStore('pr-drafts', () => {
     }
     return options
   }
-  async function showSession(sessionId: SessionId, path: string) {
+  async function sessionAt(sessionId: SessionId, path: string) {
     const session = (await api.native.overview()).sessions.find((item) => item.id === sessionId)
-    if (!session || !sameFolder(session.cwd, path, pathPlatformFor(api.host.id))) return false
-    const sidebar = useRightSidebarStore()
-    await sidebar.showSession(session)
-    return sidebar.sessionId === sessionId
+    return session && sameFolder(session.cwd, path, pathPlatformFor(api.host.id)) ? session : undefined
   }
   async function linkedSession(sessionId: SessionId, contextId: string, path: string, pr?: PullRequest) {
     const links = useWorkContextSessionsStore()
     if (!(await links.choose(sessionId, contextId))) return undefined
     const chosen = links.chosenTarget(sessionId, contextId)
-    if (!chosen || !(await showSession(sessionId, path))) return undefined
+    const session = await sessionAt(sessionId, path)
+    if (!chosen || !session) return undefined
     await links.waitForPreview(contextId)
     if (!chosen()) return undefined
     if (pr) {
@@ -214,7 +255,16 @@ export const usePrDraftsStore = defineStore('pr-drafts', () => {
       // Auch während der Zuordnung am PR kann die Liste die Rechte neu abfragen.
       await links.waitForPreview(contextId)
     }
-    return chosen
+    return { session, chosen }
+  }
+  async function release(draft: PrDraft, sessionId: SessionId, pr?: PullRequest) {
+    const removed = await api.native.composerDraft({ composer: draft.composer, cancel: sessionId })
+    if ('reason' in removed) return
+    draft.submitted = false
+    delete draft.session
+    const links = useWorkContextSessionsStore()
+    await links.detach(sessionId)
+    if (pr) await usePullRequestsStore().change({ kind: 'unlink-session', id: pr.id, sessions: [sessionId] })
   }
   async function start(
     draft: PrDraft,
@@ -230,11 +280,13 @@ export const usePrDraftsStore = defineStore('pr-drafts', () => {
     if (review && options.profile !== 'read-only') return false
     const sessionId = await open(draft, path, instance)
     if (!sessionId) return false
-    const chosen = await linkedSession(sessionId, contextId, path, pr)
-    if (!chosen?.()) {
+    const linked = await linkedSession(sessionId, contextId, path, pr)
+    if (!linked?.chosen()) {
       draft.submitted = false
+      await release(draft, sessionId, pr)
       return false
     }
+    const { session } = linked
     draft.submitted = true
     const reply = await useNativeChatStore().start({
       sessionId,
@@ -244,9 +296,15 @@ export const usePrDraftsStore = defineStore('pr-drafts', () => {
       options
     })
     if ('reason' in reply) {
-      draft.submitted = false
+      if (['unclear', 'connection-lost', 'invalid-result', 'timeout'].includes(reply.reason)) {
+        await useRightSidebarStore().showSession(session)
+        return false
+      }
+      await release(draft, sessionId, pr)
+      if (draft.submitted) await useRightSidebarStore().showSession(session)
       return false
     }
+    await useRightSidebarStore().showSession(session)
     return true
   }
   async function reviewTarget(pr: PullRequest | undefined, review: NonNullable<Submission['review']>) {
@@ -273,6 +331,11 @@ export const usePrDraftsStore = defineStore('pr-drafts', () => {
     if (!pr?.contextId || !pr.worktree || pr.closed || pr.merged) return
     return { id: pr.contextId, path: pr.worktree, pr }
   }
+  function finish(key: string, draft: PrDraft) {
+    if (draft.revision)
+      void api.native.composerDraft({ composer: draft.composer, clear: draft.revision }).catch(() => undefined)
+    drafts.delete(key)
+  }
   async function submit(key: string, input: Submission) {
     const draft = get(key)
     if (!canSubmit(draft, input)) return
@@ -280,6 +343,10 @@ export const usePrDraftsStore = defineStore('pr-drafts', () => {
     draft.error = undefined
     draft.damage = undefined
     try {
+      if (!(await savePrompt(draft))) {
+        draft.error = 'session'
+        return
+      }
       const resolved = await target(draft, input)
       if (!resolved) {
         draft.error ??= 'checkout'
@@ -291,7 +358,7 @@ export const usePrDraftsStore = defineStore('pr-drafts', () => {
         return
       }
       if (pr) selected.set(id, pr.id)
-      drafts.delete(key)
+      finish(key, draft)
       return { id, pr }
     } catch {
       draft.error = draft.submitted ? 'unknown' : 'session'
@@ -300,5 +367,5 @@ export const usePrDraftsStore = defineStore('pr-drafts', () => {
       draft.busy = false
     }
   }
-  return { get, submit, selected }
+  return { get, submit, selected, restorePrompt, autosave }
 })

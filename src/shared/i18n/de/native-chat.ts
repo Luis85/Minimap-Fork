@@ -213,6 +213,7 @@ export const nativeChat = {
     'server-crashed': 'Ollama abgestürzt (vermutlich zu wenig Speicher)'
   },
   closed: 'Session beendet',
+  sendAgain: 'Erneut senden',
   lost: 'Verbindung verloren · Ausgang unbekannt',
   proposal: 'Vorschlag',
   observed: 'Beobachtete Änderung',

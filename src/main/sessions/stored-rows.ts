@@ -6,7 +6,7 @@ import { occupiesStart } from './starter-claim'
 import type { SessionId } from '../../shared/brands'
 import { readSessionRecord, withUnknown, type SessionRecord } from '../../shared/sessions/session-record'
 import { asObject } from '../../shared/util/as-object'
-import { recordedState } from './session-owners'
+import { recordedState, processState } from './session-owners'
 import { excessSessions } from './session-retention'
 import { standInOf } from './unread-records'
 
@@ -16,14 +16,38 @@ export interface StoredRows {
   unread: { raw: unknown; standIn: SessionRecord | undefined }[]
 }
 
+function storedSession(value: Record<string, unknown>, row: SessionRecord) {
+  const rows = asObject(value['byEnvironment'])[row.place.environment]
+  if (!Array.isArray(rows)) return
+  return readSessionRecord(rows.find((item) => asObject(item)['id'] === row.id))
+}
+
+export function maySettle(next: ReturnType<typeof mergeRows>, row: SessionRecord, sequence?: number) {
+  const saved = next.groups.get(row.place.environment)?.known.get(row.id)
+  if (!saved || saved.row.seq !== sequence || saved.row.lifecycle !== 'ended') return false
+  if (next.refused.some((r) => r.id === row.id)) return false
+  const old = asObject(saved.raw)['seq']
+  return typeof old !== 'number' || old <= row.seq
+}
+
+/** Unter der Profilsperre: Der gespeicherte Auftrag muss noch auf genau diese Übergabe warten. */
+export function mayHandOver(groups: Map<string, StoredRows>, row: SessionRecord) {
+  const saved = groups.get(row.place.environment)?.known.get(row.id)
+  const before = readSessionRecord(saved?.raw)
+  return (
+    before?.origin.firstTurn === 'prepared' &&
+    before.fence <= row.fence &&
+    before.seq < row.seq &&
+    saved?.row.seq === row.seq &&
+    saved.row.fence === row.fence &&
+    saved.row.origin.firstTurn === 'sent'
+  )
+}
+
 export function starterCurrent(file: import('../ports/session-file').SessionFile, row: SessionRecord, format: number) {
   const saved = file.read()
   if (!saved.ok || saved.value?.['format'] !== format) return false
-  const root = row.place.environment
-  const rows = asObject(saved.value['byEnvironment'])[root]
-  if (!Array.isArray(rows)) return false
-  const raw = rows.find((item) => asObject(item)['id'] === row.id)
-  const other = readSessionRecord(raw)
+  const other = storedSession(saved.value, row)
   return (
     !!other &&
     other.fence <= row.fence &&
@@ -160,4 +184,17 @@ export function restoreAll(
   )
   for (const row of saved.flatMap((rows) => rows.unread)) if (row.standIn) hold(row.standIn)
   for (const { row } of saved.flatMap((rows) => [...rows.known.values()])) restore(row)
+}
+
+/** Nur die unveränderte Reservierung eines beendeten Prozesses darf weg. */
+export function abandoned(file: import('../ports/session-file').SessionFile, row: SessionRecord, FORMAT: number) {
+  const saved = file.read()
+  if (!saved.ok || saved.value?.['format'] !== FORMAT) return false
+  const prior = storedSession(saved.value, row)
+  if (prior?.origin.firstTurn !== 'prepared' || prior.seq !== row.seq || prior.fence !== row.fence) return false
+  return (
+    prior.lifecycle === 'ended' ||
+    !file.turnProcess ||
+    processState(saved.value['sessionOwners'], prior, file.turnProcess) === 'ended'
+  )
 }

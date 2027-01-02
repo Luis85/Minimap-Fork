@@ -44,6 +44,7 @@ export const KEPT: Readonly<Record<Kind, readonly Kept[]>> = {
     {
       file: 'sessions/session-service.ts',
       calls: [
+        'abandoned',
         'activity',
         'background',
         'change',
@@ -51,6 +52,7 @@ export const KEPT: Readonly<Record<Kind, readonly Kept[]>> = {
         'discardStart',
         'finish',
         'forget',
+        'markFirst',
         'markWriter',
         'moved',
         'project',

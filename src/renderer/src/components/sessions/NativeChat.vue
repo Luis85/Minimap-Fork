@@ -240,6 +240,7 @@ function quote(text: string) {
       <footer>
         <div class="column">
           <NativeChatNotices
+            :resend="chat.resend.value"
             :session-id="sessionId"
             :reading="reading"
             :observing="observing"
