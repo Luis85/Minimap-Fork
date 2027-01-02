@@ -32,37 +32,54 @@ export function fileSource<T>(start: Start<T>, ended?: AbortSignal): StreamSourc
 
 /**
  * Eine Suche beginnt erst beim ersten Abruf. Auch bei einer sofortigen Antwort in vielen Stücken geht so das erste
- * als Stand hinaus, die weiteren als Änderungen. Bei Überlauf meldet das Tor `missed`; die Suche gibt dann nur noch
- * das letzte Stück mit `truncated`, statt alle Treffer neben dem Puffer des Tors im Speicher zu halten.
+ * als Stand hinaus, die weiteren als Änderungen. Die Dateiliste wartet mit `wait` auf den nächsten Abruf.
+ * Bei Überlauf meldet das Tor `missed`; die Suche gibt dann nur noch das letzte Stück mit `truncated`, statt alle
+ * Treffer neben dem Puffer des Tors im Speicher zu halten.
  */
 export function searchSource<T extends { done: boolean; truncated: boolean }>(
-  start: Start<T>,
+  start: (send: (value: T) => void, wait: () => Promise<void>) => Disposable,
   ended?: AbortSignal
 ): StreamSource<T, T> {
   let run: Disposable | undefined
   let missed = false
+  let next: (() => void) | undefined
   let latest: { seq: number; value: T } | undefined
   let report: ((change: { seq: number; value: T }) => void) | undefined
   let end: ((how: 'finished') => void) | undefined
+
+  function resume() {
+    next?.()
+    next = undefined
+  }
+
   return {
+    resume,
     snapshot() {
       if (latest) {
         missed = true
         return { seq: latest.seq, value: { ...latest.value, truncated: true } }
       }
       return new Promise<{ seq: number; value: T }>((resolve) => {
-        run = start((value) => {
-          const seq = (latest?.seq ?? 0) + 1
-          latest = { seq, value: missed ? { ...value, truncated: true } : value }
-          if (seq === 1) resolve(latest)
-          else report?.(latest)
-          if (value.done) end?.('finished')
-        })
+        run = start(
+          (value) => {
+            const seq = (latest?.seq ?? 0) + 1
+            latest = { seq, value: missed ? { ...value, truncated: true } : value }
+            if (seq === 1) resolve(latest)
+            else report?.(latest)
+            if (value.done) end?.('finished')
+          },
+          () => new Promise<void>((ready) => (next = ready))
+        )
       })
     },
     subscribe(listener) {
       report = listener
-      return { dispose: () => run?.dispose() }
+      return {
+        dispose() {
+          run?.dispose()
+          resume()
+        }
+      }
     },
     onEnd(listener) {
       end = listener

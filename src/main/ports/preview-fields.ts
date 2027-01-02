@@ -28,8 +28,8 @@ interface PreviewField {
   shown(): ShownFile | undefined
   /** Beginnt eine Anfrage; die Funktion sagt nach dem Warten, ob das Feld inzwischen anderes meldete. */
   begin(): () => boolean
-  /** Liest neu, was das Feld zeigt; eine laufende Anfrage (`begin`) gilt weiter. */
-  showAgain(follow?: FollowFile): void
+  /** Liest mit dem bisherigen Leser neu, was das Feld zeigt; eine laufende Anfrage (`begin`) gilt weiter. */
+  showAgain(): void
   /** Zeigt ab jetzt diese Datei und folgt ihr; mit `undefined` zeigt das Feld keine Vorschau mehr. */
   show(file: ShownFile | undefined, follow?: FollowFile): void
 }

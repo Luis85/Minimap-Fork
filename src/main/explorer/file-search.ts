@@ -50,10 +50,10 @@ export function createFileSearches({ files, log }: FileSearchParts) {
       for(viewer) {
         return {
           ended: runs.ended,
-          start(subscriber, searchId, emit) {
+          start(subscriber, searchId, emit, wait) {
             return runs.start(subscriber, (signal) =>
               timeOperation('explorer.search-index', () =>
-                listFiles(files, environment, (chunk) => emit({ searchId, ...chunk }), { signal, viewer })
+                listFiles(files, environment, (chunk) => emit({ searchId, ...chunk }), { signal, viewer, wait })
               ).catch((error: unknown) => {
                 log.error(`Dateien von ${environment}`, error)
                 if (!signal.aborted) emit({ searchId, files: [], done: true, truncated: true, unreadable: 1 })

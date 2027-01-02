@@ -15,7 +15,7 @@ import { fileSource, searchSource } from './file-source'
 
 export interface FileWatchHandlerParts {
   services: EnvironmentServices<Pick<KernelServices, 'fileWatching' | 'fileSearch' | 'textSearch'>>
-  files: Pick<EnvironmentFiles, 'readBytes' | 'stat' | 'guarded' | 'dataFolder'>
+  files: Pick<EnvironmentFiles, 'readBytes' | 'stat' | 'resolve' | 'guarded' | 'dataFolder'>
   previewFields?: PreviewFields | undefined
 }
 
@@ -108,7 +108,12 @@ export function fileWatchHandlers({
       scope: callerScope,
       async open({ caller, signal, scope: { environment }, input: { path: folder } }) {
         const found = await projectFileView(files, caller).stat(environment, folder)
-        if ('reason' in found && found.reason === 'outside') return { reason: 'outside-scope' }
+        if ('reason' in found && found.reason === 'outside') {
+          // Das Fenster folgt dem Verweis in der Umgebung, nie seinem Ziel außerhalb. Der Dienst
+          // prüft vor jeder Auflistung neu, ob hier inzwischen ein erreichbarer Ordner liegt.
+          if (!isOwner(caller) || (await files.resolve(environment, folder)).kind !== 'link')
+            return { reason: 'outside-scope' }
+        }
         const watching = services.until(signal, 'fileWatching', { caller, environment })
         return 'reason' in watching
           ? watching
@@ -121,7 +126,7 @@ export function fileWatchHandlers({
         const search = services.until(signal, 'fileSearch', { caller, environment })
         return 'reason' in search
           ? search
-          : searchSource<FileSearchChunk>((on) => search.start({}, searchId, on), search.ended)
+          : searchSource<FileSearchChunk>((on, wait) => search.start({}, searchId, on, wait), search.ended)
       }
     },
     'files.search-text': {
@@ -143,8 +148,8 @@ export function fileWatchHandlers({
         const field = fieldOf(environment, slot, windowOf(caller, window))
         if ('reason' in field) return field
         const target = { caller, environment }
-        const follow = followInField(services, target)
         if (isOwner(caller)) {
+          const follow = followInField(services, target)
           field.show(path === undefined ? undefined : { root: environment, entry: path, ticketCopy: false }, follow)
         } else {
           // Ein Editor würde fremden Inhalt unter dem bisherigen Namen speichern. Nur dasselbe Feld neu lesen,
@@ -153,7 +158,7 @@ export function fileWatchHandlers({
           const blocked = await refused(target, path)
           if (blocked) return blocked
           if (signal.aborted || !sameDocument(field.shown(), environment, path)) return { reason: 'not-visible' }
-          field.showAgain(follow)
+          field.showAgain()
         }
         return { ok: true, value: {} }
       }

@@ -184,6 +184,19 @@ describe('Der Baum folgt dem Dateisystem (testarchitektur/58)', { timeout: 15_00
     ])
   })
 
+  it('zeigt einen Ordner an, der einen Verweis nach außen ersetzt', async () => {
+    const link = join(environment, 'link')
+    await symlink(tmpdir(), link, 'junction')
+    showExplorerFolders(environment, ['', 'link'], contents)
+    await vi.waitFor(() => expect(listings.find((row) => row.folder === 'link')).toBeDefined(), settle)
+    expect(lastNames('link')).toBeUndefined()
+    await rm(link)
+    await mkdir(link)
+    await writeFile(join(link, 'neu.md'), 'Neu')
+    touched(fake.at(environment), 'link')
+    await vi.waitFor(() => expect(lastNames('link')).toEqual(['neu.md']), settle)
+  })
+
   // Unter Windows als Junction: Ordner-Verweise brauchen so keine zusätzlichen Rechte, anderswo zählt der Typ nicht.
   it('hängt den Wächter neu an, wenn ein Verweis auf dem Weg woanders hinzeigt (dateien/30)', async () => {
     await mkdir(join(environment, 'one'))

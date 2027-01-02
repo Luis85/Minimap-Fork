@@ -1,3 +1,4 @@
+import { deferred } from '@tests/support/deferred'
 import { parse } from 'valibot'
 import { describe, expect, it, vi } from 'vitest'
 import { absolutePath, entryPath, connectionIdSchema } from '@src/shared/brands'
@@ -10,6 +11,26 @@ const root = absolutePath('/projekt')
 
 const owner = { kind: 'owner' } as const
 const guest = { kind: 'external' } as const
+
+function projectData() {
+  return createDataFolder({
+    folder: '/projekt/daten',
+    platform: 'posix',
+    sandboxes: '/projekt/daten/sandboxes',
+    personalFiles: [],
+    credentialFiles: () => ({ patterns: ['pass.md', 'intern/'], exceptions: [] }),
+    places: {
+      async placeOf(name) {
+        const path = name.replaceAll('\\', '/').replace('/alias/', '/daten/')
+        return { path, ids: [], missing: 0 }
+      },
+      linksIn: async () => [],
+      isCheckout: async (folder) => folder.replaceAll('\\', '/') === '/projekt/sub',
+      holds: async () => false,
+      checkoutHolds: async () => false
+    }
+  })
+}
 
 describe('Lokaler Markdown-Index (dateien/61)', () => {
   it('erfasst Tickets, Specs und ADRs, überspringt interne und ignorierte Dateien schon beim Lesen', async () => {
@@ -100,26 +121,27 @@ describe('Lokaler Markdown-Index (dateien/61)', () => {
     expect((await other.suggestions()).documents[0]?.headings).toEqual(['B'])
   })
 
+  it('verwirft den Index beim Schließen während der letzten Dokumentprüfung', async () => {
+    const dataFolder = projectData()
+    const started = deferred<void>()
+    const decision = deferred<boolean>()
+    vi.spyOn(dataFolder.explorer ?? dataFolder, 'credentialsIn').mockResolvedValue(() => {
+      started.resolve()
+      return decision.promise
+    })
+    const files = Object.assign(memoryFiles({ 'a.md': '# A' }), { dataFolder })
+    const service = createMarkdownIndexes({ files })(root)
+    const result = service.for(guest).suggestions()
+    await started.promise
+    service.dispose?.()
+    decision.resolve(false)
+    expect(await result).toEqual({ documents: [], files: [], truncated: true })
+  })
+
   it.each([true, false])(
     'schützt Namen, Überschriften, Linkziele und Kontext am selben Index (Gast zuerst: %s)',
     async (guestFirst) => {
-      const dataFolder = createDataFolder({
-        folder: '/projekt/daten',
-        platform: 'posix',
-        sandboxes: '/projekt/daten/sandboxes',
-        personalFiles: [],
-        credentialFiles: () => ({ patterns: ['pass.md'], exceptions: [] }),
-        places: {
-          async placeOf(name) {
-            const path = name.replaceAll('\\', '/').replace('/alias/', '/daten/')
-            return { path, ids: [], missing: 0 }
-          },
-          linksIn: async () => [],
-          isCheckout: async () => false,
-          holds: async () => false,
-          checkoutHolds: async () => false
-        }
-      })
+      const dataFolder = projectData()
       const files = Object.assign(
         memoryFiles({
           'a.md': '# A\n## daten/privat.md\n\n[Zu](daten/privat.md) [Offen](b.md)\n\n[[privat]]\n\n[Alias](alias/x.md)',
@@ -127,6 +149,7 @@ describe('Lokaler Markdown-Index (dateien/61)', () => {
           'daten/privat.md': '# Geheim\n[Hier](../a.md)',
           'daten/x.txt': '',
           'frei.txt': '',
+          'sub/intern/privat.md': '# Intern\n[Hier](../../a.md)',
           'pass.md': '# Passwort\n[Hier](a.md)'
         }),
         { dataFolder }
@@ -137,8 +160,8 @@ describe('Lokaler Markdown-Index (dateien/61)', () => {
       const inside = service.for(owner)
       const a = entryPath('a.md')
       if (guestFirst) expect((await outside.suggestions()).documents).toHaveLength(2)
-      expect((await inside.suggestions()).documents).toHaveLength(4)
-      expect((await inside.links(a)).incoming).toHaveLength(2)
+      expect((await inside.suggestions()).documents).toHaveLength(5)
+      expect((await inside.links(a)).incoming).toHaveLength(3)
       expect((await inside.links(a)).outgoing).toHaveLength(4)
       expect(await outside.suggestions()).toEqual({
         documents: [
@@ -154,7 +177,7 @@ describe('Lokaler Markdown-Index (dateien/61)', () => {
       expect(JSON.stringify(links)).not.toContain('privat')
       expect((await outside.links(entryPath('daten/privat.md'))).incoming).toEqual([])
       expect((await inside.links(a)).outgoing).toHaveLength(4)
-      expect(read).toHaveBeenCalledTimes(4)
+      expect(read).toHaveBeenCalledTimes(5)
     }
   )
 

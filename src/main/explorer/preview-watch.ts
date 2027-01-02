@@ -219,12 +219,12 @@ export function createPreviewWatch({ watchingOf, images, scopeOf, tickets }: Pre
    * Liest neu, was dieses Feld zeigt, und meldet es noch einmal. Zählt nicht als Meldung des Feldes: Was das Fenster gerade
    * selbst sucht (`begin`), gilt danach weiter.
    */
-  function showAgain(contents: WindowConnection, slot: PaneId, follow?: FollowFile): void {
+  function showAgain(contents: WindowConnection, slot: PaneId): void {
     const slots = previews.find(scopeOf(contents))?.slots
     const shown = slots?.get(slot)
     if (!slots || !shown) return
     shown.close()
-    slots.set(slot, watched(shown.root, slot, shown.entry, contents, shown.ticketCopy, follow ?? shown.follow))
+    slots.set(slot, watched(shown.root, slot, shown.entry, contents, shown.ticketCopy, shown.follow))
   }
 
   /** Welche Datei die Vorschau dieses Feldes gerade zeigt und aus welchem Ordner. */

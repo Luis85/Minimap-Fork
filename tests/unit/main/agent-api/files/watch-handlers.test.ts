@@ -1,9 +1,12 @@
 /** Die Dateioperationen am Tor: einzelne Leser, unabhängige Suchen und die Vorschau im richtigen Feld. */
+import { parse } from 'valibot'
 import { expect, it, vi } from 'vitest'
 import { createAgentApiGate } from '@src/main/agent-api'
 import { fileWatchHandlers, type FileWatchHandlerParts } from '@src/main/agent-api/files/watch-handlers'
+import { createFileSearches } from '@src/main/explorer/file-search'
 import { fileWatches } from '@src/shared/agent-api/operations/watch-files'
 import { entryPath } from '@src/shared/brands'
+import { fileSearchChunk } from '@src/shared/file-search-schemas'
 import { wid } from '@tests/fakes/connection'
 import { servicesOf } from '@tests/fakes/agent-board'
 import { fileWatchingServices } from '@tests/fakes/file-watching-services'
@@ -122,7 +125,7 @@ it('nur der Besitzer wechselt die Datei im Feld, der Agent darf dieselbe neu zei
   expect(await gate.answer({ caller: codex, operation, input: { ...input, path } })).toMatchObject({ ok: true })
   expect(await gate.forWindow.answer({ caller: owner, operation, input })).toMatchObject({ ok: true })
   expect(show).toHaveBeenCalledOnce()
-  expect(showAgain).toHaveBeenCalledOnce()
+  expect(showAgain).toHaveBeenCalledExactlyOnceWith()
 })
 
 it('nur der Besitzer schließt die Vorschau und bleibt dabei an sein Fenster gebunden', async () => {
@@ -158,4 +161,55 @@ it('endet beim Schließen der Umgebung auch während der Leser auf eine Änderun
   open = false
   services.environmentClosed()
   expect((await next).value).toEqual({ reason: 'environment-not-open' })
+})
+
+it('liefert einem langsamen Leser alle Dateinamen ohne Lücke', async () => {
+  const names = Array.from({ length: 7200 }, (_, i) => String(i).padStart(220, 'a'))
+  const files = memoryFiles(Object.fromEntries(names.map((name) => [name, ''])))
+  const services = servicesOf({ fileSearch: { create: createFileSearches({ files, log: { error: vi.fn() } }) } })
+  const stream = await atGate({ services }).subscribe({ caller: codex, operation: 'files.search', input: {} })
+  if ('reason' in stream) throw new Error(stream.reason)
+  const seen: string[] = []
+  for await (const item of stream) {
+    if ('ended' in item) break
+    if ('reason' in item) throw new Error(item.reason)
+    const chunk = parse(fileSearchChunk, 'snapshot' in item ? item.snapshot : item.change)
+    expect(chunk).toMatchObject({ truncated: false })
+    seen.push(...chunk.files)
+    // Ohne Rückstau sendet die Suche in jeder Runde ein weiteres Stück, mehr als das Tor halten kann.
+    for (let i = 0; i < 10; i++) await new Promise<void>((done) => setImmediate(done))
+  }
+  expect(seen).toHaveLength(names.length)
+  expect(seen.toSorted()).toEqual(names.toSorted())
+})
+
+it.each(['files.read', 'files.watch'])('nennt die Antwortgrenze für %s', (id) => {
+  expect(fileWatches.find((row) => row.id === id)?.description).toContain('reply-too-large:')
+})
+
+it('löst beim Abbestellen auch die auf den Leser wartende Dateisuche', async () => {
+  const dispose = vi.fn()
+  const resumed = vi.fn()
+  const services = servicesOf({
+    fileSearch: {
+      create: () => ({
+        for: () => ({
+          start(_subscriber, searchId, emit, wait) {
+            emit({ searchId, files: [path], done: false, truncated: false, unreadable: 0 })
+            void wait?.().then(resumed)
+            return { dispose }
+          }
+        })
+      })
+    }
+  })
+  const stream = await atGate({ services }).subscribe({ caller: codex, operation: 'files.search', input: {} })
+  if ('reason' in stream) throw new Error(stream.reason)
+  for await (const first of stream) {
+    expect(first).toMatchObject({ snapshot: { files: [path] } })
+    expect(resumed).not.toHaveBeenCalled()
+    break
+  }
+  expect(dispose).toHaveBeenCalledOnce()
+  expect(resumed).toHaveBeenCalledOnce()
 })
