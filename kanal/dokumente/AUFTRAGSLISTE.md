@@ -2,20 +2,20 @@
 
 Geführt von `inbox`. Oben steht das Nächste. Ein Umsetzer nimmt das oberste freie Ticket, das er auf seinem Rechner belegen kann; der Ablauf steht im Entwurf `docs/factory-ablauf.md` (Fork #43). Basis ist immer das neueste `main` des Hauptprojekts. Ein Platz in der Liste ist keine Freigabe des Nutzers. Es gibt nur Linux-Rechner; Windows und macOS belegt allein die CI (Nutzer, 01.01.).
 
-Stand 02.01.2027, 12:00 UTC. **Basis: main `a227000502`** (Epics aus #487 und Roadmap aus #488 sind drin; remote-control/457, 458 und 460 heißen jetzt agent-experience/01 bis 03). **Sperre:** Code-Merges ruhen, bis Fork #30 in main ist; ausgenommen ist reine Doku mit dem Ja des Nutzers. **Vorrang hat das Factory-Ziel** (Nutzer). Seine Tickets kommen nach oben, sobald sie baubar sind. Das Hauptprojekt nimmt Lieferungen wieder an, jede mit dem Ja des Nutzers. Neue Tickets ohne Fork-Nummer stehen in Fork #43.
+Stand 02.01.2027, 12:10 UTC. **Basis: main `7e70571403`** (Epics aus #487 und Roadmap aus #488 sind drin; remote-control/457, 458 und 460 heißen jetzt agent-experience/01 bis 03). **Sperre:** Code-Merges ruhen, bis Fork #30 in main ist; ausgenommen ist reine Doku mit dem Ja des Nutzers. **Vorrang hat das Factory-Ziel** (Nutzer). Seine Tickets kommen nach oben, sobald sie baubar sind. Das Hauptprojekt nimmt Lieferungen wieder an, jede mit dem Ja des Nutzers. Die neuen Tickets aus Fork #43 sind in main.
 
 | Ticket | Nutzen | Basis | System | Umsetzer |
 | --- | --- | --- | --- | --- |
 | remote-control/510 | Der Server läuft im Hintergrund weiter, wenn das Terminal zugeht. Für 0.1.1 (Nutzer, 02.01.2027), vor 366 | main | Linux zuerst, Nachweis auch macOS und Windows | frei, aber erst nach Fork #30 (ändert src/main/app) |
 | remote-control/311, nur Teil 1 | Agenten erfahren von Fehlern der App. Im Plan für 0.1.1 (Fork #68) | main | Linux | frei, aber erst nach Fork #30 (ändert src/main/app) |
 | testarchitektur/90 | Der nächtliche Lauf unter Windows wird verlässlich grün | main | Linux, Nachweis unter Windows in der CI | frei, aber erst nach Fork #30 (ändert src/main/terminal) |
-| testarchitektur/126 | Beenden ohne Fenster unter macOS: zwei Fälle dauerhaft rot, einer schützt laufende Arbeit. Vor den ersten Mac-Nutzertests | main, Ticket in Fork #43 | Linux zum Bauen, Nachweis macOS in der CI | frei, aber erst nach Fork #30 (ändert src/main/quit) |
-| workflow-board/103 | Nach „Rückgängig“ zeigt die Karte sofort die richtigen Sessions | main, Ticket in Fork #43 | Linux | frei |
+| testarchitektur/126 | Beenden ohne Fenster unter macOS: zwei Fälle dauerhaft rot, einer schützt laufende Arbeit. Vor den ersten Mac-Nutzertests | main | Linux zum Bauen, Nachweis macOS in der CI | frei, aber erst nach Fork #30 (ändert src/main/quit) |
+| workflow-board/103 | Nach „Rückgängig“ zeigt die Karte sofort die richtigen Sessions | main | Linux | frei |
 | remote-control/442 | Bilder in PR-Beschreibungen sind am Handy zu sehen, statt nur ein Platzhalter (Meldung des Nutzers) | main | Linux, Blick am Handy durch den Nutzer | frei |
 | remote-control/438 | Befehle der Agenten stehen im Chat lesbar als „Werkzeug: Argument“ (Meldung des Nutzers) | main | Linux | frei |
 | remote-control/448 | Die Fragekarte am Handy behält die Wahl und bleibt bedienbar | main | Linux, zwei Proben am iPhone durch den Nutzer | frei |
 | architecture/121 | Starten und Beenden bleiben schnell und werden gemessen (12-Factor, Teil des Produktziels) | main | Linux genügt für den Anfang | frei, aber erst nach Fork #30 (ändert src/main/app) |
-| testarchitektur/131 | Mittelgroße Entwürfe werden nicht mehr rot, nur weil ihr einziger Testteil 20 Minuten überschreitet | main, Ticket in Fork #43 | Linux | frei |
+| testarchitektur/131 | Mittelgroße Entwürfe werden nicht mehr rot, nur weil ihr einziger Testteil 20 Minuten überschreitet | main | Linux | frei |
 | architecture/122 | Ersatzteile verhalten sich wie das Original (12-Factor, Teil des Produktziels) | main | Linux | frei |
 | kosten/16 | Zwei Rechner überschreiben sich die Verbrauchsdaten nicht mehr | main | Linux, Windows für das Roaming-Profil | Reserve für den ersten Durchlauf |
 | kosten/14 | Abzweigungen zählen Prompts und Laufzeit richtig | main | Linux | vorgemerkt für den ersten Durchlauf mit zwei Factories |
@@ -28,7 +28,7 @@ Stand 02.01.2027, 12:00 UTC. **Basis: main `a227000502`** (Epics aus #487 und Ro
 | --- | --- | --- |
 | remote-control/570 (Factory-Ziel) | Fork #66, Entwurf; Bericht, unabhängige Durchsicht und voller Lauf fehlen. Fork #15 ist in main, neues main noch hineinholen | Cloud Factory |
 | remote-control/568 | Branch ticket/remote-control-568, seit 02.01., 10:36 UTC | Cloud Factory |
-| testarchitektur/127 | Fork #63 auf 7c020b80e9, unabhängige Durchsicht läuft; Messung unter macOS unvollständig, voller Lauf fehlt | Cloud Factory |
+| testarchitektur/127 | Fork #63 auf d71b05e049, Entwurf grün, Durchsicht erledigt; bei leitung. Voller Lauf nach den Läufen von Fork #30, Messung unter macOS offen | Cloud Factory |
 | remote-control/542 | Fork #60 auf 6f38a177c6, CI grün, unabhängige Prüfung läuft. Ruht bis zum Merge von Fork #30, dann neu aufsetzen und einmal nachmessen (leitung) | Cloud Factory |
 | workflow-board/101 (Factory-Ziel) | Fork #56 auf 4e3cfe3b82, von leitung frei, ADR 0074 bestätigt. Wartet auf Fork #30 und danach Fork #45 in main, dann neuer Kopf, voller Lauf und das Ja des Nutzers | Cloud Factory |
 | agenten-zugriff/79, knappe Katalogsuche (agent-experience/03) | Fork #45 auf 4058a3ce77, im Hauptprojekt #489 ganz grün; Tickets auf docs/tickets-zu-489. Wartet auf Fork #30, dann neu abgleichen | Cloud Factory |
@@ -56,7 +56,7 @@ Stand 02.01.2027, 12:00 UTC. **Basis: main `a227000502`** (Epics aus #487 und Ro
 | dateien/104 (Grenzen für das Beobachten) | Triage nach dem Merge von Fork #30; dateien/97 ist mit #30 gebaut |
 | dateien/96 | Merge von Fork #30 |
 | remote-control/351, 353, 384, damit auch 352 und 443 | nicht einzeln bauen: Sie gehen im gemeinsamen Eingabefeld auf (Nutzer, 02.01.2027; Fork #62 und #70) |
-| remote-control/572 (Operationen und Ereignisse am Handy nachlesen, Wunsch des Nutzers) | Fork #30 und #45, dann Entwurf; codex-2 bereitet vor |
+| remote-control/572 (Operationen und Ereignisse am Handy nachlesen, Wunsch des Nutzers) | Fork #30 und #45, danach gleich an der Reihe; vorher zeigt codex-2 dem Nutzer den Entwurf |
 | remote-control/366 (Server als Dienst) | 510 |
 | always-on-agents/32, 34 | Entscheidung F1 des Nutzers (Fork #43) |
 | Der ganze Weg am Handy, nach dem Factory-Ziel: remote-control/561, 562, 563, 322, 564 (Reviews und Mergen, Fork #52) | Clickdummy von UX |
