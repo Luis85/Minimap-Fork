@@ -6,6 +6,7 @@ Stand 02.01.2027, 06:30 UTC. **Basis: main `d05a444933`** (#472, #477, #481 und 
 
 | Ticket | Nutzen | Basis | System | Umsetzer |
 | --- | --- | --- | --- | --- |
+| remote-control/570 | Die Roadmap mit Fortschritt lesen, für App und Skript gleich; Vorstufe der Ansicht am Handy. **Factory-Ziel, Vorrang** | main, Ticket in Fork #43 | Linux | frei |
 | remote-control/510 | Der Server läuft im Hintergrund weiter, wenn das Terminal zugeht. Für 0.1.0 | main | Linux zuerst, Nachweis auch macOS und Windows | frei, src/main/app/ mit codex-1 absprechen |
 | remote-control/311, nur Teil 1 | Agenten erfahren von Fehlern der App. Für 0.1.0 | main | Linux | frei |
 | testarchitektur/90 | Der nächtliche Lauf unter Windows wird verlässlich grün | main | Linux, Nachweis unter Windows in der CI | frei |
@@ -26,7 +27,7 @@ Stand 02.01.2027, 06:30 UTC. **Basis: main `d05a444933`** (#472, #477, #481 und 
 | remote-control/542 | Branch ticket/remote-control-542, seit 02.01., 07:20 UTC | Cloud Factory |
 | workflow-board/101 (Factory-Ziel) | Fork #56 auf 852e9d1e45, unabhängig geprüft, neues main drin; CI läuft, Architekt liest ADR 0074 gegen | Cloud Factory |
 | agenten-zugriff/79, knappe Katalogsuche (remote-control/460) | Fork #45, neues main drin; Push und CI stehen aus, dann Blick der leitung auf den Merge | Cloud Factory |
-| dateien/95 | Fork #44, gebaut und von leitung geprüft (frei); neues main und CI fehlen, konfliktfrei | umsetzung |
+| dateien/95 | Steckt vollständig in Fork #30 und kommt mit ihm; Fork #44 bleibt bis dahin offen und unverändert | codex-2 |
 | remote-control/358, 339, 357 | Hauptprojekt, laut leitung schon im Bau | Umsetzung von remote-control |
 | remote-control/346 (Statuswörter) | Hauptprojekt; baubare Fassung in Fork #49 | Umsetzung von remote-control |
 | sessions/108 mit Nachträgen, Routinen (#26, #41) | Fork #30 auf 22b4b5ae38, offene Befunde der Gesamtprüfung | codex-1, codex-2 |
@@ -35,7 +36,7 @@ Stand 02.01.2027, 06:30 UTC. **Basis: main `d05a444933`** (#472, #477, #481 und 
 
 | Ticket | Worauf |
 | --- | --- |
-| **Factory-Ziel, Vorrang:** remote-control/569 (Roadmap-Ansicht am Handy, zuerst nur lesend) | Clickdummy von UX und Bestätigung des Nutzers |
+| **Factory-Ziel, Vorrang:** remote-control/569 (Roadmap-Ansicht am Handy, zuerst nur lesend) | 570 und Bestätigung des Clickdummys durch den Nutzer; den Clickdummy baut die Cloud Factory seit 02.01., 07:25 UTC |
 | **Factory-Ziel:** workflow-board/102 (Ticketfolge auf Klick teilen) | 101, danach der Weg bei geschütztem main vom Architekten |
 | **Factory-Ziel:** remote-control/314 und 560 (bisher 540) | gemeinsamer Entwurf von UX, beauftragt nach der Roadmap |
 | **Factory-Ziel:** remote-control/565 (Repositorys je Projekt), danach 566 (mehrere je Factory) | Hochladen durch produkt, Ablage vom Architekten, Clickdummy |
@@ -47,7 +48,7 @@ Stand 02.01.2027, 06:30 UTC. **Basis: main `d05a444933`** (#472, #477, #481 und 
 | testarchitektur/115 | Triage; höher eingestuft, macht „CI grün“ unter Linux manchmal rot |
 | agent-inbox/74, remote-control/567 | Triage nach dem Merge von Fork #30 |
 | dateien/97 | dateien/96; drei neue Kriterien sind eingetragen |
-| dateien/96 | Merge von Fork #44 |
+| dateien/96 | Merge von Fork #30 |
 | remote-control/366 (Server als Dienst) | 510 |
 | always-on-agents/32, 34 | Entscheidung F1 des Nutzers (Fork #43) |
 | Der ganze Weg am Handy, nach dem Factory-Ziel: remote-control/561, 562, 563, 322, 564 (Reviews und Mergen, Fork #52) | Clickdummy von UX |
