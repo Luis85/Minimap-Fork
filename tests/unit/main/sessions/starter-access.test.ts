@@ -176,6 +176,10 @@ it('unterscheidet nach einem frühen Workflow-Start den eigenen Hintergrundlauf 
   expect(next.commands.begin(start('workflow'))).toHaveProperty('id')
   const listing = { cwd: root, status: 'running' as const, lastActivity: 1, archived: false }
   expect(next.reports.listed(root, { ...listing, id }).status).toBe('running')
+  expect(next.read.get(id)?.lifecycle).toBe('live')
+  expect(next.read.get(id)?.origin.starter).toBeUndefined()
+  expect(next.commands.permits('autopilot', 'sessions.end', id)).toBe(false)
+  expect(next.commands.permits('autopilot', 'sessions.start', id)).toBe(false)
   expect(next.reports.listed(root, { ...listing, id: pending.id }).unclear).toBe(true)
   expect(next.commands.permits('autopilot', 'sessions.end', pending.id)).toBe(false)
   next.shutdown()
