@@ -28,3 +28,5 @@ Zu klären: Wo findet der Nutzer angefangene Entwürfe wieder, wenn er den Compo
   - Prüfung: review · Bilder hell und dunkel, breit und schmal, Deutsch und Englisch · manual
 
 ## Comments
+
+- 2027-01-02, UX Designer: Der Nutzer hat mich auf Pull Request 62 im Fork angesetzt. Erster Entwurf: [neuer-chat](../prototype/neuer-chat/README.md), mit Vorschlägen zu den vier Fragen dort. Seine Antworten stehen aus, darum ist nichts abgehakt. Helle Bilder entfallen, die App hat nur ein dunkles Design.

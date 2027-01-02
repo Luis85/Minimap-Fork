@@ -17,6 +17,7 @@ import type { RasterTile } from '@src/renderer/src/sessions/raster-tiles'
 import type { Session, SessionStatus } from '@src/shared/session'
 import { asSession, chats, manyChats, OLDER_MS, type DraftChat } from './daten'
 import { shown, useDraftWords, type DraftStatus } from './woerter'
+import './status.css'
 
 const workbench = useClickdummy()
 const { state } = workbench
@@ -202,22 +203,6 @@ function pick(row: TreeRow<Session>): void {
   </div>
 </template>
 
-<style>
-/* Neu neben status.css: Gelesen ist grau wie Text, unklar gelb wie alles, was dich braucht. */
-.status-waiting {
-  --status-color: var(--muted);
-}
-.status-unclear {
-  --status-color: var(--amber);
-}
-.session.status-unclear {
-  --frame: var(--amber-line-strong);
-}
-/* Gelesen tritt zurück, im Baum wie heute eine beendete Session. */
-.row.status-waiting .title {
-  color: var(--muted);
-}
-</style>
 <style scoped>
 .fenster {
   display: grid;

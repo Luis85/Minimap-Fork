@@ -24,3 +24,5 @@ Zwei Lagen dürfen sich nicht gleich anfühlen: Sicher nicht gesendet heißt, de
   - Prüfung: review · Textliste im README des Entwurfs · manual
 
 ## Comments
+
+- 2027-01-02, UX Designer: Im selben Entwurf wie 131: [neuer-chat](../prototype/neuer-chat/README.md), Zustände `#abgelehnt` und `#unklar-…`. Antworten des Nutzers stehen aus. Offen ist auch, ob der Grund ein Wort (Pull Request 62) oder ein Satz ist (E403).
