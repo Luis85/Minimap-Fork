@@ -747,8 +747,8 @@ export default tseslint.config(
       'out out-e2e out-e2e-real out-e2e-impact dist artifacts coverage reports .vitest .stryker-tmp .tsbuildinfo .fallow .scratch .minimap/checks .claude/worktrees tests/lint/typbasiert-proben packages/extension-api/types fixtures/erweiterungen/entfernen-probe'
         .split(' ')
         .map((folder) => `${folder}/**`)
-        // Erzeugt mit `npm run diagrams:build`.
-        .concat('.claude/skills/explain-system/diagrams.mjs')
+        // Erzeugt mit `npm run diagrams:build` und `npm run pr-record:build`.
+        .concat('.claude/skills/explain-system/diagrams.mjs', '.claude/skills/claim-pr/pr-record.mjs')
   },
   js.configs.recommended,
   ...tseslint.configs.recommended,

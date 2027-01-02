@@ -99,8 +99,9 @@ export function checkPushLanes(node, root, npmCli, changed, exists, { full = fal
     [[ruleTests]],
     [
       [npm('format:check')],
-      // Immer: Was das Kit bündelt, folgt aus den Importen, und der Bau dauert unter einer Sekunde (infrastructure/48).
+      // Immer: Was ein Bündel enthält, folgt aus den Importen, und ein Bau dauert unter einer Sekunde (infrastructure/48).
       [npm('kit:check')],
+      [npm('pr-record:check')],
       ...oxlintSteps(node, root, { small }).map((step) => [step]),
       ...(full ? [[npm('quality:static')]] : [])
     ]
