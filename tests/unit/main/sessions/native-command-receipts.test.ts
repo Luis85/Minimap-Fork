@@ -269,14 +269,16 @@ it.each([
   const write = vi.fn(files.write)
   const history = chatHistory(data, { ...files, read, write })
   const restored = loaded(history)
-  expect(restored).toEqual(entry)
-  expect(checkCommand(restored, draft)).toEqual({ reason: 'wrong-request' })
+  expect(restored).toEqual({ ...entry, receiptsMissing: true })
+  expect(checkCommand(restored, draft)).toEqual({ reason: 'unclear' })
   const renamed = { ...restored, title: 'Neuer Titel' }
   expect(history.save(renamed)).toEqual({ value: true })
   expect(history.save(chat(draft))).toEqual({ reason })
   expect(write.mock.calls.map(([file]) => file)).not.toContain(receipts)
   expect(files.read(receipts)).toEqual({ value: text })
-  expect(loaded(memoryHistory(data))).toEqual(renamed)
+  // Ohne die Sperre liest der nächste Start sie wieder; nur die neuere Fassung bleibt unverständlich.
+  const { receiptsMissing: _missing, ...readable } = renamed
+  expect(loaded(memoryHistory(data))).toEqual(text === newer ? renamed : readable)
 })
 
 it('schützt ein neueres Belegformat auch beim direkten Sichern ohne vorheriges Laden', () => {
@@ -285,7 +287,7 @@ it('schützt ein neueres Belegformat auch beim direkten Sichern ohne vorheriges 
   expect(files.write(receipts, newer)).toEqual({ value: true })
   expect(memoryHistory(data).save(chat(draft))).toEqual({ reason: 'unsupported-version' })
   expect(files.read(receipts)).toEqual({ value: newer })
-  expect(loaded(memoryHistory(data))).toEqual(entry)
+  expect(loaded(memoryHistory(data))).toEqual({ ...entry, receiptsMissing: true })
 })
 
 it.each(['mit', 'ohne'])('schreibt für reine Textaufträge %s vorheriges Laden keine Belegdatei', (mode) => {

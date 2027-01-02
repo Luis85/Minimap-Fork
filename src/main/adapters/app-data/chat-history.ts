@@ -367,6 +367,7 @@ export function chatHistory(
       if ('reason' in left) return left
       for (const id of ids) {
         writers.get(id)?.forget()
+        receipts.forget(id)
         writers.delete(id)
       }
       clear()

@@ -2,6 +2,7 @@
 import { expect, it } from 'vitest'
 import { chatHistory } from '@src/main/adapters/app-data/chat-history'
 import { chatName, idOf, wholeName } from '@src/main/adapters/app-data/chat-text'
+import { APP_FILES } from '@src/main/ports/app-data'
 import type { ChatFiles } from '@src/main/ports/chat-files'
 import type { NativeEntry, NativeHistory } from '@src/main/ports/native-history'
 import { checkCommand, recordPrompt } from '@src/main/sessions/native-commands'
@@ -90,7 +91,7 @@ it('schreibt die Merkmale des Verlusts nicht in den Chat, den auch ältere Fassu
   expect(history.save(entry)).toEqual({ value: true })
   for (const name of [wholeName(chatName(idOf(entry))), `${chatName(idOf(entry))}.1.jsonl`]) {
     const read = files.read(name)
-    expect('value' in read && read.value).not.toMatch(/receiptsLost/)
+    expect('value' in read && read.value).not.toMatch(/receiptsMissing/)
   }
 })
 
@@ -144,6 +145,42 @@ it('legt eine gerade nicht lesbare Datei nicht beiseite; danach gelten ihre Bele
   expect(asideIn(files)).toEqual([])
   expect(locked.notices()).toEqual([])
   expect(checkCommand(loaded(memoryHistory(data)), draft('alt', 'anderer Inhalt'))).toEqual({ reason: 'wrong-request' })
+})
+
+it('lässt Anhänge auch dann wieder zu, wenn der alte gemeinsame Bestand ebenfalls beschädigt ist, und sagt es erst dann', () => {
+  const { data } = damaged('{')
+  data.update(APP_FILES.nativeCommandReceipts, () => ({ format: 1, sessions: 'kaputt' }))
+  const first = memoryHistory(data)
+  loaded(first)
+  expect(first.notices()).toEqual([lost])
+  // Auch nach einem Start, bevor die neue Belegdatei entstand.
+  const history = memoryHistory(data)
+  const entry = loaded(history)
+  recordPrompt(entry, draft('neu'))
+  expect(history.save(entry)).toEqual({ value: true })
+  const next = loaded(memoryHistory(data))
+  expect(next.commandReceipts?.map(({ commandId }) => commandId)).toEqual(['neu'])
+  expect(checkCommand(next, draft('alt'))).toEqual({ reason: 'unclear' })
+  expect(data.read(APP_FILES.nativeCommandReceipts)).toEqual({ ok: true, value: { format: 1, sessions: 'kaputt' } })
+})
+
+it('hält ältere Aufträge für unklar, wenn sich nicht sagen lässt, ob etwas beiseiteliegt', () => {
+  const { data, files } = damaged('{')
+  loaded(memoryHistory(data))
+  let asked = 0
+  // Das Laden selbst fragt zuerst und gelingt; erst die Frage nach den Belegen scheitert.
+  const names: ChatFiles['names'] = () => (++asked > 1 ? { reason: 'storage' } : files.names())
+  const entry = loaded(chatHistory(data, { ...files, names }))
+  expect(asked).toBeGreaterThan(1)
+  expect(checkCommand(entry, draft('alt'))).toEqual({ reason: 'unclear' })
+})
+
+it('nimmt den Hinweis mit, wenn der Nutzer den Chat löscht', () => {
+  const { data } = damaged('{')
+  const history = memoryHistory(data)
+  loaded(history)
+  expect(history.remove([sessionId])).toEqual({ value: true })
+  expect(history.notices()).toEqual([])
 })
 
 it('lässt die beschädigte Datei liegen, wenn sie sich nicht beiseitelegen lässt, und versucht es später wieder', () => {

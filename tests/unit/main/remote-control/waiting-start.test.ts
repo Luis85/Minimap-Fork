@@ -112,7 +112,7 @@ describe('Übergabe einer wartenden Nachricht', () => {
     vi.spyOn(provider, 'capabilities').mockResolvedValue({ value: { ...known.value, features } })
     expect(await send('a', undefined)).toBe('sent')
     delete item.entry.commandReceipts
-    item.entry.receiptsLost = true
+    item.entry.receiptsMissing = true
     expect(await send('a', undefined)).toBe('unclear')
     expect(runs()).toBe(1)
   })

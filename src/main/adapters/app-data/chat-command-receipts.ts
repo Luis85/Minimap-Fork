@@ -1,7 +1,8 @@
 /**
  * Die Startbelege eines Chats liegen neben seinem Verlauf. Das strenge Chatformat bleibt für ältere Fassungen lesbar.
  * Für dieselbe Kennung und Absendezeit müssen alle Belege übereinstimmen. Eine beschädigte Belegdatei bleibt unter anderem
- * Namen liegen (remote-control/568). Solange sie dort liegt, gilt der Ausgang älterer Aufträge ohne Beleg als unklar.
+ * Namen liegen (remote-control/568). Solange Belege nicht verfügbar sind, gilt der Ausgang älterer Aufträge ohne Beleg
+ * als unklar.
  */
 import * as v from 'valibot'
 import { identifier } from '../../../shared/sessions/native-values'
@@ -57,6 +58,8 @@ export function chatCommandReceipts(data: Pick<AppData, 'read'>, files: ChatFile
   const withRows = new Set<string>()
   /** Je Chat ein Hinweis, auch wenn seine Datei mehrmals Schaden nimmt. Der nächste Start findet nichts mehr und schweigt. */
   const notices = new Map<string, StoredChatNotice>()
+  /** Die Chats, deren beschädigte Belegdatei beiseiteliegt, auch aus einem früheren Start. */
+  const laidAside = new Set<string>()
 
   /** Nur beschädigter Inhalt kommt beiseite, nie eine gerade nicht lesbare Datei oder eine aus einer neueren Fassung. */
   function readRows(entry: NativeEntry): NativeReply<Rows | undefined> {
@@ -66,17 +69,22 @@ export function chatCommandReceipts(data: Pick<AppData, 'read'>, files: ChatFile
     if (read.value === undefined) return { value: undefined }
     const found = rowsIn(read.value)
     if ('value' in found || found.reason !== 'corrupt') return found
-    entry.receiptsLost = true
+    entry.receiptsMissing = true
     const moved = files.setAside(name, asideName(stemOf(entry), read.value))
     if ('reason' in moved) return moved
+    laidAside.add(stemOf(entry))
     notices.set(idOf(entry), noticeOn(entry, 'receipts-lost'))
     return { value: undefined }
   }
-  /** Die Chats, von denen eine beschädigte Belegdatei beiseiteliegt, auch aus einem früheren Start. */
-  function lostBefore(): ReadonlySet<string> {
+  /** Sucht, was beiseiteliegt; `false`, wenn sich das gerade nicht sagen lässt. */
+  function findLaidAside(): boolean {
     const names = files.names()
-    const found = 'value' in names ? names.value : []
-    return new Set(found.flatMap((name) => /^([a-f0-9]{40}\.receipts)\..+\.defekt$/.exec(name)?.[1] ?? []))
+    if ('reason' in names) return false
+    for (const name of names.value) {
+      const stem = /^([a-f0-9]{40}\.receipts)\..+\.defekt$/.exec(name)?.[1]
+      if (stem) laidAside.add(stem)
+    }
+    return true
   }
 
   function write(name: string, rows: Rows): NativeReply<true> {
@@ -95,11 +103,11 @@ export function chatCommandReceipts(data: Pick<AppData, 'read'>, files: ChatFile
   function restore(entries: NativeEntry[], mode: 'read' | 'copy'): NativeEntry[] {
     if (!entries.length) return entries
     const old = readLegacy(data)
-    const lost = lostBefore()
+    const isSure = findLaidAside() && 'value' in old
     return entries.map((entry) => {
       const name = nameOf(entry)
-      if (lost.has(stemOf(entry))) entry.receiptsLost = true
       const found = mode === 'copy' ? readRows(entry) : { value: undefined }
+      if (!isSure || 'reason' in found || laidAside.has(stemOf(entry))) entry.receiptsMissing = true
       if ('reason' in found) return entry
       const before = found.value ?? []
       if (before.length) withRows.add(name)
@@ -121,8 +129,10 @@ export function chatCommandReceipts(data: Pick<AppData, 'read'>, files: ChatFile
     let rows = requested
     if (first && requested.length) {
       const old = readLegacy(data)
-      if ('reason' in old) return old
-      rows = [...matching(entry, old.value[idOf(entry)] ?? []), ...requested]
+      // Liegt die eigene Datei beiseite, gelten ältere Runden ohnehin als unklar: Der Altbestand hält dann nichts mehr auf.
+      if ('reason' in old && !laidAside.has(stemOf(entry))) return old
+      const before = 'value' in old ? old.value[idOf(entry)] : undefined
+      rows = [...matching(entry, before ?? []), ...requested]
     }
     const known = new Map<string, string>()
     const conflicts = new Map<string, number>()
@@ -174,5 +184,7 @@ export function chatCommandReceipts(data: Pick<AppData, 'read'>, files: ChatFile
     if ('reason' in old) return old
     return { value: new Set(Object.keys(old.value)) }
   }
-  return { restore, save, legacyIds, notices: () => [...notices.values()] }
+  /** Ein gelöschter Chat braucht keinen Hinweis mehr. */
+  const forget = (id: string): void => void notices.delete(id)
+  return { restore, save, legacyIds, forget, notices: () => [...notices.values()] }
 }

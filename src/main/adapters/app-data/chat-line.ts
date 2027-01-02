@@ -59,7 +59,13 @@ export interface Known {
 }
 
 export function knownOf(entry: NativeEntry): Known {
-  const { conversation, commandReceipts: _receipts, disputedReceipts: _disputes, receiptsLost: _lost, ...rest } = entry
+  const {
+    conversation,
+    commandReceipts: _receipts,
+    disputedReceipts: _disputes,
+    receiptsMissing: _missing,
+    ...rest
+  } = entry
   const { history } = conversation
   const fields = Object.entries(rest).flatMap(([key, value]) =>
     value === undefined ? [] : [[key, JSON.stringify(value)] as const]

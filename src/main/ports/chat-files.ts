@@ -19,7 +19,7 @@ export interface ChatFiles {
    */
   writeLater(name: string, parts: AsyncIterable<string>, wanted: () => boolean): Promise<NativeReply<boolean>>
   remove(name: string): NativeReply<true>
-  /** Hebt eine beschädigte Datei Byte für Byte unter einem anderen Namen auf. Scheitert es, liegt sie noch an ihrem Platz. */
+  /** Hebt eine beschädigte Datei Byte für Byte unter einem anderen Namen auf. Ein Grund heißt: Sie liegt noch an ihrem Platz. */
   setAside(name: string, aside: string): NativeReply<true>
   /** Der Bestand vor dem Umzug, in dem alle Chats zusammen standen. */
   old: {

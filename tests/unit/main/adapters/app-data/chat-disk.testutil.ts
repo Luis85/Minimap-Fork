@@ -76,11 +76,12 @@ export function memoryDisk(files = new Map<string, string>(), old = NOTHING_OLD)
     },
     remove: (name) => (step(() => files.delete(name)) ? { value: true } : failed),
     setAside(name, aside) {
-      const isDone = step(() => {
+      step(() => {
         files.set(aside, files.get(name)!)
         files.delete(name)
       })
-      return isDone ? { value: true } : failed
+      // Wie im Betrieb zählt, wo sie liegt, auch wenn nur die Bestätigung des Ordners scheitert.
+      return files.has(aside) && !files.has(name) ? { value: true } : failed
     },
     old
   }

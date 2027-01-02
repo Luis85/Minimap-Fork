@@ -40,8 +40,8 @@ export function withdrawReceipt(entry: NativeEntry, commandId: string) {
 }
 
 /**
- * Alle Belege der Runde müssen die Eingabe bestätigen, auch beim Abgleich mit der Datei. `unproven`: Der Beleg ging mit
- * einer beschädigten Datei verloren, und der Verlauf allein sagt nicht, ob es derselbe Auftrag ist.
+ * Alle Belege der Runde müssen die Eingabe bestätigen, auch beim Abgleich mit der Datei. `unproven`: Der Beleg ist
+ * nicht verfügbar, und der Verlauf allein sagt nicht, ob es derselbe Auftrag ist.
  */
 export function matchCommand(entry: NativeEntry, turn: Turn, draft: SubmittedDraft): 'same' | 'other' | 'unproven' {
   if (turn.prompt !== draft.prompt) return 'other'
@@ -57,5 +57,5 @@ export function matchCommand(entry: NativeEntry, turn: Turn, draft: SubmittedDra
     !references.some((ref) => ref.kind === 'attachment') &&
     commandDigest({ prompt: turn.prompt, references }) === digest
   if (isProven) return 'same'
-  return entry.receiptsLost ? 'unproven' : 'other'
+  return entry.receiptsMissing ? 'unproven' : 'other'
 }

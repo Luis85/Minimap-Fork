@@ -147,7 +147,9 @@ export function nodeChatFiles(
       }),
     setAside: (name, aside) =>
       attempt('native-chats.set-aside', () => {
-        replace(pathOf(name), aside)
+        replaceWith(pathOf(name), pathOf(aside), retryBusy)
+        // Umbenannt ist sie schon. Geht das bei einem Stromausfall verloren, legt der nächste Start sie noch einmal beiseite.
+        attempt('native-chats.settle', () => settleNames(folder))
         return true
       }),
     old: {
