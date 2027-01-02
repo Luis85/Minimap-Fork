@@ -11,11 +11,15 @@ import {
   type RemoteAgentOrder,
   type RemoteAgentProject
 } from '../../../../shared/remote/agents'
+import { teamPeople } from '../../../../shared/remote/avatars'
+import { fillAvatars } from './avatars'
 import { patient, settled } from './outcome'
 import { read, type Send, type Unread } from './sessions'
 
 export async function listAgents(send: Send): Promise<RemoteAgentProject[] | Unread> {
-  return read(remoteAgentProjects, await patient(() => send(remotePaths.agents)))
+  const list = read(remoteAgentProjects, await patient(() => send(remotePaths.agents)))
+  if (Array.isArray(list)) await fillAvatars(send, 'agents', teamPeople(list))
+  return list
 }
 
 /** `left`: Wer die Ansicht verlässt, wartet nicht weiter. */
@@ -25,7 +29,10 @@ export async function readAgent(
   id: string,
   left: AbortSignal
 ): Promise<RemoteAgentAnswer | Unread> {
-  return read(remoteAgentAnswer, await patient(() => send(agentPath(project, id), undefined, left)))
+  const agent = read(remoteAgentAnswer, await patient(() => send(agentPath(project, id), undefined, left)))
+  // Ohne das Bild würde die nächste Änderung es unbemerkt löschen.
+  if ('fields' in agent && !(await fillAvatars(send, 'agents', [agent.fields]))) return { reason: 'failed' }
+  return agent
 }
 
 /** `right`: Das Gerät darf das nicht (mehr). */

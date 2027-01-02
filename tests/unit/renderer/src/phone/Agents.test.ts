@@ -1,4 +1,5 @@
 // Agenten unter „Einstellungen“ (remote-control/81): anlegen, ändern, freigeben.
+import { jpegAvatar } from '@tests/fakes/avatar'
 import { enableAutoUnmount, type VueWrapper } from '@vue/test-utils'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import * as images from '@src/renderer/src/agent-avatars/image'
@@ -176,7 +177,7 @@ it('sperrt Speichern während der Bildverarbeitung und übernimmt dann das ferti
   expect(button(page, 'Speichern').attributes('disabled')).toBeDefined()
   await click(page, 'Speichern')
   expect(orders()).toEqual([])
-  const avatar = 'data:image/jpeg;base64,/9j/2Q=='
+  const avatar = jpegAvatar
   conversion.resolve(avatar)
   await settle()
   await click(page, 'Speichern')

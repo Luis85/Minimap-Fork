@@ -2,6 +2,8 @@
 import type { ServerResponse } from 'node:http'
 import * as v from 'valibot'
 import { idIn, remoteItems, remotePaths, type RemoteView } from '../../../shared/remote'
+import { avatarPath } from '../../../shared/remote/avatars'
+import { avatarRequest, shortAgent, shortChat, shortInbox, shortTeams } from './avatars'
 import { inboxSearchPath } from '../../../shared/remote/inbox'
 import { remoteHeaders } from '../../../shared/remote/headers'
 import { MAX_FIND } from '../../../shared/remote/mentions'
@@ -132,7 +134,7 @@ async function readAgent(rest: string, scope: RequestScope) {
   const [, project, id] = rest.match(/^([0-9a-f-]{36})\/([a-z0-9-]{1,100})$/) ?? []
   if (!project || !id) return scope.finish(400)
   const { agents } = scope.chat
-  return readOffered(scope, agents, () => agents.read(project, id))
+  return readOffered(scope, agents, () => agents.read(project, id).then(shortAgent))
 }
 
 /** `rest`: Projekt und Check, wie `checkContentPath` sie schreibt; den Inhalt sieht nur, wer ihn auch freigeben darf. */
@@ -263,11 +265,21 @@ const items: readonly (readonly [item: string, way: ItemWay])[] = [
       if (extra !== undefined || !project || !v.is(v.pipe(v.string(), v.uuid()), project) || !term || term.length > 160)
         return scope.finish(400)
       const { inbox } = scope.chat
-      return readOffered(scope, inbox, () => inbox.list({ project, term }))
+      return readOffered(scope, inbox, () => inbox.list({ project, term }).then(shortInbox))
     }
   ],
-  [remoteItems.inboxChat, (id, scope) => readOffered(scope, scope.chat.inbox, () => scope.chat.inbox.read(id))],
+  [
+    remoteItems.inboxChat,
+    (id, scope) => readOffered(scope, scope.chat.inbox, () => scope.chat.inbox.read(id).then(shortChat))
+  ],
   [remoteItems.agent, readAgent],
+  [
+    avatarPath,
+    (rest, scope) => {
+      const request = avatarRequest(rest, scope.chat)
+      return request ? readOffered(scope, request.offer, request.read) : scope.finish(400)
+    }
+  ],
   [remoteItems.checkContent, readCheckContent],
   [remoteItems.checkDocument, readCheckDocument],
   [remoteItems.checksOfPull, readPullChecks],
@@ -301,9 +313,9 @@ export async function read(url: string, response: ServerResponse, scope: Request
   if (url === remotePaths.pulls) return readOffered(scope, pulls, pulls.list)
   if (url === remotePaths.pullFeatures) return readOffered(scope, pulls, pulls.withFeatures)
   if (url === remotePaths.waiting) return readOffered(scope, pulls, pulls.waiting)
-  if (url === remotePaths.inbox) return readOffered(scope, inbox, inbox.list)
+  if (url === remotePaths.inbox) return readOffered(scope, inbox, () => inbox.list().then(shortInbox))
   if (url === remotePaths.pages) return readSlowly(scope, scope.chat.pages.list)
-  if (url === remotePaths.agents) return readOffered(scope, agents, agents.list)
+  if (url === remotePaths.agents) return readOffered(scope, agents, () => agents.list().then(shortTeams))
   if (url === remotePaths.grants) return readGrants(scope)
   if (url === remotePaths.checks) return readSlowly(scope, scope.chat.checks.list)
   if (url === remotePaths.access) return readAccess(scope)

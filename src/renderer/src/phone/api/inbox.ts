@@ -11,6 +11,8 @@ import {
   type RemoteInboxList,
   type RemoteInboxOrder
 } from '../../../../shared/remote/inbox'
+import { inboxPeople } from '../../../../shared/remote/avatars'
+import { fillAvatars } from './avatars'
 import { patient, settled } from './outcome'
 import { read, type Send, type Unread } from './sessions'
 
@@ -18,7 +20,7 @@ export async function listInbox(
   send: Send,
   search?: { project: string; term: string }
 ): Promise<RemoteInboxList | Unread> {
-  return read(
+  const list = read(
     remoteInboxList,
     await patient(() =>
       send(
@@ -28,11 +30,15 @@ export async function listInbox(
       )
     )
   )
+  if ('projects' in list) await fillAvatars(send, 'inbox', inboxPeople(list))
+  return list
 }
 
 /** `left`: Wer die Ansicht verlässt, wartet nicht weiter. */
 export async function readInboxChat(send: Send, id: string, left: AbortSignal): Promise<RemoteInboxAnswer | Unread> {
-  return read(remoteInboxAnswer, await patient(() => send(remoteItems.inboxChat + id, undefined, left)))
+  const chat = read(remoteInboxAnswer, await patient(() => send(remoteItems.inboxChat + id, undefined, left)))
+  if ('contacts' in chat) await fillAvatars(send, 'inbox', chat.contacts)
+  return chat
 }
 
 /** `right`: Das Gerät darf das nicht (mehr). */

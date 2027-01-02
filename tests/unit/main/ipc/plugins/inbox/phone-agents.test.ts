@@ -1,4 +1,5 @@
 // Agenten vom Handy anlegen, ändern und freigeben (remote-control/81), über einem echten Ordner.
+import { jpegAvatar } from '@tests/fakes/avatar'
 import { afterEach, beforeEach, expect, it } from 'vitest'
 import { editableProfile } from '@src/shared/agent-inbox/profile-fields'
 import type { InboxProfileWrite } from '@src/shared/agent-inbox/profile-edit'
@@ -69,7 +70,7 @@ it('behält beim Bildwechsel die Rollenfreigabe und entfernt das Bild auch aus d
   const first = await open(id)
   expect(first.fields.avatar).toBe('nova')
   expect(await bench.agents.approve({ root: bench.root, id, token: first.review!.token })).toEqual({ value: true })
-  const avatar = 'data:image/jpeg;base64,/9j/2Q=='
+  const avatar = jpegAvatar
   const edit = { kind: 'edit' as const, id, version: first.version, fields: { ...first.fields, avatar } }
   expect(await save(edit)).toEqual({ value: { id } })
   expect((await team()).agents.find((agent) => agent.id === id)?.avatar).toBe(avatar)
