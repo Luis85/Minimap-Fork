@@ -24,6 +24,16 @@ function author({
 const props = defineProps<{ row: RoutineRow }>()
 const latest = computed(() => props.row.runs[0])
 const lost = computed(() => latest.value?.status === 'storage')
+const paused = computed(() => !props.row.config.enabled && props.row.config.trigger !== 'manual')
+const schedule = computed(() => {
+  const { trigger, time } = props.row.config
+  const label = words.value.triggers[trigger]
+  return trigger === 'daily' ? `${label} ${time}` : label
+})
+function period(run: RoutineRow['runs'][number]) {
+  const start = new Date(run.started).toLocaleString()
+  return run.ended === undefined ? start : `${start} – ${new Date(run.ended).toLocaleTimeString()}`
+}
 const retryHint = computed(() => {
   const run = latest.value
   if (!run || props.row.needsBinding || run.revision !== props.row.revision) return
@@ -33,11 +43,11 @@ const retryHint = computed(() => {
 </script>
 <template>
   <p class="text-sm text-muted wrap-anywhere">
-    {{ words.triggers[row.config.trigger] }} {{ row.config.trigger === 'daily' ? row.config.time : '' }} ·
+    {{ schedule }} ·
     {{ author(row.config) }}
   </p>
   <p v-if="row.needsBinding" role="alert" class="mt-2 text-sm font-medium">{{ words.problem.rebind }}</p>
-  <p v-else-if="!row.config.enabled && row.config.trigger !== 'manual'" class="mt-2 text-sm text-muted">
+  <p v-else-if="paused" class="mt-2 text-sm text-muted">
     {{ words.pauseNote }}
   </p>
   <p class="my-3 whitespace-pre-wrap wrap-anywhere">{{ row.config.prompt }}</p>
@@ -60,11 +70,8 @@ const retryHint = computed(() => {
   <GroupTitle v-if="row.runs.length">{{ words.log }}</GroupTitle>
   <details v-for="run in row.runs" :key="run.id" class="py-1">
     <summary class="min-h-11 cursor-pointer py-2">
-      {{ words.status[run.status] }} · {{ words.triggers[run.source]
-      }}<span class="block text-sm text-muted"
-        >{{ new Date(run.started).toLocaleString() }}
-        {{ run.ended ? '– ' + new Date(run.ended).toLocaleTimeString() : '' }}</span
-      >
+      {{ words.status[run.status] }} · {{ words.triggers[run.source] }}
+      <span class="block text-sm text-muted">{{ period(run) }}</span>
     </summary>
     <p class="text-sm text-muted wrap-anywhere">{{ words.revision }} {{ run.revision }} · {{ author(run) }}</p>
     <p v-if="run.result" class="whitespace-pre-wrap wrap-anywhere">{{ run.result }}</p>
