@@ -91,3 +91,27 @@ it('gibt eine zuvor geladene Fassung bei späteren Lesefehlern auch nach zwei Kl
   expect(api.native.open).not.toHaveBeenCalled()
   expect(api.native.start).not.toHaveBeenCalled()
 })
+
+it('behält nach erfolgreicher Reparatur die neue Revision bis zum Öffnen', async () => {
+  const { api, draft, store, send, warn } = unreadable()
+  await store.restorePrompt(draft)
+  await warn()
+  api.answer(contract.native.composerDraft, ({ change, clear }) => {
+    if (clear) return { value: null }
+    return change ? { value: change.draft } : { reason: 'storage' }
+  })
+  expect(await send()).toBeDefined()
+  expect(draft.revision).toBeTruthy()
+  expect(api.native.open).toHaveBeenCalledWith(expect.objectContaining({ revision: draft.revision }))
+})
+
+it('lässt beim Reparaturversuch die inzwischen gespeicherte andere Fassung unangetastet', async () => {
+  const { api, draft, store, send, warn } = unreadable()
+  await store.restorePrompt(draft)
+  await warn()
+  api.answer(contract.native.composerDraft, ({ change }) => ({ reason: change ? 'busy' : 'storage' }))
+  expect(await send()).toBeUndefined()
+  expect(draft.error).toBe('draftConflict')
+  expect(api.native.open).not.toHaveBeenCalled()
+  expect(api.native.start).not.toHaveBeenCalled()
+})

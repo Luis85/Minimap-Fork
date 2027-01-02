@@ -14,6 +14,8 @@ export interface PrPrompt {
     | 'conflict'
     | 'agent'
     | 'draftRead'
+    | 'draftUnreadable'
+    | 'preparedBusy'
     | 'promptChanged'
     | 'draftConflict'
     | 'alreadySent'
@@ -31,26 +33,36 @@ export function savedRevision(draft: PrPrompt) {
 }
 
 function combine(saved: string, input: string) {
-  if (input.includes(saved.trim())) return input
-  if (saved.includes(input.trim())) return saved
+  const contains = (text: string, part: string) =>
+    !part.trim() ||
+    text.trim() === part.trim() ||
+    text.split(/\r?\n[ \t]*\r?\n/).some((block) => block.trim() === part.trim())
+  if (contains(input, saved)) return input
+  if (contains(saved, input)) return saved
   return saved + '\n\n' + input
 }
 
 export function prPrompts() {
   const { restorePrompt, savePrompt } = prPromptQueue(readPrompt, writePrompt)
-  async function readSaved(draft: PrPrompt) {
-    const saved = await readInTime(() => api.native.composerDraft({ composer: draft.composer }), 10_000)
+  async function readSaved(draft: PrPrompt, initial = false) {
+    const saved = await readInTime(async () => {
+      try {
+        return await api.native.composerDraft({ composer: draft.composer })
+      } catch {
+        return { reason: 'storage' as const }
+      }
+    }, 10_000)
     if (!saved || 'reason' in saved) {
-      draft.error = 'draftRead'
+      draft.error = initial && saved?.reason === 'storage' ? 'draftUnreadable' : 'draftRead'
       return
     }
-    if (draft.error === 'draftRead') draft.error = undefined
+    if (draft.error === 'draftRead' || draft.error === 'draftUnreadable') draft.error = undefined
     return saved
   }
   async function readPrompt(draft: PrPrompt) {
     if (draft.revision) return true
-    const saved = await readSaved(draft)
-    if (!saved) return false
+    const saved = await readSaved(draft, true)
+    if (!saved) return draft.error === 'draftUnreadable' ? ('storage' as const) : false
     if (saved.value) {
       const text = saved.value.text
       if (saved.value.dispatchUnclear) warnUnclear(draft, text)
@@ -93,6 +105,7 @@ export function prPrompts() {
   }
   async function writePrompt(draft: PrPrompt, submitting: boolean) {
     const text = draft.prompt
+    if (draft.error === 'draftUnreadable') draft.error = undefined
     if (draft.unclearPrompt?.trim() === text.trim()) return warnUnclear(draft, text)
     // Ein unveränderter Auftrag behält seine Kennung bis zum Öffnen. Nur so erkennt
     // der Kern dieselbe Übergabe auch zwischen der letzten Abfrage und dem Start.
