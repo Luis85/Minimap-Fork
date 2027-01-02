@@ -2,7 +2,7 @@
 
 Geführt von `inbox`. Oben steht das Nächste. Ein Umsetzer nimmt das oberste freie Ticket, das er auf seinem Rechner belegen kann; der Ablauf steht im Entwurf `docs/factory-ablauf.md` (Fork #43). Basis ist immer das neueste `main` des Hauptprojekts. Ein Platz in der Liste ist keine Freigabe des Nutzers. Es gibt nur Linux-Rechner; Windows und macOS belegt allein die CI (Nutzer, 01.01.).
 
-Stand 02.01.2027, 12:55 UTC. **Basis: main `7e70571403`** (Epics aus #487 und Roadmap aus #488 sind drin; remote-control/457, 458 und 460 heißen jetzt agent-experience/01 bis 03). **Sperre:** Code-Merges ruhen, bis Fork #30 in main ist; ausgenommen ist reine Doku mit dem Ja des Nutzers. **Vorrang hat das Factory-Ziel** (Nutzer). Seine Tickets kommen nach oben, sobald sie baubar sind. Das Hauptprojekt nimmt Lieferungen wieder an, jede mit dem Ja des Nutzers. Die neuen Tickets aus Fork #43 sind in main.
+Stand 02.01.2027, 13:50 UTC. **Basis: main `7e70571403`** (Epics aus #487 und Roadmap aus #488 sind drin; remote-control/457, 458 und 460 heißen jetzt agent-experience/01 bis 03). **Sperre:** Code-Merges ruhen, bis Fork #30 in main ist; ausgenommen ist reine Doku mit dem Ja des Nutzers. **Vorrang hat das Factory-Ziel** (Nutzer). Seine Tickets kommen nach oben, sobald sie baubar sind. Das Hauptprojekt nimmt Lieferungen wieder an, jede mit dem Ja des Nutzers. Die neuen Tickets aus Fork #43 sind in main.
 
 | Ticket | Nutzen | Basis | System | Umsetzer |
 | --- | --- | --- | --- | --- |
@@ -26,8 +26,8 @@ Stand 02.01.2027, 12:55 UTC. **Basis: main `7e70571403`** (Epics aus #487 und Ro
 
 | Ticket | Wo | Umsetzer |
 | --- | --- | --- |
-| remote-control/570 (Factory-Ziel) | Fork #66 auf aa316978a1, gebaut, Entwurf grün auf dem Commit davor; unabhängige Durchsicht läuft. Merge nach Fork #30, #45 und #56 | Cloud Factory |
-| remote-control/568 | Branch ticket/remote-control-568, seit 02.01., 10:36 UTC | Cloud Factory |
+| remote-control/570 (Factory-Ziel) | Fork #66 auf aa316978a1, geprüft: zwei P2 in Nacharbeit (Grenze für die Rechenzeit, Tests). Merge nach Fork #30, #45 und #56 | Cloud Factory |
+| remote-control/568 | Branch ticket/remote-control-568 auf 24eb2dc9f7, gebaut, zweimal unabhängig geprüft, frei. Entwurfs-PR nach den Läufen von Fork #30, dann leitung | Cloud Factory |
 | testarchitektur/131 | Branch ticket/testarchitektur-131, örtlich ganz grün. Entwurfs-PR nach den drei Läufen von Fork #30 | Cloud Factory |
 | workflow-board/103 | Branch ticket/workflow-board-103, seit 02.01., 12:55 UTC | Cloud Factory |
 | testarchitektur/127 | Fork #63 auf d71b05e049, von leitung inhaltlich frei. Nach Fork #30: voller Lauf mit macOS, dann das Ja des Nutzers | Cloud Factory |
