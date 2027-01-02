@@ -303,26 +303,34 @@ it('meldet auch nach der ersten Minute ein während des Laufs verworfenes Ereign
   f.service.dispose()
 })
 
-it('wiederholt nach verlorenem Abschluss eines manuellen Laufs den Tagesauftrag nicht', async () => {
-  const file = memory()
-  const daily = { ...config, trigger: 'daily', capabilityProfile: 'workspace' } as const
-  const f = await setup(daily, { file, folders: { claimWriter: async () => ({ reason: 'busy' }) } })
-  vi.setSystemTime(new Date(2026, 1, 1, 8, 59, 50))
-  await vi.advanceTimersByTimeAsync(16000)
-  f.service.dispose()
-  const free = await setup(daily, { file }, true)
-  const write = file.update.bind(file)
-  vi.spyOn(file, 'update').mockImplementationOnce(write).mockReturnValueOnce({ ok: false, reason: 'io' })
-  await free.service.order(root, { kind: 'run', ...free.target })
-  await vi.advanceTimersByTimeAsync(1)
-  expect(free.prompts).toHaveLength(1)
-  expect((await free.latest())?.status).toBe('storage')
-  free.service.dispose()
-  const next = await setup(daily, { file }, true)
-  await vi.advanceTimersByTimeAsync(120000)
-  expect(next.prompts).toHaveLength(0)
-  next.service.dispose()
-})
+it.each([false, true])(
+  'wiederholt nach verlorenem Abschluss eines manuellen Laufs den Tagesauftrag nicht (Wiederherstellungsfehler %s)',
+  async (failRecovery) => {
+    const file = memory()
+    const daily = { ...config, trigger: 'daily', capabilityProfile: 'workspace' } as const
+    const f = await setup(daily, { file, folders: { claimWriter: async () => ({ reason: 'busy' }) } })
+    vi.setSystemTime(new Date(2026, 1, 1, 8, 59, 50))
+    await vi.advanceTimersByTimeAsync(16000)
+    f.service.dispose()
+    const free = await setup(daily, { file }, true)
+    const write = file.update.bind(file)
+    vi.spyOn(file, 'update').mockImplementationOnce(write).mockReturnValueOnce({ ok: false, reason: 'io' })
+    await free.service.order(root, { kind: 'run', ...free.target })
+    await vi.advanceTimersByTimeAsync(1)
+    expect(free.prompts).toHaveLength(1)
+    expect((await free.latest())?.status).toBe('storage')
+    free.service.dispose()
+    if (failRecovery) vi.mocked(file.update).mockReturnValueOnce({ ok: false, reason: 'io' })
+    const next = await setup(daily, { file }, true)
+    if (failRecovery) {
+      expect(await next.service.order(root, { kind: 'run', ...next.target })).toEqual({ reason: 'storage' })
+      expect((await next.latest())?.status).toBe('storage')
+    }
+    await vi.advanceTimersByTimeAsync(120000)
+    expect(next.prompts).toHaveLength(0)
+    next.service.dispose()
+  }
+)
 
 it('lässt beim Schreibfehler am Folgetag die Wartezeit trotz eines zweiten Tagesstarts unverändert', async () => {
   const file = memory()

@@ -68,6 +68,10 @@ export function createRoutines(parts: Parts) {
   // Ein unterbrochener Start bleibt im Protokoll und wird nie automatisch wiederholt.
   store.recover()
   const unsaved = new Set<string>()
+  function unconfirmed(row: Pick<StoredRoutine, 'id' | 'runs'>) {
+    // Auch nach gescheiterter Wiederherstellung darf kein neuer Lauf den offenen Eintrag ersetzen.
+    return unsaved.has(row.id) || (row.runs[0]?.status === 'running' && !active.has(row.id))
+  }
 
   function retryDaily(row: StoredRoutine, source: RoutineRun['source'], outcome: Outcome, ended: number) {
     if (source === 'manual' && outcome.status !== 'done') return
@@ -173,7 +177,7 @@ export function createRoutines(parts: Parts) {
   ) {
     const granted = () => permitted(row.device) && (!receipt || permitted(receipt.device))
     if (!granted()) return { reason: 'rebind' } as const
-    if (!open(row.root) || active.has(row.id) || unsaved.has(row.id)) return conflict
+    if (!open(row.root) || active.has(row.id) || unconfirmed(row)) return conflict
     const run: RoutineRun = {
       id: randomUUID(),
       source,
@@ -219,7 +223,7 @@ export function createRoutines(parts: Parts) {
     const shown = store.list(rows, root, permitted)
     for (const item of shown.rows) {
       const run = item.runs[0]
-      if (run && unsaved.has(item.id)) run.status = 'storage'
+      if (run && unconfirmed(item)) run.status = 'storage'
     }
     return { ...shown, providers: availableProviders(parts, root) }
   }
@@ -281,7 +285,7 @@ export function createRoutines(parts: Parts) {
       unsaved.delete(row.id)
       return list(rows, root)
     }
-    if (unsaved.has(row.id)) return storage
+    if (unconfirmed(row)) return storage
     if (action.kind !== 'save' && !permitted(row.device)) return { reason: 'rebind' }
     if (action.kind === 'run') return start(rows, row, 'manual', '', undefined, receipt)
     const config = action.kind === 'save' ? action.config : { ...row.config, enabled: !row.config.enabled }
@@ -326,7 +330,7 @@ export function createRoutines(parts: Parts) {
     const rows = store.read() ?? []
     for (const row of rows) {
       if (row.root !== environment || !row.config.enabled || row.config.trigger !== name) continue
-      if (!permitted(row.device) || !open(row.root) || unsaved.has(row.id)) continue
+      if (!permitted(row.device) || !open(row.root) || unconfirmed(row)) continue
       fromEvent(rows, row, name, ticket ?? feature ?? epic ?? '')
     }
   }
