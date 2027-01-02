@@ -10,6 +10,7 @@ Stand 02.01.2027, 12:10 UTC. **Basis: main `7e70571403`** (Epics aus #487 und Ro
 | remote-control/311, nur Teil 1 | Agenten erfahren von Fehlern der App. Im Plan für 0.1.1 (Fork #68) | main | Linux | frei, aber erst nach Fork #30 (ändert src/main/app) |
 | testarchitektur/90 | Der nächtliche Lauf unter Windows wird verlässlich grün | main | Linux, Nachweis unter Windows in der CI | frei, aber erst nach Fork #30 (ändert src/main/terminal) |
 | testarchitektur/126 | Beenden ohne Fenster unter macOS: zwei Fälle dauerhaft rot, einer schützt laufende Arbeit. Vor den ersten Mac-Nutzertests | main | Linux zum Bauen, Nachweis macOS in der CI | frei, aber erst nach Fork #30 (ändert src/main/quit) |
+| remote-control/573 | Das Handy zeigt keinen Chat aus einem am Rechner geschlossenen Projekt mehr, auch wenn sein letzter Auftrag unklar ist | main nach Fork #30, Ticket in Fork #72 | Linux | frei, sobald Fork #30 in main ist |
 | workflow-board/103 | Nach „Rückgängig“ zeigt die Karte sofort die richtigen Sessions | main | Linux | frei |
 | remote-control/442 | Bilder in PR-Beschreibungen sind am Handy zu sehen, statt nur ein Platzhalter (Meldung des Nutzers) | main | Linux, Blick am Handy durch den Nutzer | frei |
 | remote-control/438 | Befehle der Agenten stehen im Chat lesbar als „Werkzeug: Argument“ (Meldung des Nutzers) | main | Linux | frei |
@@ -17,6 +18,7 @@ Stand 02.01.2027, 12:10 UTC. **Basis: main `7e70571403`** (Epics aus #487 und Ro
 | architecture/121 | Starten und Beenden bleiben schnell und werden gemessen (12-Factor, Teil des Produktziels) | main | Linux genügt für den Anfang | frei, aber erst nach Fork #30 (ändert src/main/app) |
 | testarchitektur/131 | Mittelgroße Entwürfe werden nicht mehr rot, nur weil ihr einziger Testteil 20 Minuten überschreitet | main | Linux | frei |
 | architecture/122 | Ersatzteile verhalten sich wie das Original (12-Factor, Teil des Produktziels) | main | Linux | frei |
+| remote-control/574 bis 576, als ein Paket | Kleine Nacharbeiten zum Session-Dienst: Zahl am Handy, Ausweg bei unlesbarem Entwurf, Doppelklick | main nach Fork #30, Tickets in Fork #72 | Linux | frei, sobald Fork #30 in main ist |
 | kosten/16 | Zwei Rechner überschreiben sich die Verbrauchsdaten nicht mehr | main | Linux, Windows für das Roaming-Profil | Reserve für den ersten Durchlauf |
 | kosten/14 | Abzweigungen zählen Prompts und Laufzeit richtig | main | Linux | vorgemerkt für den ersten Durchlauf mit zwei Factories |
 | whiteboards/14 | Sehr viele verschachtelte Gruppen leeren die Seitenleiste nicht mehr | main | Linux | vorgemerkt für den ersten Durchlauf mit zwei Factories |
