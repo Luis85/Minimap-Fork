@@ -267,7 +267,7 @@ it('erkennt eine nachträglich erloschene Bindung ohne Aufforderung zum Neuladen
 it('zeigt den Zeitpunkt des verworfenen Ereignisses und die Grenzen je Routine im Formular', async () => {
   const suppressedAt = Date.now()
   const { page, summary } = await openRoutine({ suppressedAt })
-  expect(summary).toContain('Letztes verworfenes Ereignis')
+  expect(summary).toContain('Verworfenes Ereignis')
   expect(page.text()).toContain(new Date(suppressedAt).toLocaleString())
   await click(page, 'Bearbeiten')
   expect(page.text()).not.toContain('10-mal pro Stunde')

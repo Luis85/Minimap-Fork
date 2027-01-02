@@ -11,7 +11,7 @@ export const routines = {
   busyNote: 'Auch eine offene Terminal-Session ohne laufenden Auftrag kann den Ordner belegen.',
   dailyRetry: 'Minimap versucht den täglichen Start später am selben Tag erneut.',
   manualRetry: 'Starte die Routine erneut, sobald der Ordner frei ist.',
-  suppressed: 'Letztes verworfenes Ereignis',
+  suppressed: 'Verworfenes Ereignis',
   latest: 'Zuletzt',
   automatic: 'Automatisch starten',
   agentError: 'Agenten konnten nicht geladen werden.',

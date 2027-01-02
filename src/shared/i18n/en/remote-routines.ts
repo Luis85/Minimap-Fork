@@ -11,7 +11,7 @@ export const routines = {
   busyNote: 'Even an idle terminal session can keep the folder busy.',
   dailyRetry: 'Minimap retries the daily run later the same day.',
   manualRetry: 'Run the routine again when the folder is free.',
-  suppressed: 'Last discarded event',
+  suppressed: 'Discarded event',
   latest: 'Latest',
   automatic: 'Start automatically',
   agentError: 'Could not load agents.',
