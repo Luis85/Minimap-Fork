@@ -265,7 +265,8 @@ export function nativeAnswers({
    */
   function allowAll(on: boolean, by?: string): NativeReply<true> {
     // Das Zurücknehmen speichert immer: Beim letzten Mal kann genau das gescheitert sein.
-    if (on && allowsAll(grants)) return { value: true }
+    // Bestätigt ein anderes Gerät oder der Rechner noch einmal, steht die Erlaubnis danach dort (remote-control/398).
+    if (on && allowsAll(grants) && lasting.by() === by) return { value: true }
     const saved = lasting.set(on, by)
     // Ungespeichert gälte es nach einem Neustart nicht mehr. Das Zurücknehmen gilt trotzdem sofort.
     if (on && 'reason' in saved) return saved

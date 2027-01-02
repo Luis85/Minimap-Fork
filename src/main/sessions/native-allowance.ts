@@ -13,16 +13,18 @@ function lastingAllowance(entry: Pick<NativeEntry, 'allowsAll' | 'allowedBy'>, s
     on: () => !!entry.allowsAll,
     /** Das Gerät, das es einschaltete; am Rechner keines. */
     by: () => entry.allowedBy,
-    /** Scheitert das Speichern beim Einschalten, bleibt es aus; ausgeschaltet ist es in jedem Fall. */
+    /** Scheitert das Speichern beim Einschalten, bleibt es, wie es war; ausgeschaltet ist es in jedem Fall. */
     set(on: boolean, by?: string): NativeReply<true> {
+      const { allowsAll, allowedBy } = entry
       delete entry.allowedBy
       if (on) entry.allowsAll = true
       else delete entry.allowsAll
       if (on && by !== undefined) entry.allowedBy = by
       const saved = save()
       if (on && 'reason' in saved) {
-        delete entry.allowsAll
-        delete entry.allowedBy
+        if (!allowsAll) delete entry.allowsAll
+        if (allowedBy === undefined) delete entry.allowedBy
+        else entry.allowedBy = allowedBy
       }
       return saved
     }
