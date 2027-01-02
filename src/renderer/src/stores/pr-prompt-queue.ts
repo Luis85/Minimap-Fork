@@ -1,6 +1,6 @@
 /** Eine erste Abfrage pro Formular. Auch eine bereits fällige Sicherung wartet auf
  * die geladene Revision. Nach einem Schreibkonflikt bleibt die eigene Eingabe stehen. */
-export function prPromptQueue<T extends { prompt: string }>(
+export function prPromptQueue<T extends { prompt: string; revision?: string }>(
   read: (draft: T) => Promise<boolean | 'storage'>,
   write: (draft: T, submitting: boolean) => Promise<boolean>
 ) {
@@ -43,7 +43,7 @@ export function prPromptQueue<T extends { prompt: string }>(
           }
           warned.delete(draft)
           const ok = await write(draft, true)
-          if (ok) unread.delete(draft)
+          if (ok && draft.revision) unread.delete(draft)
           return ok
         }
         // Erst nach dem Klick hinzugekommenen Text sichern, vor dem Versand aber zeigen.

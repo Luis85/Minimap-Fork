@@ -191,6 +191,8 @@ it.each([
   ['Erster Auftrag', 'Erster Auftrag', 'Erster Auftrag'],
   ['Erster Auftrag', '  Erster Auftrag  ', '  Erster Auftrag  '],
   ['Erster Auftrag', combined, combined],
+  ['A\n\nB', 'A\n\nB\n\nC', 'A\n\nB\n\nC'],
+  ['A\n\nB\n\nC', 'B\n\nC', 'A\n\nB\n\nC'],
   [combined, 'Meine Eingabe', combined]
 ])('erhält beide Texte und erkennt nur ganze Absätze wieder (%s, %s)', async (saved, text, expected) => {
   const { api, draft, store } = setup()

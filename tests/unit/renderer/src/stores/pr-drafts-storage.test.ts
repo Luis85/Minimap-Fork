@@ -115,3 +115,17 @@ it('lässt beim Reparaturversuch die inzwischen gespeicherte andere Fassung unan
   expect(api.native.open).not.toHaveBeenCalled()
   expect(api.native.start).not.toHaveBeenCalled()
 })
+
+it('verbraucht die Bestätigung auch bei einem gescheiterten Start ohne gespeicherte Revision', async () => {
+  const { api, draft, store, send, warn } = unreadable()
+  await store.restorePrompt(draft)
+  await warn()
+  api.native.open.mockResolvedValueOnce({ reason: 'busy' })
+  expect(await send()).toBeUndefined()
+  expect(api.native.open).toHaveBeenCalledTimes(1)
+  draft.prompt = 'Anderer Auftrag'
+  expect(await send()).toBeUndefined()
+  expect(draft.error).toBe('draftUnreadable')
+  expect(api.native.open).toHaveBeenCalledTimes(1)
+  expect(api.native.start).not.toHaveBeenCalled()
+})

@@ -33,12 +33,19 @@ export function savedRevision(draft: PrPrompt) {
 }
 
 function combine(saved: string, input: string) {
-  const contains = (text: string, part: string) =>
-    !part.trim() ||
-    text.trim() === part.trim() ||
-    text.split(/\r?\n[ \t]*\r?\n/).some((block) => block.trim() === part.trim())
-  if (contains(input, saved)) return input
-  if (contains(saved, input)) return saved
+  // Die Leerzeilen an beiden Enden begrenzen auch Folgen ganzer Absätze.
+  const blocks = (text: string) =>
+    '\n\n' +
+    text
+      .trim()
+      .split(/\r?\n[ \t]*\r?\n/)
+      .map((block) => block.trim())
+      .join('\n\n') +
+    '\n\n'
+  const original = blocks(saved)
+  const entered = blocks(input)
+  if (!saved.trim() || entered.includes(original)) return input
+  if (!input.trim() || original.includes(entered)) return saved
   return saved + '\n\n' + input
 }
 
