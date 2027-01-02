@@ -6,6 +6,8 @@ import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { expect, it, onTestFinished } from 'vitest'
+import { workflowDefaults } from '@src/main/workflow'
+import { configText } from '@src/shared/workflow/repo-config'
 import { contentsOf } from '@tests/files/data-folder-world'
 import { ROADMAP_PROJECT } from '@tests/support/roadmap-project'
 import { leseRoadmap } from '../../../../scripts/ueberblick/dokumente.ts'
@@ -31,7 +33,10 @@ interface Counted {
 function project(): string {
   const folder = realpathSync.native(mkdtempSync(join(tmpdir(), 'minimap-roadmap-')))
   onTestFinished(() => rmSync(folder, { recursive: true, force: true }))
-  for (const [path, text] of Object.entries(ROADMAP_PROJECT)) {
+  // Mit eigener Konfiguration: Ohne nennt jeder Weg die Spalten in seiner Sprache.
+  const config = { ...workflowDefaults('de'), epics: [{ id: 'start', title: 'Start', description: '', features: [] }] }
+  const files = { ...ROADMAP_PROJECT, '.minimap/workflow.json': configText(config, false, {}) }
+  for (const [path, text] of Object.entries(files)) {
     mkdirSync(dirname(join(folder, path)), { recursive: true })
     writeFileSync(join(folder, path), text)
   }

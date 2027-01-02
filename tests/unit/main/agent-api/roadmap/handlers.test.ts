@@ -5,14 +5,13 @@
 import { describe, expect, it } from 'vitest'
 import { createAgentApiGate } from '@src/main/agent-api'
 import { roadmapHandlers } from '@src/main/agent-api/roadmap/handlers'
-import type { Caller } from '@src/shared/agent-api/caller'
 import { roadmapRead } from '@src/shared/agent-api/operations/read-the-roadmap'
-import { ROADMAP_ENTRY } from '@src/shared/roadmap/parser'
 import { boardParts, boardServicesOver, servicesOf } from '@tests/fakes/agent-board'
 import { memoryFiles } from '@tests/fakes/memory-files'
 import { codex, owner, ownAgent, U } from '@tests/support/agent-api-example'
 import { ROADMAP_PROJECT } from '@tests/support/roadmap-project'
 
+const ROADMAP = 'docs/ueberblick/roadmap.md'
 const PROJECT = '5b0c7c1e-0a44-4a5e-9f0c-0d6a5a3f1b21'
 
 function setup(files: Record<string, string>) {
@@ -33,13 +32,12 @@ function setup(files: Record<string, string>) {
     hasWindow: () => true
   })
   return {
-    ask: (caller: Caller = codex) =>
-      gate.answer({ operation: 'roadmap.read', caller: { ...caller, environment: U } as Caller, input: {} }),
+    ask: (caller = codex) => gate.answer({ operation: 'roadmap.read', caller, input: {} }),
     window: () => gate.forWindow.answer({ operation: 'roadmap.read', caller: owner, input: {} }),
     phone: (project = PROJECT) => phone.call('roadmap.read', { project })
   }
 }
-const withRoadmap = (text: string) => ({ ...ROADMAP_PROJECT, [ROADMAP_ENTRY]: text })
+const withRoadmap = (text: string) => ({ ...ROADMAP_PROJECT, [ROADMAP]: text })
 const undertakingsIn = (answer: unknown) =>
   (answer as { value: { sections: { undertakings: { title: string }[] }[] } }).value.sections.flatMap(
     (section) => section.undertakings
@@ -104,7 +102,7 @@ describe('Die Roadmap', () => {
 
 describe('Je Fall eine eigene Antwort', () => {
   it('ohne Datei roadmap-missing', async () => {
-    const { [ROADMAP_ENTRY]: _gone, ...rest } = ROADMAP_PROJECT
+    const { [ROADMAP]: _gone, ...rest } = ROADMAP_PROJECT
     const { ask, window, phone } = setup(rest)
     for (const answer of [await ask(), await window(), await phone()])
       expect(answer).toMatchObject({ reason: 'roadmap-missing' })
@@ -116,7 +114,7 @@ describe('Je Fall eine eigene Antwort', () => {
   ])('unlesbar (%s) roadmap-unreadable mit dem Grund der Datei', async (_case, text, reason) => {
     expect(await setup(withRoadmap(text)).ask()).toEqual({
       reason: 'roadmap-unreadable',
-      detail: { file: { reason, entry: ROADMAP_ENTRY } }
+      detail: { file: { reason, entry: ROADMAP } }
     })
   })
 
@@ -127,7 +125,7 @@ describe('Je Fall eine eigene Antwort', () => {
   it('ein fehlerhaftes Vorhaben nennt seine Fehler, die übrigen bleiben lesbar', async () => {
     const broken =
       '### Kaputt\n\n**Entschieden:** gestern\n\n**Release:** bald\n\n**Gehört dazu:** `epic:weg`\n\n### Suche'
-    const answer = await setup(withRoadmap(ROADMAP_PROJECT[ROADMAP_ENTRY].replace('### Suche', broken))).ask()
+    const answer = await setup(withRoadmap(ROADMAP_PROJECT[ROADMAP].replace('### Suche', broken))).ask()
     const [release, kaputt, suche] = undertakingsIn(answer)
     expect(kaputt).toMatchObject({
       title: 'Kaputt',
@@ -164,7 +162,7 @@ describe('Je Fall eine eigene Antwort', () => {
   })
 
   it('ohne lesbares Board bleiben die Vorhaben, ohne Zahlen und ohne Urteil über ihre Verweise', async () => {
-    const answer = await setup({ [ROADMAP_ENTRY]: ROADMAP_PROJECT[ROADMAP_ENTRY] }).ask()
+    const answer = await setup({ [ROADMAP]: ROADMAP_PROJECT[ROADMAP] }).ask()
     expect(answer).toMatchObject({ value: { missingSources: expect.arrayContaining(['tickets']) } })
     for (const undertaking of undertakingsIn(answer))
       expect(undertaking).toMatchObject({ progress: { basis: 'tickets-unavailable' }, problems: [] })

@@ -41,7 +41,8 @@ function setup(answer: SteerAnswer | 'no-window' | 'unanswered' = 'shown') {
     preGranted: () => ({})
   })
   const memory = memoryFiles({ 'src/a.ts': 'a', [TICKET]: '# A' })
-  const files: Pick<typeof memory, 'resolve' | 'kind'> = {
+  const files: Pick<typeof memory, 'resolve' | 'kind' | 'readText'> = {
+    readText: memory.readText,
     kind: memory.kind,
     resolve: async (environment, entry) =>
       entry === 'verweis.md'
