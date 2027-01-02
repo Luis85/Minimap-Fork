@@ -35,3 +35,18 @@ describe('Design-Studio als Kern-Erweiterung (erweiterungen/36)', () => {
     expect(designStudioPlugin.capabilities).toEqual(['session-tools', 'visual-check'])
   })
 })
+
+it.each(['prototypes', 'notes', 'handoffs', 'check'])(
+  'prüft beim einmaligen Lesen von %s dieselben Eingaben, Stufen und Stände wie beim Beobachten',
+  (verb) => {
+    const operations = designStudioWithContract.operations ?? []
+    const stream = operations.find(({ id }) => id === 'design-studio.' + verb)
+    const once = operations.find(({ id }) => id === 'design-studio.read-' + verb)
+    expect(stream?.kind).toBe('stream')
+    expect(once?.input).toBe(stream?.input)
+    expect(once?.output).toBe(stream?.snapshot)
+    expect(once?.access).toBe(verb === 'check' ? 'view' : 'see')
+    expect(once?.access).toBe(stream?.access)
+    expect(once?.reasons).toEqual(stream?.reasons)
+  }
+)
