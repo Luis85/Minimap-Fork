@@ -17,6 +17,7 @@ const costSession = '00000000-0000-4000-8000-000000000061'
 const fixture = fileURLToPath(new URL('../../../../fixtures/kosten/transkript-mit-verbrauch.jsonl', import.meta.url))
 const transcript = join(e2eRoot, 'claude', 'projects', project.replace(/[^a-zA-Z0-9]/g, '-'), `${costSession}.jsonl`)
 const csvFile = join(e2eRoot, 'kosten-export.csv')
+const datasetFile = join(e2eRoot, 'werkzeuge.json')
 /**
  * Die Momentaufnahme fürs Team; der Rechner heißt im E2E `E2E-Rechner.local` (`tests/fakes/platform.ts`), die
  * vorgegebene Bezeichnung ist darum `E2E-Rechner`, der Dateiname sie als sicherer Name.
@@ -70,6 +71,7 @@ nordlicht(({ openProject }) => {
     test.afterEach(async () => {
       await rm(transcript, { force: true })
       await rm(csvFile, { force: true })
+      await rm(datasetFile, { force: true })
       // Nur, was der Test angelegt hat: gab es `.minimap/usage/` schon, nur die eigene Datei.
       await rm(createdFolder ?? teamFile, { recursive: true, force: true })
     })
@@ -182,6 +184,20 @@ nordlicht(({ openProject }) => {
           await expect(details).toContainText('backlog')
           await expect(details).toContainText('Ansicht gefunden')
           await expect(details).not.toContainText('privat-demo')
+          await save.resolveWith(datasetFile)
+          await byRole('checkbox', 'Vorschauen einschließen', details).check()
+          await byRole('button', 'JSON exportieren', details).click()
+          await expect(details).toContainText('JSON gespeichert.')
+          const dataset = JSON.parse(await readFile(datasetFile, 'utf8'))
+          expect(dataset.schema).toBe('minimap.tool-dataset.v1')
+          expect(dataset.previews).toMatchObject([
+            { name: use.name, status: 'succeeded', source: 'transcript', result: reply.content }
+          ])
+          expect(JSON.stringify(dataset)).not.toContain('privat-demo')
+          const share = byRole('button', 'Vorschauen für Agenten freigeben', details)
+          await share.click()
+          await byRole('button', 'Agentenzugriff auf Vorschauen widerrufen', details).click()
+          await expect(share).toBeVisible()
           await byRole('button', 'Ausschalten und Vorschauen löschen', panel).click()
           await expect(enable).toBeVisible()
           await expect(panel).not.toContainText('Ansicht gefunden')

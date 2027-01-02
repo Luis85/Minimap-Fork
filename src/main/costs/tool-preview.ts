@@ -1,3 +1,5 @@
+import { compareText } from '../../shared/util/compare'
+import { catalogResult } from './catalog-result'
 /** Maskieren vor dem Kürzen. Unbekannte Freitexte können weiterhin sensible Angaben enthalten. */
 import { createHash } from 'node:crypto'
 import * as v from 'valibot'
@@ -30,11 +32,25 @@ function preview(value: unknown): string {
   return text.length > 2048 ? text.slice(0, 2047) + '…' : text
 }
 
+function provenance(raw: RawToolDetail) {
+  const { durationMs, durationSource, source, endedAt, model, wireName } = raw
+  return {
+    ...(durationMs !== undefined && { durationMs }),
+    ...(durationSource && { durationSource }),
+    ...(endedAt !== undefined && { endedAt }),
+    ...(model && { model }),
+    ...(source && { source }),
+    ...(wireName && { wireName }),
+    ...(raw.turn && { turn: createHash('sha256').update(raw.turn).digest('hex') })
+  }
+}
+
 function masked(raw: RawToolDetail): ToolDetail | undefined {
   const { provider, sessionId, name, at, status } = raw
   const id = createHash('sha256')
     .update(JSON.stringify([provider, sessionId, raw.id]))
     .digest('hex')
+  const catalog = catalogResult(raw)
   const parsed = v.safeParse(toolDetailSchema, {
     provider,
     sessionId,
@@ -42,8 +58,11 @@ function masked(raw: RawToolDetail): ToolDetail | undefined {
     at,
     status,
     id,
+    ...provenance(raw),
+    ...(raw.actor && { actor: createHash('sha256').update(raw.actor).digest('hex') }),
+    ...(catalog && { catalog }),
     ...(raw.input !== undefined && { input: preview(raw.input) }),
-    ...(raw.result !== undefined && { result: preview(raw.result) })
+    ...(raw.name !== 'mcp__minimap__analytics_read' && raw.result !== undefined && { result: preview(raw.result) })
   })
   return parsed.success ? parsed.output : undefined
 }
@@ -56,16 +75,20 @@ export function mergePreviews(
   now: number
 ) {
   const covered = new Set(transcript.map((call) => call.sessionId))
-  const rows = new Map(previous.map((call) => [call.id, call]))
+  const rows = new Map(
+    previous
+      .filter((call) => !(call.provider === 'claude' && call.source === 'journal' && covered.has(call.sessionId)))
+      .map((call) => [call.id, call])
+  )
   const fresh = [...transcript, ...native.filter((call) => !covered.has(call.sessionId))]
   for (const raw of fresh
     .filter((call) => call.at >= since && call.at <= now)
-    .sort((a, b) => b.at - a.at)
+    .sort((a, b) => b.at - a.at || compareText(a.id, b.id))
     .slice(0, 500)) {
     const row = masked(raw)
     if (!row) continue
     const saved = rows.get(row.id)
     rows.set(row.id, saved && saved.status !== 'open' ? { ...row, ...saved } : { ...saved, ...row })
   }
-  return [...rows.values()].sort((a, b) => b.at - a.at).slice(0, 500)
+  return [...rows.values()].sort((a, b) => b.at - a.at || compareText(a.id, b.id)).slice(0, 500)
 }

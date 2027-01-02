@@ -194,6 +194,10 @@ const teamSaved = v.variant('kind', [
 
 export const costs = {
   toolDetails: request('costs.tool-details', { in: none, out: toolDetailsSchema }),
+  shareToolDetails: request('costs.share-tool-details', {
+    in: v.strictObject({ shared: v.boolean() }),
+    out: toolDetailsSchema
+  }),
   setToolDetails: request('costs.set-tool-details', {
     in: v.strictObject({ enabled: v.boolean() }),
     out: toolDetailsSchema

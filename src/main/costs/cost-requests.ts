@@ -41,6 +41,7 @@ export function createCostRequests(parts: CostRequestParts) {
   const files = { dialog: parts.dialog, log: parts.log, today: localToday }
   return {
     toolDetails: parts.recording.read,
+    shareToolDetails: parts.recording.share,
     setToolDetails: parts.recording.set,
     watch: (page: WindowConnection) => viewOf().watch(page),
     unwatch: (page: WindowConnection) => view?.unwatch(page),

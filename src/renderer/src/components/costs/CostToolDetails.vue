@@ -7,6 +7,7 @@ import { useMessages } from '../../composables/use-i18n'
 import type { CostContext } from '../../costs/cost-totals'
 import { visibleDetails, type ToolGroup } from '../../costs/tool-analysis'
 import LoadingNotice from '../ui/LoadingNotice.vue'
+import CostToolExport from './CostToolExport.vue'
 import CostToolCalls from './CostToolCalls.vue'
 
 const props = defineProps<{ context: CostContext; session: string; group: ToolGroup; selected: string }>()
@@ -42,13 +43,13 @@ watch(data, (snapshot, _, cleanup) => {
   cleanup(() => clearTimeout(timer))
 })
 
-async function request(enabled?: boolean): Promise<void> {
+async function request(enabled?: boolean, share = false): Promise<void> {
   if (pending.value) return
   pending.value = true
   data.value = undefined
   failure.value = undefined
   try {
-    const next = await store.toolDetails(enabled)
+    const next = share ? await store.shareToolDetails(!!enabled) : await store.toolDetails(enabled)
     if (!closed) data.value = next
   } catch {
     // IPC-Fehler können vertrauliche Daten tragen. Nur die Art des Fehlers anzeigen.
@@ -77,6 +78,7 @@ onBeforeUnmount(() => {
     </div>
     <p class="cost-footnote">{{ words.retention }}</p>
     <p class="cost-footnote">{{ words.warning }}</p>
+    <p class="cost-footnote">{{ words.access }}</p>
     <LoadingNotice v-if="pending" :label="words.loading" />
     <div v-else-if="failure" role="alert">
       {{ words[failure] }}
@@ -87,6 +89,15 @@ onBeforeUnmount(() => {
         <button type="button" class="button" data-tool-record @click="toggleRecording">
           {{ action }}
         </button>
+        <button
+          v-if="data.enabled"
+          type="button"
+          class="button quiet"
+          data-tool-share
+          @click="request(!data.shared, true)"
+        >
+          {{ data.shared ? words.revoke : words.share }}
+        </button>
         <button v-if="data.enabled" type="button" class="button quiet" @click="request()">{{ words.refresh }}</button>
       </div>
       <template v-if="data.enabled">
@@ -94,6 +105,7 @@ onBeforeUnmount(() => {
         <p v-else role="status" class="cost-footnote">{{ words.empty }}</p>
       </template>
     </template>
+    <CostToolExport :context="context" :group="group" :session="session" :selected="selected" :previews="data" />
   </section>
 </template>
 

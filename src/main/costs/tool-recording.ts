@@ -13,7 +13,11 @@ interface Parts {
   onError(): void
 }
 
-const state = (recording?: ToolRecording): ToolDetails => ({ enabled: !!recording, calls: recording?.calls ?? [] })
+const state = (recording?: ToolRecording): ToolDetails => ({
+  enabled: !!recording,
+  ...(recording && { since: recording.since, shared: recording.shared === true }),
+  calls: recording?.calls ?? []
+})
 
 export function createToolRecording({ profile, transcripts, native, roots, onError }: Parts) {
   let disposed = false
@@ -33,6 +37,16 @@ export function createToolRecording({ profile, transcripts, native, roots, onErr
     }
     if (changed) profile.saveRecordings(recordings)
     return recordings
+  }
+
+  function share(root: AbsolutePath, shared: boolean) {
+    const records = current()
+    const entry = records[root]
+    if (!entry) return state()
+    if (entry.shared !== shared) entry.generation = randomUUID()
+    entry.shared = shared
+    profile.saveRecordings(records)
+    return state(entry)
   }
 
   function set(root: AbsolutePath, enabled: boolean) {
@@ -94,6 +108,7 @@ export function createToolRecording({ profile, transcripts, native, roots, onErr
   timer.unref()
   return {
     set,
+    share,
     async read(root: AbsolutePath) {
       const start = current()[root]
       return start ? refresh(root, start) : state()

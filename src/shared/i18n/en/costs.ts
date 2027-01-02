@@ -17,6 +17,11 @@ export const costs: CostsMessages = {
     saved: 'JSON saved.'
   },
   details: {
+    access:
+      'Agents with read access can use analytics.read to read metrics in this environment. Sharing includes all saved previews and may send them to model providers.',
+    share: 'Share previews with agents',
+    revoke: 'Revoke agent access to previews',
+    hits: (n: number) => `Catalog matches (${n})`,
     title: 'Inputs and results',
     disabled: 'Recording off',
     enabled: 'Recording on',

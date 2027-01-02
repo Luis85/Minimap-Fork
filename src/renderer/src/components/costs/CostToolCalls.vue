@@ -27,6 +27,10 @@ const words = computed(() => t.value.costs.details)
       <dl v-if="expanded === key">
         <dt>{{ words.input }}</dt>
         <dd><pre>{{ call.input ?? words.missing }}</pre></dd>
+        <template v-if="call.catalog"
+          ><dt>{{ words.hits(call.catalog.total) }}</dt>
+          <dd><pre>{{ call.catalog.hits.join(', ') }}</pre></dd></template
+        >
         <dt>{{ words.result }}</dt>
         <dd><pre>{{ call.result ?? words.missing }}</pre></dd>
       </dl>

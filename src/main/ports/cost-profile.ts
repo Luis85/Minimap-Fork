@@ -32,6 +32,7 @@ export interface EpicSessionLinks {
 type Read<T> = { ok: true; value: T } | { ok: false; reason: 'io' | 'corrupt' | 'unsupported-version' }
 export type PriceWrite = { kind: 'saved' } | { kind: 'failed'; reason: (typeof PRICE_WRITE_REASONS)[number] }
 export interface ToolRecording {
+  shared?: boolean
   since: number
   generation: string
   calls: ToolDetail[]

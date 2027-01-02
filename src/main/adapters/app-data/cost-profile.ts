@@ -17,6 +17,7 @@ const recordings = v.record(
   v.strictObject({
     since: v.pipe(v.number(), v.safeInteger(), v.minValue(1)),
     generation: idSchema,
+    shared: v.exactOptional(v.boolean()),
     calls: toolDetailsSchema.entries.calls
   })
 )

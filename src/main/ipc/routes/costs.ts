@@ -26,6 +26,7 @@ export function routeCosts(
       if (!windowStillIn(registry, sender, root)) throw new Error('gone')
       return data
     },
+    shareToolDetails: ({ shared }, sender) => requests.shareToolDetails(environmentOf(sender), shared),
     setToolDetails: ({ enabled }, sender) => requests.setToolDetails(environmentOf(sender), enabled),
     prices: () => requests.prices(),
     setPrices: (edit) => requests.setPrices(edit),

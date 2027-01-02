@@ -23,6 +23,11 @@ export const costs = {
     saved: 'JSON gespeichert.'
   },
   details: {
+    access:
+      'Über analytics.read können Agenten mit Leserecht die Messwerte dieser Umgebung abrufen. Eine Freigabe umfasst auch alle gespeicherten Vorschauen und kann sie an Modellanbieter weitergeben.',
+    share: 'Vorschauen für Agenten freigeben',
+    revoke: 'Agentenzugriff auf Vorschauen widerrufen',
+    hits: (n: number) => `Katalogtreffer (${n})`,
     title: 'Eingaben und Ergebnisse',
     disabled: 'Speicherung aus',
     enabled: 'Speicherung an',

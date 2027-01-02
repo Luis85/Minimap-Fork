@@ -149,7 +149,7 @@ export interface CostDataInput {
 
 const RUNNING: ReadonlySet<SessionStatus | undefined> = new Set<SessionStatus>(['running', 'needs-you'])
 
-function costSessionOf(usage: SessionUsage): CostSession {
+export function costSessionOf(usage: SessionUsage): CostSession {
   const { sessionId, own, subagents, reported, route, transcriptMissing, metrics } = usage
   const session: CostSession = {
     sessionId,
@@ -281,7 +281,7 @@ function teamOf(input: CostDataInput, team: TeamInput, listed: Map<string, Liste
 }
 
 // Eine native Claude-Session kann zugleich im Kostenbuch stehen. Das Transkript erfasst auch Subagenten.
-function toolsOf({ usage, nativeTools = [] }: CostDataInput): ToolSessionStat[] {
+export function toolsOf({ usage, nativeTools = [] }: Pick<CostDataInput, 'usage' | 'nativeTools'>): ToolSessionStat[] {
   const recorded = new Set<SessionId>()
   const rows: ToolSessionStat[] = []
   for (const { sessionId, toolStats } of usage) {
