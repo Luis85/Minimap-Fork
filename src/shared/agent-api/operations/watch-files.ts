@@ -18,12 +18,12 @@ const content =
 export const fileWatchFolder = defineOperation({
   ...watching,
   id: 'files.watch-folder',
-  input: v.strictObject({ folder: entry }),
+  input: v.strictObject({ path: entry }),
   snapshot: folder,
   change: folder,
   description:
     'Lists one folder of your environment and follows its changes. Use an empty string for the root. Each update replaces the listing. Missing entries mean the folder is unavailable.',
-  example: { folder: 'src' }
+  example: { path: 'src' }
 })
 
 const fileRead = defineOperation({

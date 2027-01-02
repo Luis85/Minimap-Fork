@@ -57,7 +57,7 @@ it('sperrt Git-Metadaten auch hinter einem Verweis und lässt lokale Dateien les
   }
   expect((await answer('files.read', { path: 'lokal.txt' })).answer).toMatchObject({ value: { text: 'lokal' } })
   for (const [operation, input] of [
-    ['files.watch-folder', { folder: '' }],
+    ['files.watch-folder', { path: '' }],
     ['files.search', {}]
   ] as const) {
     const { answer: seen } = await answer(operation, input)

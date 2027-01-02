@@ -53,7 +53,7 @@ it('liefert bei Sehen den Inhalt als Ergebnis und als Strom mit Änderungen', as
   } finally {
     await reading.stop()
   }
-  const list = follow(folder, ['files', 'watch-folder', JSON.stringify({ folder: '' })])
+  const list = follow(folder, ['files', 'watch-folder', JSON.stringify({ path: '' })])
   try {
     expect((await list.next(1)).result['snapshot']).toMatchObject({
       entries: expect.arrayContaining([expect.objectContaining({ name: path })])

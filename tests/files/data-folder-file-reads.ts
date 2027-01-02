@@ -86,7 +86,7 @@ export function fileRows(over: typeof gateOver): Record<string, OperationRow> {
     'files.link-excerpt': row('link-excerpt', file),
     'files.markdown-links': row('markdown-links', file),
     'files.markdown-suggestions': row('markdown-suggestions', () => ({})),
-    'files.watch-folder': row('watch-folder', (path) => ({ folder: path.slice(0, path.lastIndexOf('/')) })),
+    'files.watch-folder': row('watch-folder', (path) => ({ path: path.slice(0, path.lastIndexOf('/')) })),
     'files.watch': row('watch', file),
     'files.read': row('read', file),
     'files.search': row('search', () => ({})),

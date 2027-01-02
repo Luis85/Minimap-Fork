@@ -94,7 +94,7 @@ export function fileWatchHandlers({
     },
     'files.watch-folder': {
       scope: callerScope,
-      async open({ caller, signal, scope: { environment }, input: { folder } }) {
+      async open({ caller, signal, scope: { environment }, input: { path: folder } }) {
         const found = await projectFileView(files, caller).stat(environment, folder)
         if ('reason' in found && found.reason === 'outside') return { reason: 'outside-scope' }
         const watching = services.until(signal, 'fileWatching', { caller, environment })

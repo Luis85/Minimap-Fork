@@ -13,7 +13,7 @@ export const fileExamples = (path: string, version: string) => ({
   'files.markdown-suggestions': {},
   'files.read': { path },
   'files.watch': { path },
-  'files.watch-folder': { folder: '' },
+  'files.watch-folder': { path: '' },
   'files.search': {},
   'files.search-text': { query: 'finde' },
   'files.show-preview': { slot: 'p1', path }

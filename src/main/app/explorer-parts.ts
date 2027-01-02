@@ -40,7 +40,7 @@ export function explorerParts({
     explorers: createExplorerWatch({
       scopeOf,
       watchingOf: (page) => ({
-        folder: (folder, on) => follow({ folder }, page, on, () => on({ folder }))
+        folder: (folder, on) => follow({ path: folder }, page, on, () => on({ folder }))
       })
     }),
     environmentFile: createEnvironmentFile({ files, watcher, scopeOf, log }),

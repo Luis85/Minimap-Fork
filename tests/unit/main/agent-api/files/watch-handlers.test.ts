@@ -128,7 +128,7 @@ it('endet beim Schließen der Umgebung auch während der Leser auf eine Änderun
   let open = true
   const services = fileWatchingServices({ files }, () => (open ? [U] : []))
   const gate = atGate({ services })
-  const stream = await gate.subscribe({ caller: codex, operation: 'files.watch-folder', input: { folder: '' } })
+  const stream = await gate.subscribe({ caller: codex, operation: 'files.watch-folder', input: { path: '' } })
   if ('reason' in stream) throw new Error(stream.reason)
   const reader = stream[Symbol.asyncIterator]()
   expect((await reader.next()).value).toMatchObject({ snapshot: { folder: '', entries: [{ name: path }] } })
