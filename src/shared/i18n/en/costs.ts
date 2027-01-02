@@ -8,6 +8,26 @@ export const costs: CostsMessages = {
     team: (machines: number) => `Team sessions (${machines} computers)`,
     customPrices: 'custom prices'
   },
+  details: {
+    title: 'Inputs and results',
+    disabled: 'Recording off',
+    enabled: 'Recording on',
+    retention:
+      'Once enabled, Minimap keeps up to 500 of the latest calls for this environment on this computer for up to seven days. Some sources provide partial data. Each field shows up to 2,048 characters.',
+    warning:
+      'Masking may leave sensitive content visible. Turning recording off deletes saved previews. Original logs remain unchanged.',
+    enable: 'Record locally from now on',
+    disable: 'Turn off and delete previews',
+    refresh: 'Refresh',
+    loading: 'Loading call details',
+    read: 'Local call details could not be loaded.',
+    write: 'The change could not be confirmed. Reload the recording status.',
+    empty: 'No saved calls match this selection.',
+    input: 'Input',
+    result: 'Result',
+    missing: 'Not recorded',
+    status: { open: 'Outcome unknown', failed: 'Failed', succeeded: 'Succeeded' }
+  },
   analysis: {
     title: 'Tool analysis',
     group: 'Tool group',

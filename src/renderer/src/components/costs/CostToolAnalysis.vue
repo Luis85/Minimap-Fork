@@ -8,6 +8,7 @@ import { TOOL_GROUPS, toolAnalysis, toolGroup, toolSessions, type ToolGroup } fr
 import CostSegmented from './CostSegmented.vue'
 import CostToolTrend from './CostToolTrend.vue'
 import CostToolTable from './CostToolTable.vue'
+import CostToolDetails from './CostToolDetails.vue'
 
 const props = defineProps<{ context: CostContext }>()
 const t = useMessages()
@@ -98,6 +99,7 @@ watch(filtered, (rows) => {
         <p class="cost-footnote">{{ words.note }}</p>
       </template>
       <p v-else class="notice" role="status">{{ words.empty }}</p>
+      <CostToolDetails :context="context" :session="session" :group="group" :selected="selected" />
     </template>
   </section>
 </template>

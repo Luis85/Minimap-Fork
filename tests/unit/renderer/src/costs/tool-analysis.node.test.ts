@@ -1,7 +1,9 @@
 /** Kennzahlen der lokalen Werkzeuganalyse (kosten/26). */
 import { describe, expect, it } from 'vitest'
-import { toolAnalysis, toolDuration, toolGroup, toolTrend } from '@src/renderer/src/costs/tool-analysis'
+import { visibleDetails, toolAnalysis, toolDuration, toolGroup, toolTrend } from '@src/renderer/src/costs/tool-analysis'
 import { sid } from '@tests/fakes/session-id'
+import { folderData } from '@tests/fakes/cost-folder'
+import { costContext } from '@src/renderer/src/costs/cost-totals'
 
 describe('Werkzeuganalyse', () => {
   const stat = {
@@ -60,4 +62,25 @@ describe('Werkzeuganalyse', () => {
       'ordinary'
     ])
   })
+})
+
+it('filtert Vorschauen nach Session, Werkzeug, Gruppe und Kalendertag der Umgebung', () => {
+  const context = costContext(folderData({ today: '2027-01-08', timeZone: 'Europe/Berlin' }), 7)
+  const call = {
+    sessionId: sid('a'),
+    provider: 'codex',
+    name: 'Read',
+    at: Date.parse('2027-01-01T23:00:00Z'),
+    id: '1',
+    status: 'open' as const
+  }
+  const calls = [
+    call,
+    { ...call, id: '2', at: call.at - 1 },
+    { ...call, id: '3', name: 'Search' },
+    { ...call, id: '4', sessionId: sid('b') }
+  ]
+  const selection = { context, group: 'ordinary' as const, session: 'a', selected: 'Read' }
+  expect(visibleDetails(calls, selection).map((row) => row.call.id)).toEqual(['1'])
+  expect(visibleDetails(calls, { ...selection, group: 'minimap' })).toEqual([])
 })

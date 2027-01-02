@@ -1,8 +1,11 @@
 /** Lokale Werkzeuganalyse in der Kostenübersicht (kosten/26), unabhängig von Tokens und Preisen. */
 import { SESSION_SERVER_PREFIX } from '../../../shared/agent-api/session-server'
 import type { ToolSessionStat } from '../../../shared/costs/tool-stats'
+import type { ToolDetail } from '../../../shared/costs/tool-details'
+import { dayReader } from '../../../shared/claude-data/usage-sums'
+import type { CostContext } from './cost-totals'
 import { compareText } from '../../../shared/util/compare'
-import { m } from '../composables/use-i18n'
+import { currentLocale, m } from '../composables/use-i18n'
 import { DAY_MS, lastDays } from './day-history'
 import type { CostRange } from './range'
 import { durationWord, formatCount } from './format'
@@ -98,4 +101,44 @@ export function toolTrend(days: readonly ToolAnalysisRow[], today: string, range
     rate: row.failureRate
   }))
   return { first, last, peak, bars, width: 0.72 / count }
+}
+
+interface DetailSelection {
+  context: CostContext
+  group: ToolGroup
+  session: string
+  selected: string
+}
+
+/** Dieselbe UTC-Rückfallebene wie im Tagesfilter bei einer unbekannten Zeitzone. */
+function detailTime(timeZone: string) {
+  const format = (zone: string) =>
+    new Intl.DateTimeFormat(currentLocale(), { timeZone: zone, dateStyle: 'medium', timeStyle: 'medium' })
+  try {
+    return format(timeZone)
+  } catch {
+    return format('UTC')
+  }
+}
+
+/** Die Auswahl des Tagesverlaufs gilt auch für die lokal gespeicherten Vorschauen. */
+export function visibleDetails(calls: readonly ToolDetail[], { context, group, session, selected }: DetailSelection) {
+  const { timeZone, names } = context.data
+  const day = dayReader(timeZone)
+  const format = detailTime(timeZone)
+  return calls
+    .filter(
+      (call) =>
+        (!session || call.sessionId === session) &&
+        (!selected || call.name === selected) &&
+        (group === 'all' || toolGroup(call.name) === group) &&
+        (!context.days || context.days(day(new Date(call.at).toISOString())))
+    )
+    .sort((a, b) => b.at - a.at)
+    .map((call) => ({
+      call,
+      key: JSON.stringify([call.provider, call.sessionId, call.id, call.at]),
+      time: format.format(call.at),
+      session: [call.provider, names.sessions[call.sessionId]?.title, call.sessionId].filter(Boolean).join(' · ')
+    }))
 }

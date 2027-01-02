@@ -14,6 +14,26 @@ export const costs = {
     team: (machines: number) => `Sessions des Teams (${machines} Rechner)`,
     customPrices: 'eigene Preise'
   },
+  details: {
+    title: 'Eingaben und Ergebnisse',
+    disabled: 'Speicherung aus',
+    enabled: 'Speicherung an',
+    retention:
+      'Ab dem Einschalten speichert Minimap nur auf diesem Rechner für diese Umgebung bis zu 500 der neuesten Aufrufe für höchstens sieben Tage. Je nach Quelle fehlen Angaben. Pro Feld sind bis zu 2.048 Zeichen sichtbar.',
+    warning:
+      'Trotz Maskierung können vertrauliche Inhalte sichtbar bleiben. Ausschalten löscht die gespeicherten Vorschauen. Die ursprünglichen Protokolle bleiben unverändert.',
+    enable: 'Ab jetzt lokal speichern',
+    disable: 'Ausschalten und Vorschauen löschen',
+    refresh: 'Aktualisieren',
+    loading: 'Aufrufdetails laden',
+    read: 'Die lokalen Aufrufdetails konnten nicht geladen werden.',
+    write: 'Die Änderung konnte nicht bestätigt werden. Bitte den Speicherstatus erneut laden.',
+    empty: 'Keine gespeicherten Aufrufe für diese Auswahl.',
+    input: 'Eingabe',
+    result: 'Ergebnis',
+    missing: 'Nicht erfasst',
+    status: { open: 'Ausgang offen', failed: 'Fehlgeschlagen', succeeded: 'Erfolgreich' }
+  },
   analysis: {
     title: 'Werkzeuganalyse',
     group: 'Werkzeuggruppe',
