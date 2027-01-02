@@ -103,7 +103,7 @@ flowchart LR
 <summary>Für Reviewer</summary>
 
 - Format und Regeln rein in `src/shared/workflow/ticket-order.ts`, Lesen und Schreiben in `src/main/workflow/ticket-order.ts` über den Dienst `board` ([ADR 0074](https://github.com/Luis85/Minimap-Fork/blob/ticket/workflow-board-101/docs/adr/0074-folge-einzelner-tickets-als-eigene-datei.md)).
-- Neu im Katalog: `board.ticket-order` („Sehen“) und `board.order-tickets` („Steuern“, wie die Rangfolge der Features); `AGENT_API_VERSION` 1.27.
+- Neu im Katalog: `board.ticket-order` („Sehen“) und `board.order-tickets` („Steuern“, wie die Rangfolge der Features); `AGENT_API_VERSION` 1.30.
 - Gründe: `revision-changed`, `order-unreadable`, `write-failed`, dazu `outside-scope` vom Tor.
 - Der Stand des Boards trägt die Folge (`ticketOrder`), nur aus dem Hauptordner; für ein einzelnes Feature fehlt sie, damit niemand einen Teil zurückschreibt.
 - Der Autopilot bekommt sie aus diesem Stand: `autopilotQueue` und `rankQueue` ordnen danach, auch vor freigegebenen Pull Requests. Fastlane und Grenzen bleiben.
