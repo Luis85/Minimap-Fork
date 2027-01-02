@@ -139,10 +139,11 @@ async function protectContexts(links: Links, snapshot: Snapshot, visibility: Vis
     const texts = shown.get(doc.path)
     if (!texts) continue
     const blocked = blockedTarget(visibility, doc.path)
+    const hidden = async (link: Document['links'][number]) =>
+      visibility.named(link.context) || remaining-- <= 0 || blocked(link)
     for (const link of doc.links) {
-      if (!texts.has(link.context)) continue
       if (visibility.signal.aborted) return
-      if (visibility.named(link.context) || remaining-- <= 0 || (await blocked(link))) texts.delete(link.context)
+      if (texts.has(link.context) && (await hidden(link))) texts.delete(link.context)
     }
   }
   for (const link of [...links.incoming, ...links.outgoing])

@@ -35,6 +35,8 @@ Einträge (11): `explorer.linkTarget`, `explorer.existingFiles`, `preview.review
 
 ## Comments
 
+- 2027-01-02 (#55). Die [erste Schnellprüfung](https://github.com/Luis85/Minimap-Fork/actions/runs/53226260684/job/164828608953) meldete `Unused exports (2)` und `Boundary violations (2)`. Die zwei nur im Katalog benötigten Exporte sind jetzt lokal. Die Tests bauen Vorschau und Explorer über dieselbe Fensterhilfe auf. Die lokale Prüfung `quality:change` meldet danach keinen neuen gesicherten Befund.
+
 - 2027-01-02 (Dienstprüfung vor dem Bau, #55). Alle elf Einträge aus D1 lesen ab `see` und antworten als Ergebnis. Entwürfe der Dokumentprüfung und die einmalige Bildfreigabe bleiben dem Besitzer vorbehalten. Der Index aus 96 gehört der Umgebung und filtert geschützte Verweise auch im Linkkontext. Die Sammelabfrage `existingFiles` bewahrt die Reihenfolge und gibt für unzugängliche Ziele je Eintrag `null` zurück. Bilder gehen als Base64 durch die Tür, deren Antwortgrenze von 4 MiB auch hier gilt.
 
 - 2026-12-25 (Prüfung der Einordnung von #79, PLAN79-2): Das letzte Kriterium kam dazu. Bisher wies das Ticket nur Pfade außerhalb des Ordners ab; persönliche Whiteboards wären über ihren Pfad lesbar oder änderbar gewesen, sobald das Profil in der Umgebung liegt oder umgekehrt. Geschützt ist nur, was E267 nennt, nicht das übrige Profil. Die Prüfung baut 96, das vor 93, 97 und 94 kommt.
