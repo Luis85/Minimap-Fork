@@ -1,5 +1,11 @@
 /** Beobachtet die Freigabe eines Turns, auch wenn der Anbieter lange keine Ereignisse liefert. */
-export function watchRoutine(parent: AbortSignal, allowed: () => boolean, check: () => Promise<boolean>) {
+export type RoutineTick = (listener: () => void) => () => void
+export function watchRoutine(
+  onTick: RoutineTick,
+  parent: AbortSignal,
+  allowed: () => boolean,
+  check: () => Promise<boolean>
+) {
   const revoke = new AbortController()
   const signal = AbortSignal.any([parent, revoke.signal])
   let closed = false
@@ -44,12 +50,12 @@ export function watchRoutine(parent: AbortSignal, allowed: () => boolean, check:
     })
   }
 
-  const timer = setInterval(() => {
+  const unsubscribe = onTick(() => {
     if (current() && !pending) void mayStart()
-  }, 1000)
+  })
   function close() {
     closed = true
-    clearInterval(timer)
+    unsubscribe()
     signal.removeEventListener('abort', close)
   }
   signal.addEventListener('abort', close, { once: true })
