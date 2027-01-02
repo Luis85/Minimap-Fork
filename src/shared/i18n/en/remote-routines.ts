@@ -47,7 +47,9 @@ export const routines = {
     failed: 'Failed or unusable response',
     interrupted: 'Interrupted'
   },
+  reload: 'Reload list',
   problem: {
+    confirmed: 'Action confirmed. The updated list could not be loaded.',
     uncertain: 'No response yet. Retry the same action to check its status.',
     model: 'Choose an installed Ollama model with tool support. For an agent, set it in the profile.',
     unavailable: 'Project or connection unavailable.',
