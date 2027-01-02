@@ -5,6 +5,7 @@
  * In der App gilt die Form streng (`RefusalDetail`). Von der Tür gelesen (`readRefusalDetail`) fällt jedes Feld weg,
  * das diese Fassung nicht lesen kann: Eine neuere App darf eine neue Regel nennen, ohne dass der Grund verloren geht.
  */
+import type { Messages } from '../i18n'
 import * as v from 'valibot'
 import { FILE_REASONS, type FileReason } from '../file-problem'
 import { publicationReportSchema, type PublicationReport } from '../interactions/publication-report'
@@ -21,6 +22,24 @@ interface RefusedFile {
   done?: number
 }
 
+/** Speichermeldungen, die der Editor des Besitzers als Schlüssel erhält (dateien/94). */
+export const SAVE_KEYS = [
+  'outside',
+  'linkOutside',
+  'linkMissing',
+  'folderGone',
+  'noPermission',
+  'readOnly',
+  'diskFull',
+  'notSaved',
+  'isFolder',
+  'existsNow',
+  'invalidInput',
+  'notAFile',
+  'changed',
+  'tooLarge'
+] as const satisfies readonly (keyof Messages['failures']['save'])[]
+
 /** Was an einem abgelehnten Aufruf zu korrigieren ist; nie der gesendete Wert. */
 export interface RefusalDetail {
   /** Bereits angelegter Worktree nach einem abgewiesenen Start. */
@@ -34,6 +53,7 @@ export interface RefusalDetail {
   /** Der Bericht der Veröffentlichungsprüfung. */
   check?: PublicationReport
   /** Woran ein Schreiben scheiterte; nur zu einer Datei, die der Aufrufer sehen darf. */
+  save?: (typeof SAVE_KEYS)[number]
   file?: RefusedFile
 }
 
@@ -44,6 +64,7 @@ const fields = {
   rule: v.picklist(INPUT_RULES),
   docs: text,
   check: publicationReportSchema,
+  save: v.picklist(SAVE_KEYS),
   file: v.object({
     reason: v.picklist(FILE_REASONS),
     entry: v.string(),
@@ -62,6 +83,7 @@ export const publishedDetailSchema = v.object({
   rule: v.optional(v.string()),
   docs: v.optional(v.string()),
   check: v.optional(v.record(v.string(), v.unknown())),
+  save: v.optional(v.string()),
   file: v.optional(v.record(v.string(), v.unknown()))
 })
 

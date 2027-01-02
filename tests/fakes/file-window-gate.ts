@@ -1,4 +1,7 @@
 /** Das echte Tor für die Dateirouten des Fensters. Nur der Zugriff von außen und das Netz bleiben zu. */
+import { writingOver } from './file-writing'
+import { fileWriteHandlers } from '@src/main/agent-api/files/write-handlers'
+import { fileWrites } from '@src/shared/agent-api/operations/write-files'
 import { explorerParts } from '@src/main/app/explorer-parts'
 import { createPreviewFields } from '@src/main/app/preview-fields'
 import { createImageResources } from '@src/main/page/image-resources'
@@ -34,8 +37,9 @@ export function fileWindowGate({ files, services = servicesOf({}), editor, previ
     imageNetwork: async () => ({ reason: 'blocked' })
   })
   return createAgentApiGate({
-    operations: [...fileReads, ...fileWatches] as const,
+    operations: [...fileReads, ...fileWatches, ...fileWrites] as const,
     handlers: {
+      ...fileWriteHandlers({ fileWriting: writingOver(files, editor ? { editor } : {}) }),
       ...fileReadHandlers({ services, fileReading }),
       ...fileWatchHandlers({ services, files, previewFields })
     },

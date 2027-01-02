@@ -343,19 +343,16 @@ export function routeAll(
         menus: parts.menus,
         claudeReady: parts.claudeReady.ready,
         scopeOf,
-        explorers: parts.explorers,
-        log
+        explorers: parts.explorers
       }),
       routePreview(router, {
         gate: parts.agentGate,
-        settings: parts.settings,
         editor: parts.editor,
         host: platform.id,
         files,
         registry,
         system,
-        scopeOf,
-        log
+        scopeOf
       }),
       routeWorkflowAssistant(router, { ...assistants, operations }),
       routeSearch(router, operations),

@@ -2,6 +2,7 @@
  * Je Operation des Kerns eine Eingabe für `face-parity.test.ts`, dazu das Projekt, auf das sie passt. Eine neue Operation ohne
  * Beispiel scheitert beim Übersetzen.
  */
+import { writeExamples } from '@tests/support/file-examples'
 import { sha256OfText } from '@src/main/adapters/node-hash'
 import { workflowDefaults } from '@src/main/workflow/config-store'
 import { serializeTemplate } from '@src/shared/workflow/templates'
@@ -122,6 +123,7 @@ export const examples: Record<Id, readonly [Input, ...Input[]]> = {
   'files.markdown-links': [{ path: TICKET }],
   'files.markdown-suggestions': [{}],
   'files.read': [{ path: TICKET }],
+  ...eachOnce(writeExamples('Neu.md')),
   'files.show-preview': [{ slot: 'p1', path: TICKET }],
   'plugins.list': [{}],
   'core.start-recording': [{}, { minutes: 3 }],

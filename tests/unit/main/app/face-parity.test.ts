@@ -4,6 +4,7 @@
  * eine Eingabe; eine neue ohne Beispiel scheitert beim Übersetzen. Die Operationen der Interaktionsseiten prüft ihre
  * Erweiterung selbst. Fenster gibt es nur, wo ein Test eines öffnet.
  */
+import { writingOver } from '@tests/fakes/file-writing'
 import { readingOver, fieldShowing, fileServicesOver } from '@tests/fakes/file-reading'
 import { CREDENTIAL_FILES } from '@src/shared/credential-files'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -90,6 +91,26 @@ afterEach(async () => {
 })
 
 /** Eine App mit dem Tor des Kerns und seinen vier Zugängen. */
+// Beim Vergleich der Zugänge müssen auch Versionskennungen und Zeitstempel reproduzierbar bleiben.
+function exampleWriting(files: Parameters<typeof writingOver>[0]): ReturnType<typeof writingOver> {
+  const write = writingOver(files)
+  return (root, caller) => ({
+    ...write(root, caller),
+    markdownHistory: async ({ action }) =>
+      action === 'open' || action === 'restore' ? { entries: [], text: 'Anfang' } : { entries: [] },
+    saveReviewNote: async () => ({
+      note: {
+        id: '11111111-1111-4111-8111-111111111111',
+        path: TICKET,
+        kind: 'comment',
+        body: 'Warum?',
+        status: 'open'
+      },
+      version: 'v1'
+    })
+  })
+}
+
 async function setup() {
   const windows = fakeViewWindows()
   const access = createAccessRegister({
@@ -161,6 +182,7 @@ async function setup() {
       steering: { steer: async () => 'shown' },
       files,
       services,
+      fileWriting: exampleWriting(files),
       fileReading: readingOver(files, PNG),
       previewFields: fieldShowing(TICKET),
       ticketCopies: { field: () => shownCopy },
