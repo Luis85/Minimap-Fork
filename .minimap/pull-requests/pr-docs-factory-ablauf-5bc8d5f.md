@@ -84,7 +84,7 @@ Die Tickets workflow-board/101, testarchitektur/127, remote-control/568 und 570 
 <summary>Checks auf dem letzten Commit</summary>
 
 - [x] `npm run check:push`
-- [x] Tests, die Doku, Tickets und Akten lesen
+- [ ] Tests, die Doku, Tickets und Akten lesen (`scripts/quality/doku.mjs`): örtlich 2.949 grün, 5 rot, ohne Bezug zu dieser Änderung. Drei in `serve-core.checks.test.ts` sind auf diesem Rechner auch mit unverändertem `main` rot, zwei in `typecheck-vue.test.ts` rissen unter Last die Zeitgrenze. Maßgeblich ist die CI
 - [ ] `CI grün` auf dem letzten Commit
 - [ ] Regeln aus `DEFINITION_OF_DONE.md` erfüllt oder unter „Offen“ begründet
 
