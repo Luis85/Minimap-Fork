@@ -92,6 +92,7 @@ Du siehst sofort, wo der Auftrag steht. Fehlt im Feature eine Regel für Projekt
 | Was dich interessiert | Wo du einsteigst |
 | --- | --- |
 | Was ist lokal und im Verbund gleich? | [Derselbe CSV-Auftrag in beiden Betriebsarten](specs/work-backlog-factory-uebergaben.md#derselbe-csv-auftrag-in-beiden-betriebsarten) · [Vier Übergaben](specs/work-backlog-factory-uebergaben.md#vier-gemeinsame-übergaben) |
+| Was läuft bei geschlossenem Tablet weiter? | [CSV-Export und Druckansicht](specs/work-backlog-factory-anspruch.md#nordlicht-am-abend) · [Vergabe](specs/work-backlog-factory-anspruch.md#welcher-versuch-zählt) · [Gegenproben](specs/work-backlog-factory-anspruch-pruefung.md) |
 | Wo richte ich beide Wege ein? | [Vorschau](specs/work-backlog-factory-konfiguration.md#wer-führt-die-arbeit-aus) · [Vom Konto bis zur laufenden Factory](specs/work-backlog-factory-reise.md) |
 | Wofür steht Minimap? | [Produktvision](../../VISION.md) |
 | Wo gebe ich meinen Wunsch ein? | [Projektstart und fortlaufender Projektchat](../remote-control/specs/projektstart.md) |
