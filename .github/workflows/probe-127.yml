@@ -1,0 +1,29 @@
+# Wegwerf-Lauf, nie mergen: Was steht im Protokoll, wenn der Schritt nach einem roten Fall abbricht (testarchitektur/127)?
+name: Probe 127, roter Fall und Abbruch
+on:
+  push:
+    branches: [ci/probe-127-rot]
+permissions:
+  contents: read
+jobs:
+  rot:
+    name: Roter Fall, dann Abbruch (${{ matrix.runner }})
+    strategy:
+      fail-fast: false
+      matrix: { runner: [windows-2025, ubuntu-24.04] }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    env: { TZ: Etc/UTC, MINIMAP_E2E_TRACE: wiederholung }
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - uses: ./.github/actions/setup
+        with:
+          job-object: ${{ runner.os == 'Windows' }}
+      - if: runner.os == 'Linux'
+        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - run: npm run build:e2e
+      - name: Prüfe Electron
+        timeout-minutes: 2
+        shell: bash
+        run: node tests/e2e/run.mjs --stage=fake --files=eigenschaften/probe-rot
