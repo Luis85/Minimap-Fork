@@ -28,16 +28,19 @@ import { briefText, newBrief, nextBrief, withKind } from '../../../sessions/prot
 import Composer from '../../../sessions/prototype/neuer-chat/Composer.vue'
 import { UMFELDER, type UmfeldId } from '../../../sessions/prototype/neuer-chat/einsatz'
 import { entry, lastChoice, remember, type DraftEntry } from '../../../sessions/prototype/neuer-chat/entwuerfe'
-import { insideOf } from '../../../sessions/prototype/neuer-chat/mitgegeben'
+import { useRun, type Own, type Running } from '../../../sessions/prototype/neuer-chat/lauf'
+import { insideOf, nothing } from '../../../sessions/prototype/neuer-chat/mitgegeben'
 import { texts } from '../../../sessions/prototype/neuer-chat/texte'
-import Verlauf, { type Row } from '../../../sessions/prototype/neuer-chat/Verlauf.vue'
+import Verlauf from '../../../sessions/prototype/neuer-chat/Verlauf.vue'
 
-interface Chat {
+interface Chat extends Running {
   row: RemoteRow
   entry: DraftEntry
-  messages: Row[]
-  filled: number
+  released: string[]
+  changes: string[]
+  branches: { id: string; name: string }[]
 }
+const blank = () => ({ waits: [], released: [], changes: [], branches: [] })
 // Die Handyseite trägt das dunkle Design an `html` (phone/index.html).
 document.documentElement.classList.add('dark')
 const { state } = useClickdummy()
@@ -51,10 +54,13 @@ const remoteRow = (id: string, title: string, status: RemoteRow['status'], provi
   kind: 'native', id, title, status, provider, project: 'Nordlicht', quietMs, place: 'chat'
 })
 const minute = 60_000
-const samples = (): Chat[] => [
+const samples = (name: string): Chat[] => [
   {
-    row: remoteRow('h1', 'Anmeldung erneuern', 'running', 'claude', 0),
+    row: remoteRow('h1', 'Anmeldung erneuern', name === 'laeuft' ? 'running' : 'free', 'claude', 0),
     entry: entry({ id: 'h1', name: 'Anmeldung erneuern' }),
+    ...blank(),
+    waits: name === 'laeuft' ? [{ kind: 'own', text: 'Danach bitte auch die Hilfe anpassen.' }] : [],
+    changes: ['src/anmeldung/sitzung.ts', 'src/anmeldung/geraet.ts', 'src/anmeldung/sitzung.test.ts'],
     filled: 34,
     messages: [
       {
@@ -64,7 +70,7 @@ const samples = (): Chat[] => [
           from: undefined,
           files: ['src/anmeldung/sitzung.ts', 'src/anmeldung/geraet.ts'],
           ticket: '01',
-          items: ['Pull Request #12 Anmeldung erneuern'],
+          items: [`${w.find.one.pulls} #12 Anmeldung erneuern`],
           extra: 'Fertig, wenn: Die App fragt auf fremden Geräten jedes Mal.\nErgebnis: Fertige Änderung\nFrag nach, bevor du anfängst, wenn etwas unklar ist.'
         }
       },
@@ -72,7 +78,8 @@ const samples = (): Chat[] => [
       { kind: 'answer', text: 'Die Dauer stand an drei Stellen, jetzt an einer. Ein Test scheitert noch: Er erwartet 12 Stunden auf allen Geräten.\n\nSoll ich den Test an die neue Regel anpassen?' },
       { kind: 'own', text: 'Ja, bitte.' },
       { kind: 'wake' },
-      { kind: 'work', steps: [{ text: 'sitzung.test.ts', state: 'done' }, { text: 'npm test', state: 'running' }] }
+      { kind: 'work', steps: [{ text: 'sitzung.test.ts', state: 'done' }, { text: 'npm test', state: name === 'laeuft' ? 'running' : 'done' }] },
+      ...(name === 'laeuft' ? [] : [{ kind: 'answer' as const, text: 'Der Test prüft jetzt beide Fälle, und alle Tests laufen durch. Drei Dateien sind geändert.' }])
     ]
   },
   ...(
@@ -86,8 +93,10 @@ const samples = (): Chat[] => [
     ([id, title, status, provider, quiet, text]): Chat => ({
       row: remoteRow(id, title, status, provider, quiet),
       entry: entry({ id, name: title, target: provider === 'codex' ? 'codex' : 'claude:privat' }),
+      ...blank(),
+      asked: status === 'needs-you' ? { text, what: 'rm -r testdaten' } : undefined,
       filled: 11,
-      messages: [{ kind: 'answer', text }]
+      messages: [{ kind: 'answer', text: status === 'needs-you' ? 'Die Anmeldung ist geprüft. Es fehlt noch das Aufräumen.' : text }]
     })
   )
 ]
@@ -96,7 +105,7 @@ function begin(around: UmfeldId): DraftEntry {
   return entry({ ...lastChoice(), around, brief: newBrief({ seen: 'seen' in spot ? spot.seen : undefined }) })
 }
 const pullTitle = '#12 Anmeldung erneuern'
-const chats = ref<Chat[]>(samples())
+const chats = ref<Chat[]>(samples(state.value))
 const tab = ref<Tab>('chats')
 const open = ref<string>()
 /** Je Ort ein angefangener Chat, wie heute am Handy. */
@@ -111,9 +120,18 @@ const chat = computed(() => (tab.value === 'chats' ? chats.value.find(({ row }) 
 const spot = computed((): 'list' | 'pull' | 'fork' => (tab.value === 'pulls' ? 'pull' : forking.value ? 'fork' : 'list'))
 const current = computed(() => chat.value?.entry ?? drafts.value[spot.value] ?? drafts.value.list)
 const detail = computed(() => !!chat.value || sending.value || forking.value || (tab.value === 'pulls' && pullOpen.value))
-const sent = ref<Row>()
+const sent = ref<Own>()
 const context = computed((): RemoteContext | undefined => chat.value && { used: chat.value.filled * 2000, limit: 200_000, fraction: chat.value.filled / 100, level: 1, current: true })
-const inside = computed(() => insideOf(chat.value?.messages ?? [], w))
+const inside = computed(() => (chat.value ? insideOf(chat.value.messages, w, chat.value) : nothing))
+const run = useRun<Chat>(w, (one) => one.row.status === 'running', (one, on) => (one.row.status = on ? 'running' : 'free'))
+/** Die Antwort, ab der die nächste Nachricht einen eigenen Chat beginnt. */
+const spotAt = ref<number>()
+const spotText = computed(() => {
+  const row = spotAt.value === undefined ? undefined : chat.value?.messages[spotAt.value]
+  return row?.kind === 'answer' ? row.text.split('\n')[0] : undefined
+})
+watch(open, () => (spotAt.value = undefined))
+const recipients = computed(() => chats.value.map(({ row }) => ({ id: row.id, name: row.title })))
 const composer = useTemplateRef<InstanceType<typeof Composer>>('composer')
 const scroller = useTemplateRef<HTMLElement>('end')
 const toEnd = () => void nextTick(() => scroller.value?.scrollIntoView({ block: 'end' }))
@@ -124,12 +142,13 @@ watch(
     window.clearTimeout(timer)
     sending.value = false
     forking.value = false
-    chats.value = samples()
+    chats.value = samples(name)
     drafts.value = { list: begin('projekt'), pull: begin('aenderungen') }
     if (name === 'auftrag') drafts.value.list = { ...drafts.value.list, text: 'Der Download bricht ab.', brief: withKind(newBrief(), 'fix') }
     tab.value = name === 'pull' ? 'pulls' : 'chats'
     pullOpen.value = name === 'pull'
-    open.value = ['chat', 'schreiben', 'menue', 'suche'].includes(name) ? 'h1' : undefined
+    open.value = ['chat', 'verknuepft', 'laeuft', 'schreiben', 'menue', 'suche'].includes(name) ? 'h1' : name === 'freigabe' ? 'h2' : undefined
+    if (open.value) toEnd()
     if (['neu', 'schreiben', 'auftrag'].includes(name)) void nextTick(() => composer.value?.focus())
   },
   { immediate: true }
@@ -137,18 +156,11 @@ watch(
 
 const field = (one: DraftEntry) => fields.draftFor(sessionIdFrom(one.id)!)
 const change = (part: Partial<DraftEntry>): void => void Object.assign(current.value, part)
-const own = (one: DraftEntry, text: string, files: string[]): Row => ({
+const own = (one: DraftEntry, text: string, files: string[]): Own => ({
   kind: 'own',
   text,
   carried: { from: undefined, files, ticket: one.ticket, items: [...one.brief.items], extra: briefText(one.brief, w.brief) }
 })
-function answer(one: Chat): void {
-  window.setTimeout(() => {
-    one.row.status = 'free'
-    one.filled += 3
-    one.messages.push({ kind: 'answer', text: language === 'de' ? 'Ich habe angefangen und melde mich mit einem Plan.' : 'I have started and will come back with a plan.' })
-  }, 3000)
-}
 function send(): void {
   const one = current.value
   const draft = field(one)
@@ -159,10 +171,18 @@ function send(): void {
   // Danach geht die Bildschirmtastatur zu, wie heute am Handy.
   if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
   if (chat.value) {
-    chat.value.messages.push(message)
-    chat.value.row.status = 'running'
     one.brief = nextBrief(one.brief)
-    answer(chat.value)
+    if (spotAt.value === undefined) run.send(chat.value, message)
+    else branchOff(chat.value, spotAt.value, message)
+    return toEnd()
+  }
+  const existing = one.to ? chats.value.find(({ row }) => row.id === one.to) : undefined
+  if (existing) {
+    drafts.value.list = begin('projekt')
+    back()
+    tab.value = 'chats'
+    open.value = existing.row.id
+    run.send(existing, message)
     return toEnd()
   }
   const from = spot.value
@@ -170,16 +190,42 @@ function send(): void {
   sent.value = message
   timer = window.setTimeout(() => {
     remember(one)
-    const title = one.name || (message.kind === 'own' && message.text.split('\n')[0]) || Object.values(one.brief.fields).find(Boolean) || w.newChat
-    chats.value.unshift({ row: remoteRow(one.id, title, 'running', one.target === 'codex' ? 'codex' : 'claude', 0), entry: { ...one, name: title, brief: nextBrief(one.brief) }, filled: 2, messages: [message] })
+    const title = one.name || message.text.split('\n')[0] || Object.values(one.brief.fields).find(Boolean) || w.newChat
+    chats.value.unshift({ row: remoteRow(one.id, title, 'running', one.target === 'codex' ? 'codex' : 'claude', 0), entry: { ...one, name: title, brief: nextBrief(one.brief), to: undefined }, ...blank(), filled: 2, messages: [message] })
     if (from === 'fork') drafts.value.fork = undefined
     else drafts.value[from] = begin(from === 'pull' ? 'aenderungen' : 'projekt')
     forking.value = false
     sending.value = false
     tab.value = 'chats'
     open.value = one.id
-    answer(chats.value[0]!)
+    run.begin(chats.value[0]!)
   }, 900)
+}
+function branchOff(from: Chat, at: number, message: Own): void {
+  const title = message.text.split('\n')[0] ?? ''
+  const base = entry({ name: title, target: from.entry.target })
+  from.branches.push({ id: base.id, name: title })
+  chats.value.unshift({ ...blank(), row: remoteRow(base.id, title, 'free', from.row.provider, 0), entry: base, filled: Math.round(from.filled / 2), messages: from.messages.slice(0, at + 1), branches: [{ id: from.row.id, name: from.row.title }] })
+  open.value = base.id
+  run.send(chats.value[0]!, message)
+}
+function judge(text: string): void {
+  if (chat.value) run.send(chat.value, { kind: 'own', text })
+  toEnd()
+}
+function withdraw(index: number): void {
+  const back = chat.value && run.withdraw(chat.value, index)
+  if (!back) return
+  const draft = field(current.value)
+  draft.text = [back.text, draft.text.trim()].filter(Boolean).join('\n\n')
+  composer.value?.focus()
+}
+function pull(): void {
+  const one = chat.value
+  if (!one) return
+  const name = `#15 ${one.row.title}`
+  one.changes = []
+  one.messages.push({ kind: 'wake', text: w.linked.pulled(name) }, { kind: 'own', text: '', carried: { from: undefined, files: [], ticket: '', items: [`${w.find.one.pulls} ${name}`] } })
 }
 function show(id: string): void {
   open.value = id
@@ -246,6 +292,7 @@ function fork(): void {
                 device="handy"
                 :inside="inside"
                 :filled="0"
+                :recipients="recipients"
                 @send="send"
                 @empty="send"
                 @change="change"
@@ -269,13 +316,13 @@ function fork(): void {
               :about="false"
               :menu="false"
               @back="back"
-              @about="composer?.showInside()"
+              @about="composer?.showContext()"
             />
             <ScreenTop v-else :title="tab === 'pulls' ? pullTitle : w.newChat" @back="back"><span>{{ sending ? w.sending : t.tabs[tab] }}</span></ScreenTop>
           </template>
           <ScreenContent :key="chat?.row.id ?? tab" chat>
             <div class="inhalt">
-              <Verlauf v-if="chat" :rows="chat.messages" :words="w" touch :running="chat.row.status === 'running'" @quote="quote" @fork="fork" />
+              <Verlauf v-if="chat" :rows="chat.messages" :words="w" touch :running="chat.row.status === 'running'" :waits="chat.waits" :spot="spotAt" :asks="!!chat.asked" @quote="quote" @branch="((spotAt = $event), composer?.focus())" @judge="judge" @steer="run.steer(chat, $event)" @withdraw="withdraw" />
               <Verlauf v-else-if="sending && sent" :rows="[sent]" :words="w" touch :running="false" />
               <template v-else-if="tab === 'pulls'">
                 <p>Die Anmeldung hält jetzt 30 Tage auf eigenen Geräten und 12 Stunden auf fremden.</p>
@@ -295,6 +342,17 @@ function fork(): void {
                 :sending="sending"
                 :blocked="false"
                 device="handy"
+                :recipients="recipients"
+                :running="chat?.row.status === 'running'"
+                :spot="spotText"
+                :asked="chat?.asked"
+                :shows="state === 'verknuepft' ? 'files' : undefined"
+                @interrupt="chat && run.interrupt(chat)"
+                @end="spotAt = undefined"
+                @decide="chat && run.decide(chat, $event)"
+                @release="chat?.released.push($event)"
+                @open="show"
+                @pull="pull"
                 :menu-open="state === 'menue' || state === 'suche'"
                 :typed="state === 'suche' ? 'anmeldung' : ''"
                 :inside="inside"

@@ -21,19 +21,21 @@ import '../chat-status/status.css'
 import { briefText, filledFields, newBrief, nextBrief, withKind } from './auftrag'
 import Composer from './Composer.vue'
 import Liste from './Liste.vue'
-import { insideOf } from './mitgegeben'
-import Verlauf, { type Carried, type Row } from './Verlauf.vue'
+import { useRun, type Own, type Running } from './lauf'
+import { insideOf, nothing } from './mitgegeben'
+import Verlauf, { type Carried } from './Verlauf.vue'
 import { UMFELDER, type UmfeldId } from './einsatz'
 import { eight, entry, isEmpty, lastChoice, providerOf, remember, store, stored, two, withTarget, type DraftEntry, type Reason } from './entwuerfe'
 import { texts } from './texte'
 
-interface Chat extends DraftEntry {
+interface Chat extends DraftEntry, Running {
   state: DraftStatus
   ago: number
   old?: 'ended' | 'runs' | 'unknown' | undefined
-  messages: Row[]
-  /** So viel Prozent des Kontexts sind belegt. */
-  filled: number
+  /** Gelöste Verknüpfungen. */
+  released: string[]
+  changes: string[]
+  branches: { id: string; name: string }[]
 }
 type Step = 'folder' | 'agent'
 const { state: scene, isOn } = useClickdummy()
@@ -76,6 +78,8 @@ const sendingIds = computed(() => new Set(sends.keys()))
 const listed = computed(() => drafts.value.filter((one) => !isEmpty(one) || one.id === open.value))
 const firstLine = ({ name, text, files, from, brief }: DraftEntry): string =>
   name.trim() || text.trim().split('\n')[0] || filledFields(brief)[0]?.[1] || from?.title || files[0] || w.newChat
+/** Womit jeder Chat beginnt. */
+const blank = () => ({ waits: [], released: [], changes: [], branches: [] })
 const carriedBy = ({ from, files, ticket, brief }: DraftEntry): Carried => ({ from, files: [...files], ticket, items: [...brief.items], extra: briefText(brief, w.brief) })
 const focus = () => void nextTick(() => composer.value?.focus())
 
@@ -87,26 +91,39 @@ const samples = (): Chat[] =>
       ...entry({ id: one.id, name: one.title, target: one.provider === 'codex' ? 'codex' : 'claude:privat', text: one.title }),
       state: one.state,
       ago: one.ago,
+      ...blank(),
       filled: 11,
       messages: [{ kind: 'answer', text: one.last }]
     }))
 
-const longChat = (): Chat => ({
+const longChat = (running: boolean): Chat => ({
   ...entry({ id: 'lang', name: 'Anmeldung erneuern' }),
-  state: 'running',
+  state: running ? 'running' : 'waiting',
   ago: 0,
+  ...blank(),
+  changes: ['src/anmeldung/sitzung.ts', 'src/anmeldung/geraet.ts', 'src/anmeldung/sitzung.test.ts'],
   filled: 34,
   messages: [
-    { kind: 'own', text: 'Die Anmeldung soll 30 Tage halten, aber nur auf eigenen Geräten.', carried: { from: undefined, files: ['src/anmeldung/sitzung.ts', 'src/anmeldung/geraet.ts'], ticket: '01', items: ['Pull Request #12 Anmeldung erneuern'], extra: 'Fertig, wenn: Die App fragt auf fremden Geräten jedes Mal.\nErgebnis: Fertige Änderung\nFrag nach, bevor du anfängst, wenn etwas unklar ist.' } },
+    { kind: 'own', text: 'Die Anmeldung soll 30 Tage halten, aber nur auf eigenen Geräten.', carried: { from: undefined, files: ['src/anmeldung/sitzung.ts', 'src/anmeldung/geraet.ts'], ticket: '01', items: [`${w.find.one.pulls} #12 Anmeldung erneuern`], extra: 'Fertig, wenn: Die App fragt auf fremden Geräten jedes Mal.\nErgebnis: Fertige Änderung\nFrag nach, bevor du anfängst, wenn etwas unklar ist.' } },
     { kind: 'work', steps: [{ text: 'src/anmeldung/sitzung.ts', state: 'done' }, { text: 'src/anmeldung/geraet.ts', state: 'done' }, { text: 'npm test', state: 'failed' }] },
     { kind: 'answer', text: 'Die Dauer stand an drei Stellen, jetzt an einer. Ein Test scheitert noch: Er erwartet 12 Stunden auf allen Geräten.\n\nSoll ich den Test an die neue Regel anpassen?' },
     { kind: 'own', text: 'Ja, bitte.' },
     { kind: 'wake' },
-    { kind: 'work', steps: [{ text: 'sitzung.test.ts', state: 'done' }, { text: 'npm test', state: 'running' }] }
+    { kind: 'work', steps: [{ text: 'sitzung.test.ts', state: 'done' }, { text: 'npm test', state: running ? 'running' : 'done' }] },
+    ...(running ? [] : [{ kind: 'answer' as const, text: 'Der Test prüft jetzt beide Fälle, und alle Tests laufen durch. Drei Dateien sind geändert.' }])
   ]
 })
 /** Was der Chat bisher bekam, für Zähler und Menü. */
-const inside = computed(() => insideOf(chat.value?.messages ?? [], w))
+const inside = computed(() => (chat.value ? insideOf(chat.value.messages, w, chat.value) : nothing))
+const run = useRun<Chat>(w, (one) => one.state === 'running', (one, on) => (one.state = on ? 'running' : open.value === one.id ? 'waiting' : 'free'))
+/** Die Antwort, ab der die nächste Nachricht einen eigenen Chat beginnt. */
+const spot = ref<number>()
+const spotText = computed(() => {
+  const row = spot.value === undefined ? undefined : chat.value?.messages[spot.value]
+  return row?.kind === 'answer' ? row.text.split('\n')[0] : undefined
+})
+watch(open, () => (spot.value = undefined))
+const recipients = computed(() => chats.value.filter(({ kind, state }) => kind === 'chat' && state !== 'unclear').map((one) => ({ id: one.id, name: firstLine(one) })))
 /** Erledigt es und sagt es dort, wo der Nutzer gerade liest. */
 function compact(): void {
   const one = chat.value
@@ -156,14 +173,17 @@ function setUp(name: string): void {
   if (name === 'senden') fresh[0]!.folder = 'worktree'
   drafts.value = fresh
   open.value = ['entwuerfe', 'zwei-fenster'].includes(name) ? undefined : fresh[0]?.id
-  if (name.endsWith('verlauf')) {
-    chats.value.unshift(longChat())
+  if (name.endsWith('verlauf') || name === 'laeuft' || name === 'freigabe' || name === 'verknuepft') {
+    const one = longChat(name === 'laeuft')
+    if (name === 'laeuft') one.waits = [{ kind: 'own', text: 'Danach bitte auch die Hilfe anpassen.' }]
+    if (name === 'freigabe') Object.assign(one, { state: 'needs', asked: { text: 'Darf ich das ausführen?', what: 'npm install' } })
+    chats.value.unshift(one)
     open.value = 'lang'
   }
   if (name.startsWith('unklar')) {
     const one = entry({ text: 'Baue den Link zum Zurücksetzen in die E-Mail ein.', target: 'codex' })
     const old = name === 'unklar-beendet' ? 'ended' : name === 'unklar-laeuft' ? 'runs' : 'unknown'
-    chats.value.unshift({ ...one, state: 'unclear', ago: 0, old, filled: 2, messages: [{ kind: 'own', text: one.text, carried: carriedBy(one) }] })
+    chats.value.unshift({ ...one, state: 'unclear', ago: 0, old, ...blank(), filled: 2, messages: [{ kind: 'own', text: one.text, carried: carriedBy(one) }] })
     open.value = one.id
   }
   focus()
@@ -227,6 +247,13 @@ function restore(id: string): void {
 function send(id: string, ms = 900): void {
   const one = drafts.value.find((other) => other.id === id)
   if (!one || sends.has(id)) return
+  const existing = one.to ? chats.value.find((other) => other.id === one.to) : undefined
+  if (existing) {
+    const row: Own = { kind: 'own', text: one.text, carried: carriedBy(one) }
+    drafts.value = drafts.value.filter((other) => other !== one)
+    open.value = existing.id
+    return run.send(existing, row)
+  }
   one.refused = undefined
   one.kept = undefined
   const field = fields.draftFor(identity(id))
@@ -245,7 +272,7 @@ function settle(one: DraftEntry): void {
   remember(one)
   drafts.value = drafts.value.filter((other) => other.id !== one.id)
   const begun = one.text.trim() || one.files.length || one.from || one.brief.items.length || filledFields(one.brief).length
-  chats.value = [{ ...one, brief: nextBrief(one.brief), state: 'running', ago: 0, filled: 2, messages: begun ? [{ kind: 'own', text: one.text, carried: carriedBy(one) }] : [] }, ...chats.value]
+  chats.value = [{ ...one, brief: nextBrief(one.brief), state: 'running', ago: 0, ...blank(), filled: 2, messages: begun ? [{ kind: 'own', text: one.text, carried: carriedBy(one) }] : [] }, ...chats.value]
   answer(one.id)
 }
 /** Abgelehnt oder abgebrochen: Text, Dateien und Wahl stehen wieder im Feld, ein Nachtrag darunter. */
@@ -279,13 +306,8 @@ function fix(): void {
 }
 
 function answer(id: string): void {
-  window.setTimeout(() => {
-    const one = chats.value.find((other) => other.id === id)
-    if (!one || one.state !== 'running') return
-    one.state = open.value === id ? 'waiting' : 'free'
-    one.filled += 3
-    one.messages.push({ kind: 'answer', text: language === 'de' ? 'Ich habe angefangen und melde mich mit einem Plan.' : 'I have started and will come back with a plan.' })
-  }, 3500)
+  const one = chats.value.find((other) => other.id === id)
+  if (one) run.begin(one)
 }
 /** Im begonnenen Chat: die nächste Nachricht, im Verlauf sofort zu sehen. */
 function follow(): void {
@@ -293,13 +315,42 @@ function follow(): void {
   const field = one && fields.draftFor(identity(one.id))
   if (!one || !field) return
   const files = field.references.flatMap((ref) => (ref.kind === 'file' ? [String(ref.entry)] : []))
-  one.messages.push({ kind: 'own', text: field.text, carried: { ...carriedBy({ ...one, ticket: '', from: undefined }), files } })
+  const row: Own = { kind: 'own', text: field.text, carried: { ...carriedBy({ ...one, ticket: '', from: undefined }), files } }
   one.brief = nextBrief(one.brief)
-  one.state = 'running'
   field.text = ''
   field.references = []
-  answer(one.id)
+  if (spot.value === undefined) run.send(one, row)
+  else branchOff(one, spot.value, row)
   focus()
+}
+/** Ein Zweig nimmt den Verlauf bis zu dieser Antwort mit; der alte Chat bleibt, wie er ist. */
+function branchOff(from: Chat, at: number, row: Own): void {
+  const base = entry({ name: row.text.split('\n')[0] ?? '', target: from.target, model: from.model, effort: from.effort, profile: from.profile })
+  const one: Chat = { ...base, ...blank(), state: 'waiting', ago: 0, filled: Math.round(from.filled / 2), messages: [...from.messages.slice(0, at + 1)], branches: [{ id: from.id, name: firstLine(from) }] }
+  from.branches.push({ id: one.id, name: base.name })
+  chats.value = [one, ...chats.value]
+  open.value = one.id
+  const now = chats.value[0]
+  if (now) run.send(now, row)
+}
+/** Die Daumen und „Bring mich auf Stand“ senden sofort; dafür sind sie da. */
+function judge(text: string): void {
+  if (chat.value) run.send(chat.value, { kind: 'own', text })
+}
+function withdraw(index: number): void {
+  const one = chat.value
+  const back = one && run.withdraw(one, index)
+  const field = one && fields.draftFor(identity(one.id))
+  if (!back || !field) return
+  field.text = [back.text, field.text.trim()].filter(Boolean).join('\n\n')
+  focus()
+}
+function pull(): void {
+  const one = chat.value
+  if (!one) return
+  const name = `#15 ${firstLine(one)}`
+  one.changes = []
+  one.messages.push({ kind: 'wake', text: w.linked.pulled(name) }, { kind: 'own', text: '', carried: { from: undefined, files: [], ticket: '', items: [`${w.find.one.pulls} ${name}`] } })
 }
 function endOld(): void {
   if (chat.value) chat.value.old = 'ended'
@@ -392,7 +443,7 @@ const spoken = computed(() => {
             <button type="button" class="button quiet" @click="cancel">{{ w.cancel }}</button>
           </p>
         </template>
-        <Verlauf v-if="chat" :rows="chat.messages" :words="w" :touch="phoneSized" :running="chat.state === 'running'" @quote="quote" @fork="fork" />
+        <Verlauf v-if="chat" :rows="chat.messages" :words="w" :touch="phoneSized" :running="chat.state === 'running'" :waits="chat.waits" :spot="spot" :asks="!!chat.asked || chat.state === 'unclear'" @quote="quote" @branch="((spot = $event), focus())" @judge="judge" @steer="run.steer(chat, $event)" @withdraw="withdraw" />
         <div v-if="chat?.state === 'unclear'" class="unklar">
           <p><strong>{{ w.unclear }}</strong> · {{ oldWord }}</p>
           <div class="knoepfe">
@@ -416,6 +467,17 @@ const spoken = computed(() => {
           :blocked="chat?.state === 'unclear'"
           :device="phoneSized ? 'handy' : 'rechner'"
           :menu-open="scene.includes('menue') || scene === 'suche'"
+          :recipients="recipients"
+          :running="chat?.state === 'running'"
+          :spot="spotText"
+          :asked="chat?.asked"
+          :shows="scene === 'verknuepft' ? 'files' : undefined"
+          @interrupt="chat && run.interrupt(chat)"
+          @end="spot = undefined"
+          @decide="chat && run.decide(chat, $event)"
+          @release="chat?.released.push($event)"
+          @open="show"
+          @pull="pull"
           :typed="scene === 'suche' ? 'csv' : ''"
           :inside="inside"
           :filled="chat?.filled ?? 0"

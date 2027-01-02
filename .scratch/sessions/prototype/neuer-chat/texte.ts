@@ -4,15 +4,22 @@
  */
 export const texts = {
   de: {
+    linked: {
+      parts: { changes: 'Änderungen', tickets: 'Tickets', files: 'Dateien', pages: 'Dokumente', chats: 'Chats', pulls: 'Lieferungen', contexts: 'Arbeitsstände', branches: 'Zweige', context: 'Kontext' },
+      releasable: ['tickets', 'files', 'pages', 'chats', 'pulls', 'contexts'] as string[], release: (name: string) => `Verknüpfung lösen: ${name}`, again: 'Noch einmal mitgeben', pull: 'Lieferung erstellen', pulled: (name: string) => `Lieferung ${name} erstellt`, sample: 'Hier steht der Inhalt.'
+    },
+    ask: { allow: 'Erlauben', deny: 'Ablehnen', allowed: (what: string) => `Erlaubt: ${what}`, denied: (what: string) => `Abgelehnt: ${what}` },
+    verdict: { title: 'Antwort bewerten', yes: 'Passt', no: 'Passt nicht', help: 'Bring mich auf Stand' },
+    to: 'An', newTerminal: 'Neues Terminal', branch: 'Ab hier abzweigen', waits: 'Wartet', now: 'Sofort senden', withdraw: 'Zurücknehmen', interrupt: 'Unterbrechen', paste: 'Aus der Zwischenablage',
     copy: 'Kopieren', copied: 'Kopiert', quote: 'Zitieren', fork: 'In neuem Chat fortsetzen',
     work: {
       done: (n: number) => (n === 1 ? '1 Schritt erledigt' : `${n} Schritte erledigt`), failed: (n: number) => `${n} gescheitert`, running: (n: number) => (n === 1 ? '1 läuft noch' : `${n} laufen noch`),
-      state: { done: 'erledigt', running: 'läuft', failed: 'gescheitert' }, woken: 'Durch ein Ereignis gestartet', now: 'Arbeitet'
+      state: { done: 'erledigt', running: 'läuft', failed: 'gescheitert' }, woken: 'Durch ein Ereignis gestartet', now: 'Arbeitet', stopped: 'Unterbrochen', reply: 'Ich habe angefangen und melde mich mit einem Plan.'
     },
     find: {
       field: 'Projekt durchsuchen', none: (query: string) => `Nichts passt zu „${query}“.`, recent: 'Im Chat', compact: 'Platz schaffen', compacted: (from: number, to: number) => `Platz geschaffen, von ${from} % auf ${to} %`, filled: (n: number) => `${n} % voll`, hits: (n: number) => `${n} Treffer`, all: (n: number) => `Alle ${n} zeigen`,
-      kinds: { tickets: 'Tickets', files: 'Dateien', pages: 'Dokumente', chats: 'Chats', pulls: 'Pull Requests', contexts: 'Arbeitsstände' },
-      one: { tickets: 'Ticket', files: 'Datei', pages: 'Dokument', chats: 'Chat', pulls: 'Pull Request', contexts: 'Arbeitsstand' }
+      kinds: { tickets: 'Tickets', files: 'Dateien', pages: 'Dokumente', chats: 'Chats', pulls: 'Lieferungen', contexts: 'Arbeitsstände' },
+      one: { tickets: 'Ticket', files: 'Datei', pages: 'Dokument', chats: 'Chat', pulls: 'Lieferung', contexts: 'Arbeitsstand' }
     },
     quick: {
       title: 'Schnellaktionen', filled: 'Eingefügt',
@@ -47,15 +54,22 @@ export const texts = {
     elsewhere: 'anderes Fenster', otherWindow: 'Anderes Fenster ist vorn'
   },
   en: {
+    linked: {
+      parts: { changes: 'Changes', tickets: 'Tickets', files: 'Files', pages: 'Documents', chats: 'Chats', pulls: 'Deliveries', contexts: 'Work contexts', branches: 'Branches', context: 'Context' },
+      releasable: ['tickets', 'files', 'pages', 'chats', 'pulls', 'contexts'] as string[], release: (name: string) => `Unlink: ${name}`, again: 'Include again', pull: 'Create delivery', pulled: (name: string) => `Created delivery ${name}`, sample: 'The content goes here.'
+    },
+    ask: { allow: 'Allow', deny: 'Deny', allowed: (what: string) => `Allowed: ${what}`, denied: (what: string) => `Denied: ${what}` },
+    verdict: { title: 'Rate the answer', yes: 'Works', no: 'Does not work', help: 'Bring me up to date' },
+    to: 'To', newTerminal: 'New terminal', branch: 'Branch off here', waits: 'Waiting', now: 'Send now', withdraw: 'Withdraw', interrupt: 'Interrupt', paste: 'From the clipboard',
     copy: 'Copy', copied: 'Copied', quote: 'Quote', fork: 'Continue in new chat',
     work: {
       done: (n: number) => (n === 1 ? '1 step done' : `${n} steps done`), failed: (n: number) => `${n} failed`, running: (n: number) => `${n} still running`,
-      state: { done: 'done', running: 'running', failed: 'failed' }, woken: 'Started by an event', now: 'Working'
+      state: { done: 'done', running: 'running', failed: 'failed' }, woken: 'Started by an event', now: 'Working', stopped: 'Interrupted', reply: 'I have started and will come back with a plan.'
     },
     find: {
       field: 'Search project', none: (query: string) => `Nothing matches “${query}”.`, recent: 'In this chat', compact: 'Make room', compacted: (from: number, to: number) => `Made room, from ${from} % to ${to} %`, filled: (n: number) => `${n} % full`, hits: (n: number) => (n === 1 ? '1 hit' : `${n} hits`), all: (n: number) => `Show all ${n}`,
-      kinds: { tickets: 'Tickets', files: 'Files', pages: 'Documents', chats: 'Chats', pulls: 'Pull requests', contexts: 'Work contexts' },
-      one: { tickets: 'Ticket', files: 'File', pages: 'Document', chats: 'Chat', pulls: 'Pull request', contexts: 'Work context' }
+      kinds: { tickets: 'Tickets', files: 'Files', pages: 'Documents', chats: 'Chats', pulls: 'Deliveries', contexts: 'Work contexts' },
+      one: { tickets: 'Ticket', files: 'File', pages: 'Document', chats: 'Chat', pulls: 'Delivery', contexts: 'Work context' }
     },
     quick: {
       title: 'Quick actions', filled: 'Inserted',

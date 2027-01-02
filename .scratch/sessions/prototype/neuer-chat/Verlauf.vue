@@ -3,8 +3,10 @@
  * Der eine Verlauf für Rechner und Handy (composer/06): deine Nachrichten rechts, Antworten links, die Arbeit dazwischen in einer
  * Zeile. Form und Worte sind überall gleich; das Gerät ändert nur Zielgrößen und ob Aktionen immer oder erst unter der Maus da sind.
  */
-import { Copy, CornerDownRight, FileText, GitFork, Quote, Ticket } from '@lucide/vue'
+import { CircleQuestionMark, Copy, CornerDownRight, FileText, GitFork, Quote, ThumbsDown, ThumbsUp, Ticket } from '@lucide/vue'
 import { computed, ref } from 'vue'
+import { remoteText } from '@src/shared/i18n/remote'
+import { currentLanguage } from '@src/renderer/src/composables/use-i18n'
 import type { DraftEntry } from './entwuerfe'
 import type { texts } from './texte'
 
@@ -14,14 +16,22 @@ export type Row =
   | { kind: 'answer'; text: string }
   | { kind: 'work'; steps: { text: string; state: 'done' | 'running' | 'failed' }[] }
   | { kind: 'wake'; text?: string }
-const props = defineProps<{ rows: Row[]; words: (typeof texts)['de']; touch: boolean; /** Der Agent arbeitet noch. */ running: boolean }>()
-const emit = defineEmits<{ quote: [text: string]; fork: [text: string] }>()
+const props = defineProps<{ rows: Row[]; words: (typeof texts)['de']; touch: boolean; /** Der Agent arbeitet noch. */ running: boolean; /** Was auf das Ende des Laufs wartet. */ waits?: readonly Extract<Row, { kind: 'own' }>[]; /** Ab welcher Zeile die nächste Nachricht abzweigt. */ spot?: number | undefined; /** Der Agent wartet auf eine Entscheidung; dann steht die an, kein Urteil. */ asks?: boolean }>()
+const emit = defineEmits<{ quote: [text: string]; branch: [index: number]; judge: [text: string]; steer: [index: number]; withdraw: [index: number] }>()
 const last = computed(() => props.rows.findLastIndex(({ kind }) => kind === 'answer'))
 function summary({ steps }: Extract<Row, { kind: 'work' }>): string {
   const count = (state: string) => steps.filter((one) => one.state === state).length
   const { work } = props.words
   return [count('done') && work.done(count('done')), count('failed') && work.failed(count('failed')), count('running') && work.running(count('running'))].filter(Boolean).join(' · ')
 }
+/** Bewerten lässt sich die neueste Antwort, solange nichts auf sie folgt (remote-control/206). */
+const judged = computed(() => !props.running && !props.asks && !props.waits?.length && last.value >= 0 && last.value === props.rows.length - 1)
+/** Was die Daumen senden, gilt dem Agenten und heißt in jeder Sprache gleich. */
+const verdicts = computed(() => [
+  { name: props.words.verdict.yes, text: 'accepted', icon: ThumbsUp },
+  { name: props.words.verdict.no, text: 'denied', icon: ThumbsDown },
+  { name: props.words.verdict.help, text: remoteText(currentLanguage()).verdict.help, icon: CircleQuestionMark }
+])
 const said = ref('')
 async function copy(text: string): Promise<void> {
   said.value = ''
@@ -35,7 +45,8 @@ const keep = ({ carried }: Extract<Row, { kind: 'own' }>) => !!carried && !!(car
   <div class="verlauf-zeilen" :class="{ touch }" role="log">
     <p class="visually-hidden" role="status">{{ said }}</p>
     <template v-for="(row, index) in rows" :key="index">
-      <div v-if="row.kind === 'own'" class="eigene">
+      <template v-if="row.kind === 'own' && !row.text && !keep(row) && !row.carried?.extra"></template>
+      <div v-else-if="row.kind === 'own'" class="eigene">
         <p v-if="row.text">{{ row.text }}</p>
         <ul v-if="keep(row)">
           <li v-if="row.carried?.from"><CornerDownRight :size="13" aria-hidden="true" /> {{ words.from }} {{ row.carried.from.title }}</li>
@@ -59,12 +70,22 @@ const keep = ({ carried }: Extract<Row, { kind: 'own' }>) => !!carried && !!(car
         <div class="taten">
           <button type="button" class="icon-button" :aria-label="words.copy" :title="words.copy" @click="copy(row.text)"><Copy aria-hidden="true" /></button>
           <button type="button" class="icon-button" :aria-label="words.quote" :title="words.quote" @click="emit('quote', row.text)"><Quote aria-hidden="true" /></button>
-          <!-- Übergeben wird immer das Ende des Chats; darum steht der Weg nur an der letzten Antwort. -->
-          <button v-if="index === last" type="button" class="icon-button" :aria-label="words.fork" :title="words.fork" @click="emit('fork', row.text)"><GitFork aria-hidden="true" /></button>
+          <button v-if="!asks" type="button" class="icon-button" :aria-label="words.branch" :title="words.branch" :aria-pressed="spot === index" @click="emit('branch', index)"><GitFork aria-hidden="true" /></button>
+          <span v-if="judged && index === last" class="urteil" role="group" :aria-label="words.verdict.title">
+            <button v-for="one in verdicts" :key="one.text" type="button" class="icon-button" :aria-label="one.name" :title="one.name" @click="emit('judge', one.text)"><component :is="one.icon" aria-hidden="true" /></button>
+          </span>
         </div>
       </article>
     </template>
     <p v-if="running" class="leise laeuft"><span class="status-dot status-running" aria-hidden="true"></span> {{ words.work.now }}</p>
+    <div v-for="(row, index) in waits" :key="`wartet-${index}`" class="eigene wartet">
+      <p>{{ row.text }}</p>
+      <div class="warte">
+        <span>{{ words.waits }}</span>
+        <button type="button" class="button quiet" @click="emit('steer', index)">{{ words.now }}</button>
+        <button type="button" class="button quiet" @click="emit('withdraw', index)">{{ words.withdraw }}</button>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -148,6 +169,39 @@ summary {
   display: flex;
   gap: 2px;
   margin: 2px 0 0 -6px;
+}
+/* Abgesetzt: Diese drei senden. */
+.urteil {
+  display: inline-flex;
+  gap: 2px;
+  margin-left: 6px;
+  padding-left: 8px;
+  border-left: 1px solid var(--line);
+}
+.taten [aria-pressed='true'] {
+  color: var(--text);
+  background: var(--selected);
+}
+.wartet {
+  border-style: dashed;
+}
+.warte {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 6px;
+  margin-top: 4px;
+  color: var(--muted);
+  font-size: var(--text-s);
+}
+.warte .button {
+  height: 26px;
+  min-height: 0;
+  padding: 0 8px;
+  font-size: var(--text-s);
+}
+.touch .warte .button {
+  height: 44px;
 }
 .taten .icon-button {
   width: 28px;

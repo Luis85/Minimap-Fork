@@ -1,6 +1,6 @@
 # 10: Kontext im Chat sehen und aufräumen
 
-**What to build:** Zähler über dem Feld und „Im Chat“ im Menü zeigen, was der Agent schon hat und wie voll der Kontext ist.
+**What to build:** Eine Reihe über dem Feld zeigt, was am Chat hängt. Jeder Knopf öffnet direkt darüber genau seine Art, mit allem, was sich damit tun lässt.
 
 **Type:** task
 
@@ -14,11 +14,15 @@ Füllstand, Verdichten und Fortsetzen gibt es schon; hier bekommen sie einen gem
 
 ## Abnahmekriterien
 
-- [ ] Die Zähler nennen Dateien, Tickets und Pull Requests aus dem Chat. Ohne solche fehlen sie.
+- [ ] Die Reihe zeigt Änderungen, Verknüpftes, Dateien, Zweige und Kontext, jeweils mit Zahl und nur, was es gibt.
   - Prüfung: standard · Komponententest
-- [ ] „Im Chat“ nennt jeden Eintrag und den Füllstand, den der Anbieter meldet. Meldet er keinen, steht keiner da.
+- [ ] Ein Klick öffnet direkt über der Reihe das Feld dieser Art. Der Knopf bleibt markiert, auch für Vorleser; ein anderer wechselt, derselbe und Esc schließen, und der Fokus kehrt zum Knopf zurück.
   - Prüfung: critical · Komponententest
-- [ ] „Platz schaffen“ und „In neuem Chat fortsetzen“ gehen von dort aus.
+- [ ] Jeder Eintrag lässt sich öffnen und noch einmal mitgeben, Verknüpftes auch lösen.
   - Prüfung: standard · Komponententest
+- [ ] Unter „Änderungen“ lässt sich eine Lieferung erstellen; danach steht sie in der Reihe.
+  - Prüfung: critical · Komponententest
+- [ ] „Kontext“ zeigt den Füllstand, den der Anbieter meldet, mit „Platz schaffen“ und „In neuem Chat fortsetzen“. Meldet er keinen, steht keiner da. Am Handy öffnet ihn auch der Kreis im Kopf.
+  - Prüfung: critical · Komponententest
 
 ## Comments

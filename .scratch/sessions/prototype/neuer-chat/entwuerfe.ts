@@ -26,6 +26,8 @@ export interface DraftEntry {
   brief: Brief
   /** Wo der Nutzer stand, als er begann. */
   around: UmfeldId
+  /** Statt eines neuen Chats geht die Nachricht in diesen. */
+  to?: string | undefined
   /** Dieser Entwurf ist in einem anderen Fenster offen. */
   elsewhere?: boolean
   /** Warum der letzte Versuch nicht hinausging; bleibt, bis der Nutzer es behebt oder neu sendet. */

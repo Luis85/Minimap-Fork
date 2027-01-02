@@ -22,5 +22,7 @@ Heute stehen `NativeTranscript.vue` und `ChatHistory.vue` nebeneinander, mit zwe
   - Prüfung: standard · Messung vorher und nachher
 - [ ] Arbeit steht in einer Zeile mit Zahl und Stand und lässt sich aufklappen.
   - Prüfung: standard · Komponententest
+- [ ] Unter der neuesten Antwort stehen Daumen und „Bring mich auf Stand“, solange nichts auf sie folgt. Wartende Nachrichten lassen sich zurücknehmen oder sofort senden. Abzweigen geht an jeder Antwort.
+  - Prüfung: critical · Komponententest
 
 ## Comments

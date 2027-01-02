@@ -8,6 +8,7 @@
 - `#menue`, `#suche`: das Kontextmenü am Plus mit Projektsuche und Schnellaktionen; `#handy-menue` am Handy.
 - `#auftrag`: „Fehler beheben“ mit zwei Angaben. Im Menü unter „So geht es hinaus“ steht der ganze Text.
 - `#ticket`, `#aenderungen`, `#seitenleiste`: Das Umfeld bestimmt Vorschläge, Schnellaktionen und was schon mitgeht.
+- `#verknuepft`: ein Zähler ist offen. `#laeuft`: Der Agent arbeitet, eine Nachricht wartet. `#freigabe`: Er braucht eine Entscheidung.
 - `#verlauf`, `#handy-verlauf`: derselbe Verlauf an beiden Geräten. Ein Klick neben das Feld zeigt den Composer in Ruhe.
 - `#handy`: derselbe Composer mit 390 px. Enter beginnt dort eine neue Zeile. In der echten Handyseite von Remote Control: [handy](../../../composer/prototype/handy/README.md).
 - `#entwuerfe`: zwei Entwürfe in der Liste. Neu laden ersetzt den Neustart, Entwürfe und begonnene Chats sind dann noch da.
@@ -52,7 +53,10 @@ Der Plan dazu: [Ein Composer, ein Verlauf](../../../composer/specs/ein-composer.
 - **Auftrag:** Worum geht es, welches Ergebnis, welche Angaben. Eine Wahl bringt ihre Vorgaben mit und höchstens zwei Angaben.
 - **Vorgehen:** „Bei Unklarem nachfragen“ ist an und geht nur mit der ersten Nachricht hinaus, „Erst planen“ nur bei „Etwas bauen“.
 - **Nichts Verstecktes:** „So geht es hinaus“ zeigt den Wortlaut vor dem Senden, „Kontext und Auftrag“ an der Nachricht danach.
-- **Im Chat** zeigt, was der Agent schon hat und wie voll der Kontext ist, mit „Platz schaffen“ und „In neuem Chat fortsetzen“.
+
+Was am Chat hängt, steht nicht im Plus, sondern in der Reihe über dem Feld: Ein Zähler öffnet direkt darüber genau seine Art.
+
+**Kein „Pull Request“:** Der Entwurf sagt „Lieferung“. Das Wort ist ein Vorschlag.
 
 „Platz schaffen“ und „Anleitungen“ hießen bisher „Verdichten“ und „Skills“ (composer/11). Platzhalter und Dateisuche kommen aus der App und sagen noch „Skills“.
 
@@ -86,8 +90,8 @@ Neu bewertet wurde die Fassung danach nicht. Was die App selbst betrifft, gehör
 
 ## Nicht dabei
 
-Die Wahl des Agenten (133), gespeicherte eigene Vorlagen, das Mikrofon, Rückfragen und Freigaben im Verlauf. Die Zeile über dem Feld hat Platz für den Agenten.
+Die Wahl des Agenten (133), gespeicherte eigene Vorlagen, das Mikrofon und Fragen mit mehreren Möglichkeiten. „Öffnen“ zeigt im Entwurf nur einen Platzhalter. Die Zeile über dem Feld hat Platz für den Agenten.
 
 ## Geprüft
 
-Mit Playwright durchgeklickt, 128 Prüfungen, dazu 57 an der Handyseite: Neuladen, Wechsel während des Sendens, Nachtrag, Abbruch, mehrfaches Rückgängig, Ablehnung, alle Wege bei „unklar“, Terminal, Tastatur in der Liste, kein Überlauf von 320 bis 700 px. Dazu Suche, Schnellaktionen, Angaben, Kapsel, Zähler, Zitat, Enter am Handy und Ziele ab 44 px. Beim Senden verschiebt sich das Feld um 0 px, der Fokus bleibt. Nicht geprüft: ein echter Vorleser, zwei echte Fenster, die laufende App.
+Mit Playwright durchgeklickt, 154 Prüfungen, dazu 73 an der Handyseite: Neuladen, Wechsel während des Sendens, Nachtrag, Abbruch, mehrfaches Rückgängig, Ablehnung, alle Wege bei „unklar“, Terminal, Tastatur in der Liste, kein Überlauf von 320 bis 700 px. Dazu Suche, Schnellaktionen, Angaben, Kapsel, Zähler, Zitat, Enter am Handy und Ziele ab 44 px. Beim Senden verschiebt sich das Feld um 0 px, der Fokus bleibt. Nicht geprüft: ein echter Vorleser, zwei echte Fenster, die laufende App.

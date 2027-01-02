@@ -16,7 +16,10 @@ Entschieden hat der Nutzer am 2. Januar 2027: einfachere Namen, und dann überal
 | --- | --- | --- |
 | Verdichten, Verdichtung | Platz schaffen, Platz geschaffen | 14 Zeilen in 6 Dateien |
 | Skill, Skills | Anleitung, Anleitungen (Vorschlag) | 31 Zeilen in 15 Dateien |
+| Pull Request, PR | Lieferung (Vorschlag, Frage an den Nutzer) | 112 Zeilen in 32 Dateien |
 | Arbeitsstand | bleibt (Vorschlag) | 55 Zeilen in 23 Dateien |
+
+Ein Pull Request heißt nur noch dort so, wo es um GitHub selbst geht. „Lieferung“ steht im Glossar schon für die Übergabe aus einem Fork, nur in Skills; die bräuchte dann einen anderen Namen.
 
 „Arbeitsstand“ bleibt, weil er ein eigener Begriff von Minimap ist und sich nicht kürzer sagen lässt. „Skill“ ist auch der Name bei den Anbietern: Die Suche findet beide Wörter.
 
@@ -26,7 +29,7 @@ Entschieden hat der Nutzer am 2. Januar 2027: einfachere Namen, und dann überal
   - Prüfung: standard · Suche im Katalog, Komponententests
 - [ ] Das Glossar führt die neuen Wörter und nennt die alten unter „Avoid“.
   - Prüfung: review · Durchsicht
-- [ ] Wer „Skill“ oder „Verdichten“ in die Suche tippt, findet Eintrag und Befehl trotzdem.
+- [ ] Wer „Skill“, „Verdichten“ oder „Pull Request“ in die Suche tippt, findet Eintrag und Befehl trotzdem.
   - Prüfung: standard · Komponententest
 - [ ] Kennungen, gespeicherte Daten und Texte der Anbieter bleiben unverändert.
   - Prüfung: critical · Durchsicht, vorhandene Tests

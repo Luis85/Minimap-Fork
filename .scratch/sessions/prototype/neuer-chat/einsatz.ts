@@ -9,10 +9,12 @@ export interface Geraet {
   enter: 'send' | 'line'
   /** Ziele von mindestens 44 px; in Ruhe eine Kapsel mit einer Zeile. */
   touch: boolean
+  /** Hier lässt sich ein Terminal beginnen. */
+  terminal: boolean
 }
 export const GERAETE = {
-  rechner: { enter: 'send', touch: false },
-  handy: { enter: 'line', touch: true }
+  rechner: { enter: 'send', touch: false, terminal: true },
+  handy: { enter: 'line', touch: true, terminal: false }
 } as const satisfies Record<string, Geraet>
 
 export interface Ort {
@@ -20,7 +22,7 @@ export interface Ort {
   place: boolean
   /** Vorschläge über dem leeren Feld. */
   starters: boolean
-  /** Der Chat hat schon Kontext: Er steht als Zähler über dem Feld und im Menü. */
+  /** Der Chat hat schon Kontext: Er steht als Reihe über dem Feld. */
   inside: boolean
   /** Die Gruppen im Menü am Plus, in dieser Reihenfolge. */
   menu: readonly ('give' | 'brief' | 'way')[]

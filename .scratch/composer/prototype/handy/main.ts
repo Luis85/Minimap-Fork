@@ -8,12 +8,15 @@ await mountClickdummy({
     liste: 'Chatliste',
     neu: 'Neuer Chat aus der Liste',
     chat: 'Chat, Composer in Ruhe',
+    verknuepft: 'Ein Zähler ist offen',
+    laeuft: 'Der Agent arbeitet, eine Nachricht wartet',
+    freigabe: 'Der Agent braucht eine Freigabe',
     schreiben: 'Chat, beim Schreiben',
     menue: 'Kontextmenü im Chat',
     suche: 'Projektsuche',
     auftrag: 'Auftrag mit Angaben',
-    pull: 'Pull Request mit Composer'
+    pull: 'Lieferung mit Composer'
   },
-  hint: 'Unten in der Liste beginnt ein neuer Chat. Im Chat öffnen das Plus, die Zähler und der Kreis oben rechts den Kontext. Der dritte Reiter zeigt denselben Composer an einem Pull Request.',
+  hint: 'Unten in der Liste beginnt ein neuer Chat. Im Chat öffnen das Plus, die Zähler und der Kreis oben rechts den Kontext. Der dritte Reiter zeigt denselben Composer an einer Lieferung.',
   language: 'de'
 })

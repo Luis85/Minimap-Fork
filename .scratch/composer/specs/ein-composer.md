@@ -33,7 +33,35 @@ Drei Angaben bestimmen, was er zeigt ([einsatz.ts](../../sessions/prototype/neue
 3. Mitgeben: Datei vom Gerät, was ich gerade sehe
 4. Auftrag: worum es geht, Ergebnis, Angaben
 5. Vorgehen: nachfragen, erst planen, Skills
-6. Im Chat, und der Wortlaut, der hinausgeht
+6. Der Wortlaut, der hinausgeht
+
+## Was am Chat hängt
+
+Über dem Feld steht eine Reihe: Änderungen, Tickets, Dateien, Dokumente, Chats, Lieferungen, Arbeitsstände, Zweige und Kontext, jeweils nur, was es gibt. Ein Klick öffnet direkt darüber das Feld dieser Art. Der Knopf bleibt markiert, die Überschrift trägt dasselbe Zeichen und Wort; ein anderer Knopf wechselt, derselbe schließt. Aus „Änderungen“ entsteht eine Lieferung, „Kontext“ zeigt den Füllstand und macht Platz. Am Handy öffnet der Kreis im Kopf denselben „Kontext“.
+
+## Was vom Handy kommt
+
+Abgeglichen mit `composer-places.ts`, den Leisten unter `phone/components/sessions/` und `phone/components/chat/` am 2. Januar 2027:
+
+| Am Handy heute | Im gemeinsamen Composer | Stand |
+| --- | --- | --- |
+| Daumen und „Bring mich auf Stand“ (206, 220) | unter der neuesten Antwort, abgesetzt, weil sie sofort senden | im Entwurf |
+| „Unterbrechen“ auf dem Platz von „Senden“ | überall, bis Text dasteht | im Entwurf |
+| Wartende Nachrichten, zurücknehmen (64), sofort hinein (450) | im Verlauf unter „Arbeitet“ | im Entwurf |
+| Abzweigen ab einer Antwort | an jeder Antwort; die Zweige stehen in der Reihe | im Entwurf |
+| An eine laufende Session schreiben (269) | „An“ als erste Wahl: neuer Chat, Terminal oder ein Chat | im Entwurf |
+| Freigabe beantworten, eigene Antwort | über dem Feld, auch am Rechner | im Entwurf |
+| „PR erstellen“ mit Zahl der Dateien (212, 277) | unter „Änderungen“ | im Entwurf |
+| Verknüpfungen öffnen und lösen (238) | in der Reihe | im Entwurf |
+| Aus der Zwischenablage einfügen (243) | im Plus, am Handy | im Entwurf |
+| Einträge aus Minimap, eigene Ansicht (246) | Projektsuche, „Was ich gerade sehe“ | im Entwurf |
+| Eigener Platzhalter je Lage | „Nachricht nachreichen“, „Eigene Antwort“, „Gedanke“ | im Entwurf |
+| Empfänger in der Inbox, Agenten als Empfänger | „An“ nimmt sie auf | offen, 06 |
+| Fragen mit mehreren Möglichkeiten | wie die Freigabe | offen, 06 |
+| Verfallene Nachrichten (157), festhängende (244) | im Verlauf und über dem Feld | offen, 09 |
+| Terminaltasten | nur am Ort „Terminal“ am Handy | offen, 06 |
+| Weg zur Mindmap (340) | bei „Zweige“ | offen, 06 |
+| Grenze von 4.000 Zeichen und Zähler | am Handy | offen, 06 |
 
 ## Was die Methoden werden
 
@@ -46,12 +74,12 @@ Drei Angaben bestimmen, was er zeigt ([einsatz.ts](../../sessions/prototype/neue
 | Beispiel zeigen | „Beispiel“ | nur auf Wunsch |
 | Erst fragen | „Bei Unklarem nachfragen“ | an |
 | Erst planen | „Erst planen“ | nur bei „Etwas bauen“ |
-| Kontext sauber halten | „Platz schaffen“, „In neuem Chat fortsetzen“ | bei „Im Chat“ |
+| Kontext sauber halten | „Platz schaffen“, „In neuem Chat fortsetzen“ | bei „Kontext“ |
 
 ## Regeln
 
 - **Nichts Verstecktes:** Jeder Zusatz steht im Wortlaut da, vor und nach dem Senden.
-- **Nichts sendet von selbst:** Vorschläge und Schnellaktionen füllen nur das Feld.
+- **Nichts sendet von selbst:** Vorschläge und Schnellaktionen füllen nur das Feld. Nur die Daumen und „Bring mich auf Stand“ senden sofort; sie stehen abgesetzt.
 - **Rechte ändert nur der Nutzer:** Verlangt ein Auftrag eine Änderung und der Agent darf nur lesen, steht der Weg daneben.
 - **Ein Auftrag gilt für eine Nachricht.** Danach beginnt das Feld wieder mit den Vorgaben.
 - **Leere Angaben gehen nicht mit.**
@@ -62,15 +90,15 @@ Drei Angaben bestimmen, was er zeigt ([einsatz.ts](../../sessions/prototype/neue
 
 ## Der Verlauf
 
-Ein Zeilenmodell und eine Komponente ([Verlauf.vue](../../sessions/prototype/neuer-chat/Verlauf.vue)): eigene Nachricht, Antwort, Arbeit, Ereignis, Stand. Unter Antworten stehen Kopieren, Zitieren und „In neuem Chat fortsetzen“. Das Gerät ändert nur Größen und ob die Knöpfe immer zu sehen sind. Was nur ein Gerät kann, etwa Belegsprünge am Rechner oder Daumen am Handy, kommt als Einschub dazu.
+Ein Zeilenmodell und eine Komponente ([Verlauf.vue](../../sessions/prototype/neuer-chat/Verlauf.vue)): eigene Nachricht, Antwort, Arbeit, Ereignis, Stand. Unter Antworten stehen Kopieren, Zitieren und Abzweigen, unter der neuesten dazu die Daumen. Das Gerät ändert nur Größen und ob die Knöpfe immer zu sehen sind. Was nur ein Gerät kann, etwa Belegsprünge am Rechner, kommt als Einschub dazu.
 
 ## Offene Fragen
 
-1. **Nutzer:** Füllen Schnellaktionen nur das Feld? Empfehlung: ja. Die heutigen in der rechten Seitenleiste senden sofort und würden sich angleichen.
-2. **Architekt:** Wo liegt die gemeinsame Komponente, und wer übersetzt beide Verläufe in ein Zeilenmodell? Das Handy bekommt seinen Verlauf fertig vom Rechner.
-3. **Nutzer:** Öffnet der Kreis im Kopf des Handys „Im Chat“ statt „Mehr zum Chat“? Empfehlung: ja, die übrigen Angaben ziehen ins Menü „⋯“.
+1. **Nutzer:** Wie heißt ein Pull Request in der Oberfläche? Empfehlung: „Lieferung“. Das Glossar nutzt das Wort heute nur in Skills für die Übergabe aus einem Fork; die bekäme dann einen anderen Namen.
+2. **Nutzer:** Füllen Schnellaktionen nur das Feld? Empfehlung: ja. Die heutigen in der rechten Seitenleiste senden sofort und würden sich angleichen.
+3. **Architekt:** Wo liegt die gemeinsame Komponente, und wer übersetzt beide Verläufe in ein Zeilenmodell? Das Handy bekommt seinen Verlauf fertig vom Rechner.
 4. **Nutzer:** Soll „Etwas bauen“ gleich „Mit Freigabe“ vorschlagen? Empfehlung: nein, der Hinweis „Der Agent darf nur lesen“ mit Knopf genügt; Rechte ändert nur der Nutzer.
-5. **Product Manager:** Ziehen Inbox und Pull Requests mit um oder später?
+5. **Product Manager:** Ziehen die Felder der Inbox und der Lieferungen mit um oder später?
 
 ## Tickets
 

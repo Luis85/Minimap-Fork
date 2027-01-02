@@ -3,7 +3,7 @@
  * Das Kontextmenü am Plus: oben die Suche über das ganze Projekt, darunter Schnellaktionen für die Lage, dann was mitgeht und wie
  * der Agent vorgeht. Höchstens zwei Ebenen, jede Zeile nennt ihren Stand, und am Ende steht, was wirklich hinausgeht. Dasselbe Menü am Rechner und am Handy, dort mit größeren Zeilen.
  */
-import { ArrowLeft, Bug, Check, ChevronRight, CircleHelp, Eye, Files, FileText, GitFork, Hammer, ListChecks, MessageCircleQuestion, PenLine, Route, Layers, Search, SearchCheck, Sparkles, SquarePlus, Target } from '@lucide/vue'
+import { ArrowLeft, Bug, Check, ChevronRight, CircleHelp, ClipboardPaste, Eye, Files, FileText, Hammer, ListChecks, MessageCircleQuestion, PenLine, Route, Search, SearchCheck, Sparkles, SquarePlus, Target } from '@lucide/vue'
 import { computed, nextTick, onMounted, ref, useTemplateRef, watch, type Component } from 'vue'
 import NativePopover from '@src/renderer/src/components/sessions/NativePopover.vue'
 import { menuKey } from '@src/renderer/src/menus/menu-keyboard'
@@ -12,10 +12,10 @@ import type { Ort, QuickId } from './einsatz'
 import { search, type Hit, type HitKind } from './projekt'
 import type { texts } from './texte'
 
-const props = defineProps<{ anchor: HTMLElement; brief: Brief; place: Ort; seen: string | undefined; words: (typeof texts)['de']; outgoing: string; touch: boolean; quick: readonly QuickId[]; files: string[]; ticket: string; inside: string[]; filled: number; first?: 'inside' | undefined; typed?: string | undefined }>()
-const emit = defineEmits<{ change: [brief: Brief]; files: []; file: [path: string]; ticket: [number: string]; quick: [id: QuickId]; compact: []; fork: []; skills: []; field: [id: FieldId]; dismiss: [] }>()
-type Level = 'main' | 'inside' | 'kind' | 'result' | 'fields' | 'outgoing'
-const level = ref<Level>(props.first ?? 'main')
+const props = defineProps<{ anchor: HTMLElement; brief: Brief; place: Ort; seen: string | undefined; words: (typeof texts)['de']; outgoing: string; touch: boolean; quick: readonly QuickId[]; files: string[]; ticket: string; typed?: string | undefined }>()
+const emit = defineEmits<{ change: [brief: Brief]; files: []; file: [path: string]; ticket: [number: string]; quick: [id: QuickId]; paste: []; skills: []; field: [id: FieldId]; dismiss: [] }>()
+type Level = 'main' | 'kind' | 'result' | 'fields' | 'outgoing'
+const level = ref<Level>('main')
 const query = ref(props.typed ?? '')
 /** Die Art, deren Treffer alle dastehen. */
 const full = ref<HitKind>()
@@ -67,6 +67,7 @@ const groups = computed((): { title: string; rows: Row[] }[] => {
       title: b.value.give,
       rows: [
         { key: 'files', label: props.touch ? b.value.filesTouch : b.value.files, icon: Files, run: () => emit('files') },
+        ...(props.touch ? [{ key: 'paste', label: w.paste, icon: ClipboardPaste, run: () => emit('paste') }] : []),
         ...(props.seen ? [{ key: 'seen', label: b.value.seen, icon: Eye, value: props.seen, on: !!brief.seen, run: () => set({ seen: brief.seen ? undefined : props.seen }) }] : [])
       ]
     },
@@ -88,11 +89,6 @@ const groups = computed((): { title: string; rows: Row[] }[] => {
     }
   }
   switch (level.value) {
-    case 'inside':
-      return [{ title: `${w.find.recent} · ${w.find.filled(props.filled)}`, rows: [
-        { key: 'compact', label: w.find.compact, icon: Layers, run: () => emit('compact') },
-        { key: 'fork', label: w.fork, icon: GitFork, run: () => emit('fork') }
-      ] }]
     case 'kind':
       return [{ title: b.value.kind, rows: [
         { key: 'free', label: b.value.free, one: true, on: !brief.kind, run: () => pick(withKind(brief, undefined)) },
@@ -108,7 +104,7 @@ const groups = computed((): { title: string; rows: Row[] }[] => {
     case 'outgoing':
       return []
     default:
-      return [...props.place.menu.map((part) => main[part]), { title: '', rows: [...(props.place.inside ? [{ key: 'inside', label: w.find.recent, icon: Layers, value: w.find.filled(props.filled), into: 'inside' as const }] : []), { key: 'outgoing', label: w.outgoing, icon: FileText, into: 'outgoing' as const }] }]
+      return [...props.place.menu.map((part) => main[part]), { title: '', rows: [{ key: 'outgoing', label: w.outgoing, icon: FileText, into: 'outgoing' as const }] }]
   }
 })
 const roleOf = ({ on, one }: Row) => (one ? 'menuitemradio' : on === undefined ? 'menuitem' : 'menuitemcheckbox')
@@ -142,11 +138,6 @@ function keys(event: KeyboardEvent): void {
   if (level.value !== 'main' && (event.key === 'ArrowLeft' || event.key === 'Escape')) {
     event.preventDefault()
     event.stopPropagation()
-    // Über die Zähler geöffnet, war das Hauptmenü nie da: Esc schließt gleich.
-    if (level.value === props.first && event.key === 'Escape') {
-      props.anchor.focus()
-      return emit('dismiss')
-    }
     return back()
   }
   if (event.key === 'ArrowRight') return all[at]?.ariaHasPopup === 'menu' ? all[at].click() : undefined
@@ -174,7 +165,7 @@ function keys(event: KeyboardEvent): void {
   }
 }
 // Am Handy öffnete der Fokus im Suchfeld die Bildschirmtastatur über dem Menü.
-onMounted(() => (props.touch || props.first ? focusRow() : void nextTick(() => field.value?.focus())))
+onMounted(() => (props.touch ? focusRow() : void nextTick(() => field.value?.focus())))
 </script>
 
 <template>
@@ -186,7 +177,6 @@ onMounted(() => (props.touch || props.first ? focusRow() : void nextTick(() => f
       </label>
       <p v-if="level === 'main' && query.trim() && !found.length" aria-hidden="true">{{ words.find.none(query.trim()) }}</p>
       <p class="visually-hidden" role="status">{{ !query.trim() ? '' : found.length ? words.find.hits(total) : words.find.none(query.trim()) }}</p>
-      <ul v-if="level === 'inside'" class="schon" :aria-label="words.find.recent"><li v-for="one in inside" :key="one" class="truncate" :title="one">{{ one }}</li></ul>
       <div ref="list" role="menu" :aria-label="(level !== 'main' && groups[0]?.title) || b.open">
       <div v-if="level === 'main' && !query.trim()" class="schnell" role="group" :aria-label="words.quick.title">
         <button v-for="id in quick" :key="id" type="button" class="button" role="menuitem" tabindex="-1" @click="emit('quick', id)">{{ words.quick[id].name }}</button>
@@ -301,15 +291,6 @@ onMounted(() => (props.touch || props.first ? focusRow() : void nextTick(() => f
   margin: 0;
   padding: 8px;
   color: var(--composer-label);
-}
-.schon {
-  margin: 0 0 4px;
-  padding: 4px 8px 8px;
-  list-style: none;
-  border-bottom: 1px solid var(--composer-edge);
-}
-.schon li {
-  line-height: 1.8;
 }
 [role='group'] + [role='group'] {
   margin-top: 4px;

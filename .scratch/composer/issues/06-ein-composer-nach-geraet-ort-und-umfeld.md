@@ -24,5 +24,7 @@ Ausgangspunkt ist die Tabelle des Handys (remote-control/288). Inbox und Pull Re
   - Prüfung: critical · Test im Browser, der misst
 - [ ] Ein Tipp auf Plus, Zähler, Senden oder einen Knopf im Verlauf trifft beim ersten Mal, in Ruhe wie beim Schreiben. In Ruhe nennt eine Zeile, was gewählt ist.
   - Prüfung: critical · Test im Browser mit Maus und Finger
+- [ ] Alles aus der Tabelle „Was vom Handy kommt“ im Plan geht danach an jedem Ort, an dem es Sinn ergibt: Unterbrechen am Sendeplatz, „An“ mit laufenden Chats und Agenten, Freigaben und Fragen, Zwischenablage, Platzhalter je Lage.
+  - Prüfung: critical · vorhandene Tests des Handys und Komponententest je Ort
 
 ## Comments
