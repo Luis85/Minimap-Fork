@@ -108,7 +108,6 @@ flowchart LR
 - Jede Zahl nennt mit `basis`, woher sie stammt. Fehler eines Vorhabens stehen bei ihm unter `problems`.
 - `src/shared/releases/scope.ts` rechnet jetzt auch mit einem Teil der Ticketfelder; `planFolder` zog nach `src/shared/releases/folder.ts`.
 - `PROJECT_KIT_OPERATIONS` ist dieselbe Änderung wie in #56, damit `kernel-operations.ts` unter der Grenze bleibt.
-- `scripts/lib/draft-tests.mjs`: derselbe Commit wie Fork #59.
 
 </details>
 
