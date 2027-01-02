@@ -44,3 +44,5 @@ Die [erste Entwurfsprüfung mit Dashboard](https://github.com/Luis85/Minimap-For
 ![Maskierte Eingabe und Ergebnis, getrennte Freigabe für Agenten und JSON-Export in Electron](assets/26-werkzeuganalyse-2.png)
 
 Die Freigabe für Agenten ist je Umgebung unabhängig von der Aufzeichnung. Der Nutzer möchte die Fakten für eigene Fragen auswerten. Automatische Erklärungen und Bewertungen sind nicht Teil des Datensatzes.
+
+[Entwurfsprüfung mit Analytics](https://github.com/Luis85/Minimap-Fork/actions/runs/53293756816), betroffene Unit-Tests (Linux, 2/2). In `owner-refusals.test.ts` fehlte `analytics.read` in den Beispieleingaben (`expected [ 'access.grant', …(263) ] to deeply equal [ 'access.grant', …(264) ]`). In `folder-data.test.ts` fehlte ein Fall für die neue Profildatei (`expected [ 'tool-details.json' ] to deeply equal []`). Beide Beispiele sind ergänzt. Alle acht Tests der beiden Dateien bestanden anschließend lokal. Der erste lokale Electron-Lauf für Eingaben und Ergebnisse lief beim Öffnen der Vorlage in eine Zeitgrenze. Die Wiederholungen einschließlich Maskierung, JSON-Export, Freigabe und Widerruf bestanden.
