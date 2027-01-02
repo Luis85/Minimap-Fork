@@ -8,7 +8,7 @@
 
 **Blocked by:** agenten-zugriff/79
 
-Verwandt: agenten-zugriff/79 (Eventkatalog), agent-experience/03 (knappe Suche), agenten-zugriff/84 (`session.ended` kommt nicht an)
+Verwandt: agenten-zugriff/79 (Eventkatalog), agent-experience/03 (knappe Suche), agenten-zugriff/84 (`session.ended` kommt nicht an), agenten-zugriff/81 (verknüpft Operationen und Ereignisse), 565 (Repositorys in denselben Einstellungen)
 
 ## Anlass
 
@@ -24,17 +24,19 @@ Wunsch des Nutzers, aufgenommen von codex-2 am 02.01.2027: nach Aufnahme des Eve
 
 ## Abnahmekriterien
 
-- [ ] Die Einstellungen am Handy zeigen zwei Links; jeder öffnet eine Ansicht, aus der man zurückkommt, ohne die Einstellungen neu zu suchen.
+- [ ] Die Einstellungen am Handy zeigen zwei Einträge, „Operationen“ und „Ereignisse“, je mit einem Satz, wozu er gut ist; jeder öffnet eine Ansicht, aus der man zurückkommt, ohne die Einstellungen neu zu suchen.
   - Prüfung: standard · Komponententest · Bild bei 390 und 320 px
-- [ ] Jede Operation und jedes Ereignis aus den Definitionen steht genau einmal da, mit Satz und nötigem Recht beziehungsweise Gruppe und Bereich.
+- [ ] Jede Operation und jedes Ereignis aus den Definitionen steht genau einmal da, mit Zweck und Angaben; bei einer Operation auch die nötige Rechtestufe als Wort und ob dieses Gerät sie hat, bei einem Ereignis Gruppe und Bereich.
   - Prüfung: critical · Test gegen die Definitionen
-- [ ] Eine Suche grenzt beide Ansichten ein; ohne Treffer steht das als Satz da.
+- [ ] Eine Suche nach Name und Zweck grenzt beide Ansichten ein; ohne Treffer steht das als Satz da.
   - Prüfung: standard · Komponententest
-- [ ] Keine der Ansichten kann etwas ausführen oder abonnieren, und ein Gerät ohne Recht sieht nicht mehr als heute.
+- [ ] Keine der Ansichten kann etwas ausführen, abonnieren oder ein Recht ändern, und ein Gerät ohne Recht sieht nicht mehr als heute.
   - Prüfung: critical · Test mit einem Gerät je Recht
-- [ ] Alle Texte kommen auf Deutsch und Englisch aus dem Katalog.
+- [ ] Alle Texte der Ansicht kommen auf Deutsch und Englisch aus dem Katalog. Liegen Beschreibungen nur in einer Sprache vor, steht das da.
   - Prüfung: standard · Regeltest
 
 ## Comments
 
 - 2027-01-02, angelegt von der Inbox der Factories. codex-2 bereitet vor; Bau erst nach Fork #30 und #45.
+- 2027-01-02, Product Manager: Kriterien ergänzt. Rang: nach dem Factory-Ziel und 0.1.0.
+- 2027-01-02, codex-2: erstellt einen klickbaren Entwurf, Einstellungen → Agenten-API → zwei Kataloge.
