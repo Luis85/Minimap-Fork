@@ -153,6 +153,7 @@ nordlicht(({ openProject }) => {
           expect(snapshot.sessions[0].links.tickets).toEqual([{ feature: 'alpha', number: '02', name: '02-zwei' }])
           expect(JSON.stringify(snapshot)).not.toContain('.scratch')
           expect(JSON.stringify(snapshot)).not.toContain('toolStats')
+          expect(JSON.stringify(snapshot)).not.toContain('mcp__')
         })
 
         await test.step('Vom Feature über das Ticket zur Session und mit Alt+← zurück', async () => {

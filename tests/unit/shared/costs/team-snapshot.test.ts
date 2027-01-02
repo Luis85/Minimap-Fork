@@ -34,7 +34,9 @@ function input(fields: Partial<CostDataInput> = {}): CostDataInput {
         metrics: costMetrics({
           changedFiles: ['src/geheim.ts', 'docs/a.md'],
           prs: [{ number: 7, url: 'https://example.com/pr/7' }],
-          tools: { Read: 3 }
+          tools: { Read: 3 },
+          failedTools: { Read: 1 },
+          reported: { kind: 'own', metrics: { toolMs: 234, linesAdded: 12 } }
         })
       }),
       sessionUsage('b', { own: dayBuckets('claude-x', ['2026-12-17', 5, 1]) })
@@ -135,13 +137,22 @@ describe('Momentaufnahme schreiben (kosten/09)', () => {
       writtenAt: '2026-12-19T10:00:00.000Z'
     })
     const a = written.sessions.find((one) => one.sessionId === sid('a'))!
-    expect(a.metrics).toMatchObject({ changedFiles: 2, prs: 1, tools: { Read: 3 } })
+    expect(a.metrics).toMatchObject({ changedFiles: 2, prs: 1 })
+    expect(a.metrics.tools).toEqual({})
+    expect(a.metrics.failedTools).toEqual({})
+    expect(a.metrics.reported).toEqual({ kind: 'own', metrics: { linesAdded: 12 } })
     expect(a.startedAt).toBe('2026-12-18T09:00:00Z')
     const text = JSON.stringify(written)
     expect(text).not.toContain('geheim')
     expect(text).not.toContain('example.com')
     expect(text).not.toContain('.scratch/')
     expect(text).not.toContain('transcriptMissing')
+  })
+
+  it('liest bestehende Teamdateien mit der früheren Werkzeugzählung', () => {
+    const previous = ownSnapshot()
+    previous.sessions[0]!.metrics.tools = { Read: 3 }
+    expect(readTeamSnapshot(JSON.stringify(previous))?.sessions[0]?.metrics.tools).toEqual({ Read: 3 })
   })
 
   it('lässt Sessions ohne Verbrauch weg: ohne Tokens und ohne gemeldeten Betrag', () => {
