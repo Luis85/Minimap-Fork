@@ -1,3 +1,4 @@
+import { jpegAvatar } from '@tests/fakes/avatar'
 import { jsonInbox } from '@src/main/adapters/app-data/inbox-profile'
 import { randomUUID } from 'node:crypto'
 import { mkdir, mkdtemp, realpath, rm, writeFile, readFile } from 'node:fs/promises'
@@ -304,7 +305,7 @@ describe('Zustellung über den gemeinsamen Anspruch', () => {
       await profile()
       const path = join(root, '.minimap', 'agents', 'reviewer.md')
       const previous = await readFile(path, 'utf8')
-      const avatar = 'data:image/jpeg;base64,/9j/2Q=='
+      const avatar = jpegAvatar
       await writeFile(path, previous.replace('name:', 'avatar: ' + avatar + '\nname:'))
       const post = await publish()
       let open: InboxConnection | undefined

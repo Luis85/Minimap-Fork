@@ -4,10 +4,10 @@ import { is } from 'valibot'
 import AgentAvatarPicker from '@src/renderer/src/agent-avatars/AgentAvatarPicker.vue'
 import AvatarImage from '@src/renderer/src/agent-avatars/AvatarImage.vue'
 import { makeAvatar, maxBytes } from '@src/renderer/src/agent-avatars/image'
-import { agentAvatarSchema, avatarLimit, avatarPrefix } from '@src/shared/agent-profiles/avatar'
+import { agentAvatarSchema, avatarLimit } from '@src/shared/agent-profiles/avatar'
 import { deferred } from '@tests/support/deferred'
+import { jpegAvatar as jpeg } from '@tests/fakes/avatar'
 
-const jpeg = avatarPrefix + '/9j/2Q=='
 const props = { language: 'de', name: 'Ada Lovelace' } as const
 const file = new File(['bild'], 'picture.png', { type: 'image/png' })
 afterEach(() => {

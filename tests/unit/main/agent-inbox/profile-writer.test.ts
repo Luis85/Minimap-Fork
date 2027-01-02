@@ -1,3 +1,4 @@
+import { jpegAvatar } from '@tests/fakes/avatar'
 import { jsonInbox } from '@src/main/adapters/app-data/inbox-profile'
 import { createRoleAuthority } from '@src/main/agent-inbox/role-authority'
 import { createAppData } from '@src/main/adapters/app-data'
@@ -49,10 +50,11 @@ describe('Agentenprofile schreiben', () => {
         fields: { ...plain, body, avatar }
       })
     expect(await save('https://example.org/foto.jpg')).toEqual({ reason: 'invalid-fields' })
-    expect(await save('data:image/jpeg;base64,/9j/' + 'A'.repeat(8192), 'a'.repeat(60_000))).toEqual({
+    expect(await save('data:image/jpeg;base64,/9j/2Q==')).toEqual({ reason: 'invalid-fields' })
+    expect(await save(jpegAvatar, 'a'.repeat(65_100))).toEqual({
       reason: 'too-large'
     })
-    expect(await save('wave', 'a'.repeat(60_000))).toEqual({ ok: true, id: 'code-pruefer' })
+    expect(await save('wave', 'a'.repeat(65_100))).toEqual({ ok: true, id: 'code-pruefer' })
     const read = await readAgentProfile(environmentFiles, root, 'code-pruefer')
     expect(read).toMatchObject({ profile: { avatar: 'wave' } })
   })

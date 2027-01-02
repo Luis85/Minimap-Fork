@@ -1,4 +1,6 @@
-import { avatarLimit, avatarPrefix } from '../../../shared/agent-profiles/avatar'
+/** Schneidet lokale Profilbilder zu und zeichnet die geprüften JPEG-Daten aus dem Projekt auf Desktop und Handy. */
+import { avatarEdge } from '../../../shared/agent-profiles/avatar-jpeg'
+import { avatarBytes } from '../../../shared/agent-profiles/avatar'
 
 export const types = ['image/jpeg', 'image/png', 'image/webp']
 export const maxBytes = 10 * 1024 * 1024
@@ -10,7 +12,7 @@ export async function makeAvatar(file: File): Promise<string | undefined> {
   try {
     const canvas = document.createElement('canvas')
     const edge = Math.min(bitmap.width, bitmap.height)
-    for (const size of [160, 112, 80]) {
+    for (const size of [avatarEdge, 112, 80]) {
       canvas.width = canvas.height = size
       const context = canvas.getContext('2d')
       if (!context) return
@@ -19,7 +21,7 @@ export async function makeAvatar(file: File): Promise<string | undefined> {
       context.fillRect(0, 0, size, size)
       context.drawImage(bitmap, (bitmap.width - edge) / 2, (bitmap.height - edge) / 2, edge, edge, 0, 0, size, size)
       const image = canvas.toDataURL('image/jpeg', 0.8)
-      if (image.startsWith(avatarPrefix) && image.length <= avatarLimit) return image
+      if (avatarBytes(image)) return image
     }
     return undefined
   } finally {
@@ -29,7 +31,8 @@ export async function makeAvatar(file: File): Promise<string | undefined> {
 
 /** Desktop erlaubt blob:, das Handy data:. Auf beiden liest der Bilddecoder dieselben Bytes. */
 export async function paintAvatar(canvas: HTMLCanvasElement, value: string) {
-  const bytes = Uint8Array.from(atob(value.slice(avatarPrefix.length)), (c) => c.charCodeAt(0))
+  const bytes = avatarBytes(value)
+  if (!bytes) return false
   const bitmap = await createImageBitmap(new Blob([bytes], { type: 'image/jpeg' }))
   try {
     const context = canvas.getContext('2d')
