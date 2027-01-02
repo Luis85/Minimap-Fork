@@ -281,6 +281,8 @@ export interface WorkflowSnapshot {
   doneInMain?: string[] | undefined
   /** Die Ordner der Worktrees, deren Tickets in diesem Stand mitzählen; ohne Angabe nur der Hauptordner. */
   worktrees?: string[] | undefined
+  /** Ein Worktree ließ sich nicht oder nur zum Teil lesen: Was hier fehlt, kann dort liegen. */
+  worktreesUnread?: boolean | undefined
   /** Die Folge einzelner Tickets aus dem Hauptordner; fehlt, solange niemand geordnet hat oder nur ein Feature gefragt ist. */
   ticketOrder?: TicketOrder | undefined
 }

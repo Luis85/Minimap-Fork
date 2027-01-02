@@ -69,3 +69,10 @@ Regeln:
   - **Lokal** (Linux): Typen, `quality:change`, `quality:static` und `check:push` bestanden. `check:fast` über alle betroffenen Tests: 43 272 bestanden, 82 rot. 81 davon sind auf dem Ausgangspunkt `5115a0e47c` genauso rot (root und altes Git), der letzte (`AgentChats`, Zeitgrenze unter Last) ist einzeln grün. E2E, ganze erste Stufe (284 Fälle): 6 rot, dieselben 6 auf dem Ausgangspunkt.
   - **Grenze:** Nennt Git nicht jeden Worktree, kann ein Ticket, das es nur dort gibt, beim Ordnen herausfallen; die Antwort nennt es unter `dropped`.
   - **Nicht geprüft:** macOS und Windows; der Hinweis in der laufenden App nur als Komponententest.
+
+**2. Januar 2027, nach der unabhängigen Durchsicht:** kein P1, zwei P2, vier P3.
+
+- **Behoben (P2):** Beim Ordnen fiel ein Ticket heraus, das nur gerade nicht lesbar war, weil es in einem Worktree liegt, der sich nicht oder nur zum Teil lesen ließ, oder weil `.minimap/workflow.json` unlesbar war. Es bleibt jetzt in der Folge. Zwei neue Tests, ohne die Korrektur rot.
+- **Beschrieben (P2):** Teilen sich zwei Tickets eines Bereichs eine Nummer, meint der Eintrag beide, auch wenn eines erledigt ist. Das steht jetzt im ADR und in `docs/agents/issue-tracker.md`.
+- **Behoben (P3):** Ordnen verwirft nicht mehr die Merkstände aller Worktrees. Der Skill `ready-for-orchestrator` nennt die Folge.
+- **Offen (P3):** Eine von Hand geschriebene Zeile, die kein Ticket nennt, wird ohne Meldung übersprungen und fällt beim nächsten Ordnen heraus.

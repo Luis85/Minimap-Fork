@@ -57,8 +57,10 @@ export async function saveTicketOrder(
   const before = await readTicketOrder(files, environment)
   if (before.problem) return { kind: 'unreadable' }
   if (before.revision !== revision) return { kind: 'changed' }
-  const { snapshot, worktreesKnown } = await read(environment)
-  const { kept, dropped } = orderedForBoard(wanted, snapshot, worktreesKnown)
+  const { snapshot, worktreesKnown, configKnown } = await read(environment)
+  // Ohne die Konfiguration steht der Ordner der Tickets nicht fest: Dann sagt keines der gelesenen, was erledigt ist.
+  const board = configKnown ? snapshot : { ...snapshot, tickets: [] }
+  const { kept, dropped } = orderedForBoard(wanted, board, worktreesKnown && configKnown)
   // Ändert jemand außerhalb von Minimap die Datei bis hierher, merkt es `expect`.
   const result = writeOutcome(await write(files, environment, kept, before), TICKET_ORDER_PATH)
   if (result.kind === 'saved') return { kind: 'saved', order: { tickets: kept, revision: result.version }, dropped }

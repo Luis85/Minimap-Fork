@@ -52,10 +52,8 @@ export async function readBoard(
       return undefined
     }
   })
-  return mergeWorktreeSnapshots(
-    main,
-    copies.filter((copy) => copy !== undefined)
-  )
+  const read = copies.filter((copy) => copy !== undefined)
+  return mergeWorktreeSnapshots(main, read, read.length === copies.length)
 }
 
 /** Der Text des Tickets `entry` unter `base`, wie das Board ihn vergleicht; `undefined`: keine lesbare Datei. */

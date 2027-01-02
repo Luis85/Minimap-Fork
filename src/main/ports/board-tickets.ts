@@ -23,6 +23,8 @@ interface BoardReading {
   snapshot: WorkflowSnapshot
   /** Kannte das Board die Worktrees der Umgebung? Nicht, wenn Git sie nicht nennen konnte; dann ist `snapshot` der Hauptordner allein. */
   worktreesKnown: boolean
+  /** `false`: `.minimap/workflow.json` ist da und taugt nicht; vielleicht liegen die Tickets woanders als in `snapshot`. */
+  configKnown: boolean
 }
 
 export interface BoardTickets {

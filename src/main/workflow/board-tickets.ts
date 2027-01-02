@@ -13,7 +13,7 @@ import type { BoardTickets } from '../ports/board-tickets'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { WindowRegistry } from '../ports/window-registry'
 import { queueKey, type Board, type BoardWrite } from './board'
-import { workflowConfigOf } from './follow'
+import { workflowConfigOf, workflowState } from './follow'
 import { readTicketOrder, saveTicketOrder } from './ticket-order'
 import { createTicket, updateTicket } from './write-ticket'
 
@@ -33,7 +33,7 @@ export const boardWriteOf = async (parts: BoardWriteParts, environmentPath: Abso
 })
 
 export interface BoardTicketsParts extends BoardWriteParts {
-  board: Pick<Board, 'state' | 'read'> & { watch: Pick<Board['watch'], 'refresh'> }
+  board: Pick<Board, 'state' | 'read'> & { watch: Pick<Board['watch'], 'refresh' | 'ticketsSame'> }
   registry: Pick<WindowRegistry, 'environmentPages'>
   /** Wie Ordner verglichen werden: Ein Aufrufer ohne Fenster kann die Umgebung anders schreiben als ihr Fenster. */
   pathPlatform: PathPlatform
@@ -67,9 +67,10 @@ export function createBoardTickets(parts: BoardTicketsParts): BoardTickets {
   const looked = (environment: AbsolutePath) => lookedFolder(parts, environment)
   async function read(environment: AbsolutePath) {
     const folder = await looked(environment)
-    const config = await workflowConfigOf(parts, folder)
+    const { config, problem } = await workflowState(parts, folder)
     const snapshot = await board.read(folder, config.root)
-    return { config, snapshot, worktreesKnown: board.state.worktreesKnown?.(folder) ?? false }
+    const worktreesKnown = board.state.worktreesKnown?.(folder) ?? false
+    return { config, snapshot, worktreesKnown, configKnown: !problem }
   }
   return {
     read,
@@ -79,8 +80,8 @@ export function createBoardTickets(parts: BoardTicketsParts): BoardTickets {
       const result = await board.state.serially(queueKey(folder, TICKET_ORDER_PATH), () =>
         saveTicketOrder({ files: parts.files, read }, folder, tickets, revision)
       )
-      // Auch ohne Schreiben: Wer dem Board folgt, sieht dann den Stand, an dem es lag.
-      board.watch.refresh(folder)
+      // Auch ohne Schreiben: Wer dem Board folgt, sieht dann den Stand, an dem es lag. Kein Ticket hat sich geändert.
+      board.watch.ticketsSame(folder)
       return result
     },
     config: (environment) => workflowConfigOf(parts, knownFolder(parts, environment)),

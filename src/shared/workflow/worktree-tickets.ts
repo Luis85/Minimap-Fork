@@ -181,18 +181,25 @@ function joinTruncations(snapshots: readonly WorkflowSnapshot[]): BoardTruncatio
   }
 }
 
+/** Ein Worktree ohne den Basisordner ist gewöhnlich und hat dort nichts zu lesen. */
+const isPartlyRead = ({ problem, unreadable }: WorkflowSnapshot): boolean =>
+  unreadable.length > 0 || (problem !== undefined && problem !== 'missing')
+
 /**
  * Der Stand des Boards aus dem Hauptordner und den Worktrees: Tickets nach
  * `chooseCopies`, Features des Hauptordners und dazu die, die es nur in einem
  * Worktree gibt, und welche Fassungen aus einem Worktree im Hauptordner erledigt
  * sind (`doneInMain`). Weggelassenes (`truncated`) zählt aus beiden. Basisordner, Problem und Unlesbares kommen aus dem
- * Hauptordner. Ohne Worktrees derselbe Stand.
+ * Hauptordner. War ein Worktree nicht oder nur zum Teil lesbar (`allRead`: keiner fiel schon beim Lesen ganz aus), sagt
+ * es `worktreesUnread`. Ohne Worktrees derselbe Stand.
  */
 export function mergeWorktreeSnapshots(
   main: WorkflowSnapshot,
-  copies: readonly { worktree: BoardWorktree; snapshot: WorkflowSnapshot }[]
+  copies: readonly { worktree: BoardWorktree; snapshot: WorkflowSnapshot }[],
+  allRead = true
 ): WorkflowSnapshot {
-  if (copies.length === 0) return main
+  const worktreesUnread = !allRead || copies.some(({ snapshot }) => isPartlyRead(snapshot))
+  if (copies.length === 0) return worktreesUnread ? { ...main, worktreesUnread } : main
   const tickets = chooseCopies(
     main.tickets,
     copies.map(({ worktree, snapshot }) => ({ worktree, tickets: snapshot.tickets }))
@@ -212,6 +219,7 @@ export function mergeWorktreeSnapshots(
     features,
     tickets,
     ...(truncated && { truncated }),
+    ...(worktreesUnread && { worktreesUnread }),
     doneInMain: doneInMain(main.tickets, tickets),
     worktrees: copies.map(({ worktree }) => worktree.path)
   }

@@ -134,6 +134,16 @@ describe('Stand des Boards mit Worktrees', () => {
     expect(merged.root).toBe('.scratch')
   })
 
+  it('sagt, wenn ein Worktree nicht oder nur zum Teil lesbar war; ohne Basisordner ist er es ganz (workflow-board/101)', () => {
+    const merged = (fields: Partial<typeof main>) =>
+      mergeWorktreeSnapshots(main, [{ worktree, snapshot: { ...copy, ...fields } }])
+    expect(merged({})).not.toHaveProperty('worktreesUnread')
+    expect(merged({ problem: 'missing' })).not.toHaveProperty('worktreesUnread')
+    expect(merged({ problem: 'unreadable' }).worktreesUnread).toBe(true)
+    expect(merged({ unreadable: ['.scratch/neu/issues/02-x.md'] }).worktreesUnread).toBe(true)
+    expect(mergeWorktreeSnapshots(main, [], false)).toEqual({ ...main, worktreesUnread: true })
+  })
+
   it('sagt, was im Hauptordner oder in einem Worktree weggelassen ist (BOARD67-5)', () => {
     const merged = (a: Partial<typeof main>, b: Partial<typeof main>) =>
       mergeWorktreeSnapshots({ ...main, ...a }, [{ worktree, snapshot: { ...copy, ...b } }])

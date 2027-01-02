@@ -189,7 +189,7 @@ export function createBoard({
       boardConfig ? (await workflowConfigOf({ boardConfig, files }, environment)).root : DEFAULT_ROOT
   })
   const copies = createWorktreeCopies(watch.markOf)
-  sessions?.onSaved(watch.sessionsSaved)
+  sessions?.onSaved(watch.ticketsSame)
   return {
     state,
     watch,

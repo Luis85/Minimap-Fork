@@ -140,6 +140,7 @@ describe('Was beim Ordnen in die Datei kommt', () => {
     ['das Board unlesbar ist', { problem: 'unreadable' as const }, true],
     ['das Board nicht alle Tickets dieses Bereichs zeigt', { truncated: { features: false, ticketsOf: ['a'] } }, true],
     ['das Board nicht alle Bereiche zeigt', { truncated: { features: true, ticketsOf: [] } }, true],
+    ['ein Worktree nicht ganz lesbar war', { worktreesUnread: true }, true],
     ['die Worktrees unbekannt sind', {}, false]
   ])('nichts geht verloren, solange %s', (_name, fields, complete) => {
     expect(orderedForBoard(['a/01'], board(fields), complete)).toEqual({ kept: ['a/01'], dropped: [] })

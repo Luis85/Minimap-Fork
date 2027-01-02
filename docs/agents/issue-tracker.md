@@ -249,10 +249,10 @@ Tickets that someone put in order across all features (workflow-board/101, ADR 0
 ```
 
 - `version`: the format, currently `1`. Without it the file counts as version 1.
-- `tickets`: one ticket per line, first one first, as `<area>/<NN>`: the folder name of the feature and the number of the ticket (`07` and `7` are the same). A ticket named twice counts at its first place. Keys Minimap does not know are kept.
+- `tickets`: one ticket per line, first one first, as `<area>/<NN>`: the folder name of the feature and the number of the ticket (`07` and `7` are the same). If two tickets of an area share a number, the line means both, even when one of them is done; give one its own number. A ticket named twice counts at its first place. Keys Minimap does not know are kept.
 - **Only the file in the main folder counts**, the folder opened in Minimap. A version in a worktree or on a ticket branch changes nothing; do not edit it there.
 - **It says what comes first, never who works on it.** No states, no names. Whoever builds a ticket does not write this file; a ticket is claimed on the ticket itself.
-- Done, archived and missing tickets are skipped, also after an area was renamed, and so is a line that names no ticket. Reading never writes. They leave the file the next time someone orders.
+- Done, archived and missing tickets are skipped, also after an area was renamed, and so is a line that names no ticket. Reading never writes. They leave the file the next time someone orders. A ticket that only cannot be read right now stays, also when its worktree or `workflow.json` cannot be read.
 - Every change names the revision it was read at (`minimap board ticket-order`, then `minimap board order-tickets`). If the file changed since, was created or is gone, nothing is written. By hand, edit it in the main folder; Minimap follows.
 - A file that cannot be read or has a newer `version` is never overwritten. Then the order by epic, feature and number applies, and the Feature Backlog says why.
 - Minimap writes the file but does not commit it. Another computer or a cloud session sees the order only after commit and push.

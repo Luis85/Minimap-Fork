@@ -26,7 +26,7 @@ Apply every rule to every open ticket of the area:
 - **Type** is `task` or `bug`; the Autopilot takes only these. Other types (`prototype`, research) go to a person.
 - **What to build** and a `Plan:` line that names the decisions it relies on.
 - **Criteria** each checkable by an agent from code, tests or commands, and buildable on the code that will exist once its blockers are done. A criterion only a person can judge (look and feel, a real device, an account) moves to a manual check under `## Comments` or makes the ticket `ready-for-human`.
-- **Blocked by** complete, including tickets of other areas (`<area>/NN`). The Autopilot takes the smallest number first among unblocked tickets, so numbers follow the build order.
+- **Blocked by** complete, including tickets of other areas (`<area>/NN`). Among unblocked tickets the Autopilot takes those in `.minimap/ticket-order.json` first, in that order, then the smallest number, so numbers follow the build order.
 - **Size**: one session can finish it with a green check. Split a ticket that cannot.
 - **No open question** in the ticket or in the parts of the spec it names.
 
@@ -62,4 +62,4 @@ Done when: the commit exists, the user knows on which branch the tickets wait, a
 
 ## 6. Report
 
-Name the PR you labelled `autopilot` (or that there is none), the order the Autopilot will take the handed-over tickets (unblocked first, then smallest number), which tickets wait on blockers and which, what stays with a person, and whether the Autopilot is switched on (button "Autopilot" in "Alle Sessions").
+Name the PR you labelled `autopilot` (or that there is none), the order the Autopilot will take the handed-over tickets (unblocked first, then the order in `.minimap/ticket-order.json`, then smallest number), which tickets wait on blockers and which, what stays with a person, and whether the Autopilot is switched on (button "Autopilot" in "Alle Sessions").

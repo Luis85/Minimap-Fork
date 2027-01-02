@@ -172,7 +172,7 @@ function watchEnvironment(
       board.emit(restored === undefined ? 'touched' : { restored })
     },
     markOf: (worktree: string): FolderMark => folders?.markOf(worktree),
-    sessionsSaved: (): void => board.emit('touched'),
+    ticketsSame: (): void => board.emit('touched'),
     worktreesChanged(): void {
       folders?.followWorktrees()
       board.emit('touched')
@@ -251,10 +251,11 @@ export function createBoardWatch(sources: Omit<BoardWatchParts, 'worktreeTouched
     /** Nach einem eigenen Schreiben neu lesen, statt auf den Wächter zu warten. */
     refresh: (environment: AbsolutePath, restored?: string): void => environments.get(environment)?.refresh(restored),
     /**
-     * Nur was dieser Rechner über Sessions weiß, ist neu; es steht in keiner Datei. Mit `refresh` läse jede startende
-     * Session alle Worktrees neu, und die App stockte so lange (remote-control/313).
+     * Neu ist nur, was nicht in den Tickets steht: was dieser Rechner über Sessions weiß, oder die Folge einzelner
+     * Tickets. Mit `refresh` läse jede startende Session alle Worktrees neu, und die App stockte so lange
+     * (remote-control/313).
      */
-    sessionsSaved: (environment: AbsolutePath): void => environments.get(environment)?.sessionsSaved(),
+    ticketsSame: (environment: AbsolutePath): void => environments.get(environment)?.ticketsSame(),
     /** Wie `refresh`, für die Umgebung, die diese Verbindung zeigt. */
     refreshWorkflow(connection: Pick<Connection, 'id'>): void {
       for (const [environment, all] of speakers) {

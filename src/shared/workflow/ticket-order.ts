@@ -86,7 +86,7 @@ export function ticketOrderText(tickets: readonly string[], previous?: string): 
  */
 export function orderedForBoard(
   wanted: readonly string[],
-  { tickets, unreadable, truncated, doneInMain = [], problem }: WorkflowSnapshot,
+  { tickets, unreadable, truncated, doneInMain = [], problem, worktreesUnread }: WorkflowSnapshot,
   complete = true
 ): { kept: string[]; dropped: string[] } {
   const done = new Set(doneInMain)
@@ -95,7 +95,7 @@ export function orderedForBoard(
   const open = new Set(tickets.filter((ticket) => !finished(ticket)).map(keyOf))
   const over = new Set(tickets.map(keyOf))
   const unread = new Set(unreadable.flatMap((path) => ticketLocation(path) ?? []).map(keyOf))
-  const unsure = !complete || !!problem || !!truncated?.features
+  const unsure = !complete || !!worktreesUnread || !!problem || !!truncated?.features
   const stays = (entry: string): boolean => {
     const key = entryKey(entry)
     if (open.has(key) || unread.has(key)) return true

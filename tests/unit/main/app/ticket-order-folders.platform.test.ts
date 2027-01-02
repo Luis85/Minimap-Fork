@@ -70,6 +70,16 @@ describe('Hauptordner und Worktree', () => {
     expect((await board.read(main)).snapshot.ticketOrder).toBeUndefined()
   })
 
+  it('ein Ticket, das gerade nur unlesbar im Worktree liegt, bleibt in der Folge', async () => {
+    const { main, worktree, board } = setup({ [FILE]: orderFile('a/03', 'a/01') })
+    const broken = join(worktree, '.scratch/a/issues/03-t.md')
+    writeFileSync(broken, Buffer.from([0, 255, 254, 0]))
+    expect((await board.read(main)).snapshot.tickets.map(({ number }) => number)).not.toContain('03')
+    const { tickets, revision } = await board.order(main)
+    expect(await board.saveOrder(main, tickets, revision)).toMatchObject({ kind: 'saved', dropped: [] })
+    expect((await board.order(main)).tickets).toEqual(['a/03', 'a/01'])
+  })
+
   it('wer im Worktree arbeitet, meint den Hauptordner', () => {
     const { main, worktree } = setup({})
     const places = { environments: [main], rootsOf: () => [worktree] }

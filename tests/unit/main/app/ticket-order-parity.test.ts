@@ -93,6 +93,13 @@ describe.each(faces)('Der Vertrag über %s', (face) => {
   })
 })
 
+it('ist die Konfiguration unlesbar und damit der Ordner der Tickets unklar, fällt kein Ticket heraus', async () => {
+  const files = { ...FILES, [REPO_CONFIG_PATH]: '<<<<<<< HEAD\n{}\n', [FILE]: orderFile('weg/01', 'a/03', 'a/01') }
+  const world = await boardWriters(files, { worktrees: [] })
+  const { tickets, revision } = await read(world)
+  expect(await save(world, tickets, revision)).toMatchObject({ tickets: ['weg/01', 'a/03', 'a/01'], dropped: [] })
+})
+
 describe('Zwei Geräte ordnen zugleich', () => {
   it.each([
     ['zum ersten Mal', FILES],
