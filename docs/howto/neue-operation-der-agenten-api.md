@@ -231,6 +231,12 @@ Ein Aufrufer ohne die Stufe bekommt in jedem Fall den Grund des Registers, etwa 
 
 Ab Version 1.28 liest `minimap files read --path README.md --json` eine Datei der eigenen Umgebung. `minimap files watch --path README.md --json` liefert zuerst denselben Stand und danach Änderungen. Für einen Ordner gibt es `minimap files watch-folder --path src --json`, für Dateinamen und Text `files.search` und `files.search-text`. Strg+C beendet nur das jeweilige Abonnement. Bei einer Lücke im Suchstrom die Suche wiederholen. Die Stufe `see` genügt. Die Vorschau im Fenster braucht `view` und darf von außen nur dieselbe Datei aktualisieren. Eigene Entwürfe und einmalige Freigaben für Bildquellen bleiben beim Besitzer.
 
+Ab Version 1.29 legt `minimap files save '{"path":"Plan.md","text":"Anfang","expectedHash":null}' --json` eine neue Datei an. Für Änderungen den Hash des geladenen Stands mitsenden. Bei `changed` den Stand erneut lesen und die Änderungen abgleichen. Nur ein bewusstes `overwrite: true` übergeht den Vergleich. `historyFailed` bedeutet, dass die Datei gespeichert wurde, die automatische lokale Fassung aber fehlt.
+
+`minimap files history-list --path Plan.md --json` und `files.history-open` benötigen `see`. Alle Änderungen brauchen `control` im betroffenen Ordner. `files.history-restore` sichert den aktuellen Text und liefert die gewählte Fassung zurück. Erst `files.save` schreibt sie ins Dokument. `files.delete` fragt nicht nach. Ohne `permanent` bleibt ein Eintrag bei fehlendem Papierkorb erhalten.
+
+PNG und Dokumentbilder als Base64 in `data` senden. Bei Dokumentbildern heißt der Zielordner `directory`. Bei Prüfnotizen bestimmt der Aufrufer die Rolle. Ein Minimap-Agent darf nur den Status auf `review` setzen.
+
 ## Der Katalog nennt sie von selbst
 
 `catalog.list` und `catalog.describe` (agenten-zugriff/39, `src/main/agent-api/catalog/handlers.ts`, Stufe Ansicht) lesen eine neue Operation aus ihrem Eintrag; zu tun ist nichts. `catalog.list` nennt Kennung, Beschreibung, Art, Wirkung, verlangte Stufe und die vier Merkmale, `catalog.describe --operation <kennung>` dazu die Schemas wie in `tools/list` und jeden Grund mit seiner Klasse. Welche Operationen es für den Aufrufer gibt, entscheidet nur `gate.available`; seine Stufe filtert nicht. Eine Kennung, die es für ihn nicht gibt, ist `not-found`, gleich ob sie unbekannt ist, nur eigenen Läufen gehört oder ihre Erweiterung aus ist.
