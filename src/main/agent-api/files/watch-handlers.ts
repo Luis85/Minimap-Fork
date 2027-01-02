@@ -25,6 +25,14 @@ function windowOf(caller: CallerInEnvironment, requested: string | undefined) {
   return isOwner(caller) && 'window' in caller ? (caller.window ?? requested) : requested
 }
 
+function sameDocument(
+  shown: { root: AbsolutePath; entry: EntryPath; ticketCopy: boolean } | undefined,
+  environment: AbsolutePath,
+  path: EntryPath
+) {
+  return shown?.root === environment && shown.entry === path && !shown.ticketCopy
+}
+
 /** Auch zum einmaligen Lesen gilt der erste Stand der Vorschau, einschließlich der Rücksicht auf laufendes Schreiben. */
 async function readOnce(watching: FileWatching, path: EntryPath, signal: AbortSignal) {
   let stop = (): void => {}
@@ -144,9 +152,7 @@ export function fileWatchHandlers({
           if (path === undefined) return { reason: 'not-visible' }
           const blocked = await refused(target, path)
           if (blocked) return blocked
-          const shown = field.shown()
-          if (signal.aborted || shown?.root !== environment || shown.entry !== path || shown.ticketCopy)
-            return { reason: 'not-visible' }
+          if (signal.aborted || !sameDocument(field.shown(), environment, path)) return { reason: 'not-visible' }
           field.showAgain(follow)
         }
         return { ok: true, value: {} }

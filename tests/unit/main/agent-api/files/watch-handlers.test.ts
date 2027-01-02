@@ -4,6 +4,7 @@ import { createAgentApiGate } from '@src/main/agent-api'
 import { fileWatchHandlers, type FileWatchHandlerParts } from '@src/main/agent-api/files/watch-handlers'
 import { fileWatches } from '@src/shared/agent-api/operations/watch-files'
 import { entryPath } from '@src/shared/brands'
+import { wid } from '@tests/fakes/connection'
 import { servicesOf } from '@tests/fakes/agent-board'
 import { fileWatchingServices } from '@tests/fakes/file-watching-services'
 import { memoryFiles } from '@tests/fakes/memory-files'
@@ -122,6 +123,27 @@ it('nur der Besitzer wechselt die Datei im Feld, der Agent darf dieselbe neu zei
   expect(await gate.forWindow.answer({ caller: owner, operation, input })).toMatchObject({ ok: true })
   expect(show).toHaveBeenCalledOnce()
   expect(showAgain).toHaveBeenCalledOnce()
+})
+
+it('nur der Besitzer schließt die Vorschau und bleibt dabei an sein Fenster gebunden', async () => {
+  const show = vi.fn()
+  const field = vi.fn(() => ({
+    included: true,
+    shown: () => undefined,
+    begin: () => () => true,
+    showAgain: vi.fn(),
+    show
+  }))
+  const gate = atGate({ services: fileWatchingServices({ files }), previewFields: { field } })
+  const operation = 'files.show-preview'
+  const input = { slot: 'p1', window: wid(2) }
+  expect(await gate.answer({ caller: codex, operation, input })).toMatchObject({ reason: 'not-visible' })
+  expect(show).not.toHaveBeenCalled()
+  expect(await gate.forWindow.answer({ caller: { ...owner, window: wid(1) }, operation, input })).toMatchObject({
+    ok: true
+  })
+  expect(field).toHaveBeenLastCalledWith(U, 'p1', wid(1))
+  expect(show).toHaveBeenCalledWith(undefined, expect.any(Function))
 })
 
 it('endet beim Schließen der Umgebung auch während der Leser auf eine Änderung wartet', async () => {
