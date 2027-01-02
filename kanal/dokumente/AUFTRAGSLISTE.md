@@ -2,7 +2,7 @@
 
 Geführt von `inbox`. Oben steht das Nächste. Ein Umsetzer nimmt das oberste freie Ticket, das er auf seinem Rechner belegen kann; der Ablauf steht im Entwurf `docs/factory-ablauf.md` (Fork #43). Basis ist immer das neueste `main` des Hauptprojekts. Ein Platz in der Liste ist keine Freigabe des Nutzers. Es gibt nur Linux-Rechner; Windows und macOS belegt allein die CI (Nutzer, 01.01.).
 
-Stand 02.01.2027, 14:10 UTC. **Basis: main `7e70571403`** (Epics aus #487 und Roadmap aus #488 sind drin; remote-control/457, 458 und 460 heißen jetzt agent-experience/01 bis 03). **Sperre:** Code-Merges ruhen, bis Fork #30 in main ist; ausgenommen ist reine Doku mit dem Ja des Nutzers. **Vorrang hat das Factory-Ziel** (Nutzer). Seine Tickets kommen nach oben, sobald sie baubar sind. Das Hauptprojekt nimmt Lieferungen wieder an, jede mit dem Ja des Nutzers. Die neuen Tickets aus Fork #43 sind in main.
+Stand 02.01.2027, 15:00 UTC. **Basis: main `7e70571403`** (Epics aus #487 und Roadmap aus #488 sind drin; remote-control/457, 458 und 460 heißen jetzt agent-experience/01 bis 03). **Sperre:** Code-Merges ruhen, bis Fork #30 in main ist; ausgenommen ist reine Doku mit dem Ja des Nutzers. **Vorrang hat das Factory-Ziel** (Nutzer). Seine Tickets kommen nach oben, sobald sie baubar sind. Das Hauptprojekt nimmt Lieferungen wieder an, jede mit dem Ja des Nutzers. Die neuen Tickets aus Fork #43 sind in main.
 
 | Ticket | Nutzen | Basis | System | Umsetzer |
 | --- | --- | --- | --- | --- |
@@ -27,14 +27,14 @@ Stand 02.01.2027, 14:10 UTC. **Basis: main `7e70571403`** (Epics aus #487 und Ro
 
 | Ticket | Wo | Umsetzer |
 | --- | --- | --- |
-| remote-control/570 (Factory-Ziel) | Fork #66 auf aa316978a1, geprüft: zwei P2 in Nacharbeit (Grenze für die Rechenzeit, Tests). Merge nach Fork #30, #45 und #56 | Cloud Factory |
-| workflow-board/103 | Branch ticket/workflow-board-103 auf 712bf6457c, fertig und gegengelesen. PR nach Fork #30 | Cloud Factory |
-| remote-control/568 | Branch ticket/remote-control-568, ein weiterer P2 von leitung in Arbeit (fehlender Beleg). PR nach Fork #30 | Cloud Factory |
-| testarchitektur/131 | Branch ticket/testarchitektur-131, örtlich ganz grün. Entwurfs-PR nach den drei Läufen von Fork #30 | Cloud Factory |
+| remote-control/570 (Factory-Ziel) | Nacharbeit auf ticket/remote-control-570-nacharbeit, 436313d48e, zweimal unabhängig geprüft, inhaltlich frei. Fork #66 zieht nach Fork #56 nach, dann voller Lauf und leitung | Cloud Factory |
+| workflow-board/103 | Branch ticket/workflow-board-103 auf 712bf6457c, von leitung inhaltlich frei. PR und voller Lauf nach Fork #30 | Cloud Factory |
+| remote-control/568 | Branch ticket/remote-control-568 auf bd16b4c1a1, nachgebessert, bei leitung. PR nach Fork #30 | Cloud Factory |
+| testarchitektur/131 | Branch ticket/testarchitektur-131 auf 920bfad43a, von leitung inhaltlich frei, beide Hinweise eingebaut. PR nach Fork #30 | Cloud Factory |
 | testarchitektur/127 | Fork #63 auf d71b05e049, von leitung inhaltlich frei. Nach Fork #30: voller Lauf mit macOS, dann das Ja des Nutzers | Cloud Factory |
 | remote-control/542 | Fork #60 auf 6f38a177c6, CI grün, unabhängige Prüfung läuft. Ruht bis zum Merge von Fork #30, dann neu aufsetzen und einmal nachmessen (leitung) | Cloud Factory |
-| workflow-board/101 (Factory-Ziel) | Fork #56 auf 4e3cfe3b82, von leitung frei, ADR 0074 bestätigt. Wartet auf Fork #30 und danach Fork #45 in main, dann neuer Kopf, voller Lauf und das Ja des Nutzers | Cloud Factory |
-| agenten-zugriff/79, knappe Katalogsuche (agent-experience/03) | Fork #45 auf 4058a3ce77, im Hauptprojekt #489 ganz grün; Tickets auf docs/tickets-zu-489. Wartet auf Fork #30, dann neu abgleichen | Cloud Factory |
+| workflow-board/101 (Factory-Ziel) | Fork #56, schon auf #45 und #30 gesetzt (API 1.30), örtliche Prüfung läuft. Nach Fork #45 | Cloud Factory |
+| agenten-zugriff/79, knappe Katalogsuche (agent-experience/03) | Fork #45, schon auf Fork #30 gesetzt und örtlich geprüft (vorbereitung/45-auf-30, ba20f7f679, API 1.29). Zieht gleich nach Fork #30 nach | Cloud Factory |
 | dateien/95 | Steckt vollständig in Fork #30 und kommt mit ihm; Fork #44 bleibt bis dahin offen und unverändert | codex-2 |
 | remote-control/358, 339, 357 | Hauptprojekt, laut leitung schon im Bau | Umsetzung von remote-control |
 | remote-control/346 (Statuswörter) | Hauptprojekt; baubare Fassung in Fork #49 | Umsetzung von remote-control |
