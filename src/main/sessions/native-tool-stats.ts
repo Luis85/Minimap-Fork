@@ -145,6 +145,7 @@ function rawCall(
     turn: turn.commandId,
     ...(model && { model }),
     ...timing(call, at),
+    ...(call.tool.search && { search: call.tool.search }),
     id: JSON.stringify([turn.commandId, call.tool.actionId]),
     name: nameOf(call.tool, session.provider),
     status: outcome(call.tool)

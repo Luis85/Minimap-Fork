@@ -2,6 +2,7 @@
 import { isSessionServerTool, shownToolName } from '../../../shared/agent-api/session-tools'
 import { SESSION_SERVER_PREFIX } from '../../../shared/agent-api/session-server'
 import { MAIL_TOOL_NAMES } from '../../../shared/sessions/mail-tools'
+import { searchFacts } from '../../../shared/costs/search-facts'
 import { safeToolName } from '../../../shared/costs/tool-stats'
 import * as v from 'valibot'
 import { actionId, subject, tool, cwd } from '../../../shared/sessions/native-values'
@@ -72,7 +73,7 @@ const named = v.object({
   durationMs: v.nullish(v.pipe(v.number(), v.safeInteger(), v.minValue(0))),
   success: v.nullish(v.boolean()),
   error: v.nullish(v.unknown()),
-  result: v.nullish(v.object({ isError: v.optional(v.boolean()) }))
+  result: v.nullish(v.looseObject({ isError: v.optional(v.boolean()) }))
 })
 
 function registeredToolName(data: v.InferOutput<typeof named>, ownServer: boolean) {
@@ -93,12 +94,14 @@ function namedEvent(item: unknown, ownServer: boolean): Tool[] {
   const data = parsed.output
   const name = registeredToolName(data, ownServer)
   const failed = data.error != null || data.result?.isError || data.success === false
+  const search = !failed && searchFacts(name, data.result)
   return [
     {
       action: 'other',
       actionId: data.id,
       name,
       target: name,
+      ...(search && { search }),
       provenance: 'provider',
       status: failed ? 'failed' : status(data.status ?? 'unknown'),
       ...(data.durationMs != null && { durationMs: data.durationMs })

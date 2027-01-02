@@ -204,6 +204,7 @@ describe('Kernoperationen (agenten-zugriff/14)', () => {
       'project-kit.write',
       'project-kit.remove',
       'analytics.trace',
+      'catalog.at',
       'analytics.read',
       'analytics.snapshot',
       'analytics.describe',

@@ -91,9 +91,19 @@ describe('Durchsuchen', () => {
     const catalog = [plain, peek, follow]
     expect(await found(catalog, 'ECHO')).toEqual({
       operations: [{ ...catalogEntryOf(plain), ...publishedSchemasOf(plain) }],
-      more: []
+      more: [],
+      index: {
+        version: expect.stringMatching(/^v1-[a-f0-9]{16}$/),
+        mask: '7',
+        ranks: [1],
+        scores: [expect.any(Number)]
+      }
     })
-    expect(await found(catalog, 'nichts')).toEqual({ operations: [], more: [] })
+    expect(await found(catalog, 'nichts')).toEqual({
+      operations: [],
+      more: [],
+      index: { version: expect.stringMatching(/^v1-[a-f0-9]{16}$/), mask: '7', ranks: [], scores: [] }
+    })
     expect((await found(catalog, 'demo_peek')).operations.map(({ id }) => id)).toEqual(['demo.peek'])
   })
 

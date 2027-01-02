@@ -112,6 +112,7 @@ export const examples: Record<Id, readonly [Input, ...Input[]]> = {
   ],
   'core.status': [{}],
   'analytics.trace': [{ call: 'a'.repeat(64) }],
+  'catalog.at': [{ call: 'a'.repeat(64) }],
   'analytics.read': [{ section: 'daily', range: 7 }],
   'analytics.snapshot': [{ range: 7 }],
   'analytics.describe': [{}],

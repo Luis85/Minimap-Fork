@@ -186,6 +186,9 @@ export function toolDataset(data: DatasetSource, selection: ToolDatasetSelection
     filters: { group, session, selected },
     daily,
     calls: technical,
+    searches: technical.filter(
+      ({ name }) => name === 'mcp__minimap__search-catalog' || name === 'mcp__minimap__catalog-search'
+    ),
     agents: technical.map(({ sessionId, provider, id, at, actor, parent, task, turn, model, usage }) => ({
       sessionId,
       provider,

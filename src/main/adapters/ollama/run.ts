@@ -13,6 +13,7 @@ import type { PromptTextId } from '../../../shared/prompts/texts/ids'
 import type { OllamaModel } from '../../../shared/sessions/ollama'
 import type { NativeEvent } from '../../../shared/sessions/native-session'
 import type { NativeReason } from '../../../shared/sessions/native-values'
+import { searchFacts } from '../../../shared/costs/search-facts'
 import type { NativeToolCapture } from '../../ports/native-agent-provider'
 import type { ToolRegistry, ToolResult } from '../../ports/local-tools'
 import type {
@@ -186,7 +187,9 @@ async function callTool(
     text: string,
     preview?: Parameters<typeof finishedTool>[3]
   ) {
-    setup.emit({ kind: 'tool', tool: finishedTool(running, status, text, preview) })
+    const tool = finishedTool(running, status, text, preview)
+    const search = status === 'completed' && searchFacts(tool.name, text)
+    setup.emit({ kind: 'tool', tool: search ? { ...tool, search } : tool })
     capture(text)
   }
   setup.emit({ kind: 'tool', tool: running })
