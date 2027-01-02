@@ -30,7 +30,8 @@ it('die Operationen des Katalogs', () => {
     ...AGENT_OPERATIONS.filter(({ id }) => id.startsWith('canvas.')),
     ...AGENT_OPERATIONS.filter(({ id }) => id.startsWith('checks.')),
     ...interactionOperations,
-    ...AGENT_OPERATIONS.filter(({ id }) => id.startsWith('pull-requests.'))
+    ...AGENT_OPERATIONS.filter(({ id }) => id.startsWith('pull-requests.')),
+    ...AGENT_OPERATIONS.filter(({ id }) => id.startsWith('design-studio.'))
   ])
 })
 
