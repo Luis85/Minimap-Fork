@@ -15,6 +15,8 @@ export interface Merge {
   bereiche: string[]
   /** Ob er nur Dokumente, Tickets, Datensätze oder Skills ändert. */
   nurDoku: boolean
+  /** Ob er nur Dokumente, Tickets und Datensätze ändert, also nichts, was jemand benutzt, auch keine Skills. */
+  nurNotizen: boolean
   /** Der erste Absatz aus „Worum es geht“, leer ohne Beschreibung. */
   worum: string
   /** Die Zeile „Vorhaben“ der Beschreibung, leer ohne Angabe. */
@@ -58,6 +60,10 @@ function rolleVon(spalte: string, config: WorkflowConfig): Rolle {
   return rollen.find(([id]) => id === spalte)?.[1] ?? ''
 }
 
+/** Was die Spalte eines Tickets bedeutet. */
+export const rolleDes = (ticket: TicketStand, config: WorkflowConfig): Rolle =>
+  rolleVon(columnOf(ticket, config), config)
+
 interface Ausschnitt {
   merges: Merge[]
   offen: OffenerPr[]
@@ -66,6 +72,8 @@ interface Ausschnitt {
 }
 
 export interface Gruppe extends Ausschnitt {
+  /** Die ID des Epics, leer für die Bereiche ohne Epic. */
+  id: string
   titel: string
 }
 
@@ -75,7 +83,7 @@ export interface VorhabenStand extends Ausschnitt {
   ohneAngabe: number
 }
 
-function spaltenVon(
+export function spaltenVon(
   { config, tickets }: Bestand,
   gehoertDazu: (ticket: TicketStand) => boolean
 ): Ausschnitt['spalten'] {
@@ -100,6 +108,7 @@ export function nachEpic(bestand: Bestand): Gruppe[] {
   const epicVon = new Map(bestand.bereiche.map(({ id, epic }) => [id, bekannt.has(epic) ? epic : '']))
   const heimat = ({ bereiche }: { bereiche: string[] }): string => epicVon.get(bereiche[0] ?? '') ?? ''
   return epics.map(({ id, title }) => ({
+    id,
     titel: title,
     merges: bestand.merges.filter((merge) => heimat(merge) === id),
     offen: (bestand.offen ?? []).filter((pr) => heimat(pr) === id),
@@ -108,7 +117,7 @@ export function nachEpic(bestand: Bestand): Gruppe[] {
 }
 
 /** Die Bereiche hinter den Verweisen eines Vorhabens; ein Epic steht für alle seine Bereiche. */
-function bereicheVon(verweise: readonly Verweis[], bereiche: readonly Bereich[]): Set<string> {
+export function bereicheVon(verweise: readonly Verweis[], bereiche: readonly Bereich[]): Set<string> {
   return new Set(
     verweise.flatMap((v) => {
       if (v.art === 'bereich') return [v.id]

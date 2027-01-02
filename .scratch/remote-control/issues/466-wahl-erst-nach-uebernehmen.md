@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 466: Schließt das Projekt einer Idee, landet eine Wahl vor „So übernehmen“ im falschen Projekt
 
 Area: [remote-control](../spec.md)
@@ -44,3 +48,4 @@ Belegt durch Lesen: `use-start-form.ts` gibt bis zur Bestätigung den Platz des 
   - Tests: zwei neue in `KeptChoice.test.ts`; der zur Sperre ist auf `06b3d944c4` rot.
   - Bedient auf der gebauten Handyseite mit simuliertem Rechner, 390 und 320 Pixel deutsch, 320 Pixel englisch: jede Wahl vor und nach „So übernehmen“, statt dessen ein anderes Projekt, das geschlossene geht beim Warten wieder auf, jeweils neu geladen. Gesendet wurde immer, was dastand; keine Wahl landete in einem anderen Projekt. Nicht geprüft: echtes iPhone.
   - Bleibt so: Geht das geschlossene Projekt beim Warten wieder auf, steht der Satz „nicht mehr geöffnet“ bis zur Antwort, zur Wahl oder zum Neuladen weiter da.
+- 01.01.2027, Product Manager: In die Prüfspalte verschoben, weil alle Kriterien abgehakt sind und die Änderung in `main` liegt. Nicht erneut geprüft.

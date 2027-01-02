@@ -176,8 +176,10 @@ function prAus(betreff: string, beschreibung: readonly string[]): { pr: number; 
   return { pr: Number(zusammen[1]), titel: titel ?? betreff.replace(/^.* from [^/]+\//, '') }
 }
 
-/** Pfade, die nichts am Produkt ändern: Dokumente, Tickets, Datensätze und Skills. */
+/** Pfade, die nichts an der App ändern: Dokumente, Tickets, Datensätze und Skills. */
 const DOKU = /^(docs|\.scratch|\.minimap|\.claude)\/|^[^/]+\.md$/
+/** Pfade, die niemand benutzt. Skills, Rollen und Abläufe fehlen: Sie sind das Produkt des Delivery Systems. */
+const NOTIZEN = /^(docs|\.scratch|\.minimap\/pull-requests)\/|^[^/]+\.md$/
 
 /** Ein Eintrag aus `git log`: Tag, Betreff und Text, dahinter die geänderten Pfade. Ohne Nummer ist er kein Merge. */
 export function mergeAus(eintrag: string, basis: string, angaben: ReadonlyMap<number, Angaben>): Merge | undefined {
@@ -186,9 +188,10 @@ export function mergeAus(eintrag: string, basis: string, angaben: ReadonlyMap<nu
   const gefunden = prAus(betreff, beschreibung)
   if (!gefunden) return undefined
   const geaendert = pfade.split('\n').filter(Boolean)
-  const nurDoku = geaendert.length > 0 && geaendert.every((pfad) => DOKU.test(pfad))
+  const alleIn = (muster: RegExp) => geaendert.length > 0 && geaendert.every((pfad) => muster.test(pfad))
   const bereiche = bereicheAus(geaendert, basis)
-  return { ...gefunden, tag, bereiche, nurDoku, ...(angaben.get(gefunden.pr) ?? { worum: '', vorhaben: '' }) }
+  const inhalt = { nurDoku: alleIn(DOKU), nurNotizen: alleIn(NOTIZEN) }
+  return { ...gefunden, tag, bereiche, ...inhalt, ...(angaben.get(gefunden.pr) ?? { worum: '', vorhaben: '' }) }
 }
 
 /** Die Merges nach `ref`, der neueste zuerst. `bereich`: ein Bereich von Commits wie `v1..origin/main`. */
@@ -257,10 +260,11 @@ export async function leseDokumente(root: string) {
           inhalt: (await text(join(root, ORDNER, ordner, name))) ?? ''
         }))
     )
-  const [roadmap, themen, wochen] = await Promise.all([
+  const [roadmap, themen, wochen, epics] = await Promise.all([
     text(join(root, ORDNER, 'roadmap.md')),
     lies('themen'),
-    lies('wochen')
+    lies('wochen'),
+    lies('epics')
   ])
-  return { roadmap, themen, wochen }
+  return { roadmap, themen, wochen, epics }
 }
