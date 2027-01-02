@@ -36,6 +36,8 @@ const filter = computed({ get: () => backlog.filter.value, set: backlog.choose }
 const t = useRemoteText()
 const { online, device } = useConnection()
 const chosen = useChosenProject(() => (list.value?.projects ?? []).map(({ name }) => name))
+/** Zur Roadmap kommt man auch, wenn die Arbeitsliste gerade nicht verfügbar ist. */
+const canChoose = computed(() => !!chosen.value || !!list.value?.projects.length)
 const all = computed(() => pullsIn(list.value?.rows ?? [], project.value))
 const stack = computed(() => isStack(filter.value))
 /** Die Zeilen im Baum, der gerade gilt. */
@@ -146,7 +148,7 @@ const elsewhere = computed(
   <ScreenView>
     <template #header>
       <PullsTop :chosen="chosen" :elsewhere="elsewhere" :folded="folded" @fold="foldAll" />
-      <PullFilters v-if="list?.projects.length" v-model:filter="filter" :rows="all" :waiting="needing" />
+      <PullFilters v-if="canChoose" v-model:filter="filter" :rows="all" :waiting="needing" />
     </template>
     <ScreenContent :steady="list" :fresh="arrived">
       <template v-if="list">

@@ -22,8 +22,43 @@ export const remotePulls = {
     done: 'Erledigt',
     clear: 'Filter zurücksetzen'
   },
-  /** Die zwei Ansichten (325); als Erstes in der Reihe. */
-  views: { name: 'Ansicht', work: 'Arbeit', features: 'Features' },
+  /** Die Ansichten des Backlogs (325, 569). */
+  views: { name: 'Ansicht', work: 'Arbeit', features: 'Features', roadmap: 'Roadmap' },
+  roadmap: {
+    missing: 'Keine Roadmap in diesem Projekt',
+    unreadable: 'Roadmap nicht lesbar',
+    empty: 'Keine Vorhaben in der Roadmap',
+    chooseProject: 'Wähle ein Projekt für die Roadmap',
+    loading: 'Roadmap wird geladen …',
+    reload: 'Roadmap neu laden',
+    sections: { release: 'Nächstes Release', now: 'Jetzt', next: 'Danach', later: 'Später', not: 'Nicht geplant' },
+    untitled: 'Vorhaben ohne Titel',
+    closed: (done: number, total: number): string => `${done} von ${total} geschlossen`,
+    review: (count: number): string => `${count} zur Abnahme`,
+    partial: 'Ticketstand unvollständig',
+    ticketsUnavailable: 'Ticketstand nicht verfügbar',
+    plan: {
+      missing: 'Releaseplan fehlt',
+      unreadable: 'Releaseplan nicht lesbar',
+      'invalid-version': 'Ungültige Release-Version',
+      cancelled: 'Release abgesagt'
+    },
+    shipped: 'Veröffentlicht',
+    why: 'Warum',
+    doneWhen: 'Fertig, wenn',
+    waitsFor: 'Wartet auf',
+    decision: 'Entscheidung',
+    proposed: 'Vorschlag',
+    decisionUnreadable: 'Entscheidung nicht lesbar',
+    decided: (date: string, person: string): string => `Entschieden am ${date} von ${person}`,
+    release: 'Release',
+    releaseProgress: 'Stand im Releaseplan',
+    referencedTickets: 'Verknüpfte Tickets',
+    referenceCount: (count: number): string =>
+      `${count === 1 ? '1 Ticket' : `${count} Tickets`}. Ältere Tickets zählen mit.`,
+    noTickets: 'Keine Tickets verknüpft',
+    source: 'Quelle'
+  },
   features: {
     /** Arbeit an vier und mehr Features. */
     across: 'Übergreifend',

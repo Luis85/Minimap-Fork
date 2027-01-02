@@ -42,20 +42,20 @@ export function provideProjects({ outdated, renew }: Lists) {
   /** `undefined`, bis die erste Antwort da ist. */
   const known = shallowRef<RemoteKnownProject[]>()
   const failed = ref(false)
-  const kept = ref(storedProject())
+  const kept = shallowRef<{ name: string; id: string | undefined }>({ name: storedProject(), id: undefined })
   /** Der Name; leer, solange noch keines gewählt ist. Die Listen filtern danach, darum gilt die Wahl auch für ein anderes mit diesem Namen. */
-  const name = computed({
-    get: () => kept.value,
-    set(value) {
-      kept.value = value
-      storeProject(value)
-    }
-  })
+  const name = computed(() => kept.value.name)
   /** Die Kennung dessen, das der Rechner gerade öffnet. */
   const opening = ref<string>()
   const problem = ref<{ id: string; reason: ProjectProblem }>()
   const open = computed(() => (known.value ?? []).filter(({ closed }) => !closed))
   const closed = computed(() => (known.value ?? []).filter((project) => project.closed))
+  /** Für die Datei zählt die ausdrücklich gewählte Kennung; ein gemerkter Name genügt nur, wenn er eindeutig ist. */
+  const chosenId = computed(() => {
+    const { id, name } = kept.value
+    const matches = open.value.filter((project) => (id ? project.id === id : project.name === name))
+    return matches.length === 1 ? matches[0]?.id : undefined
+  })
 
   const refresh = useRepeat(
     () => paired.value,
@@ -73,8 +73,9 @@ export function provideProjects({ outdated, renew }: Lists) {
     () => void refresh()
   )
 
-  function settle(chosen: string): true {
-    name.value = chosen
+  function settle(name: string, id?: string): true {
+    kept.value = { name, id }
+    storeProject(name)
     return true
   }
   const followers = new Set<() => Promise<void>>()
@@ -92,14 +93,14 @@ export function provideProjects({ outdated, renew }: Lists) {
     problem.value = undefined
     const project = known.value?.find((one) => one.id === id)
     if (!project) return false
-    if (!project.closed && !outdated(project.name)) return settle(project.name)
+    if (!project.closed && !outdated(project.name)) return settle(project.name, id)
     opening.value = id
     const reason = await bring(project)
     if (paired.value) await refresh()
     opening.value = undefined
     if (!paired.value) return false
     if (reason) problem.value = { id, reason }
-    return !reason && settle(project.name)
+    return !reason && settle(project.name, id)
   }
   /** Geht ohne Wahl in ein offenes Projekt, etwa zu etwas darin. */
   const enter = (project: string): void => void settle(project)
@@ -117,7 +118,7 @@ export function provideProjects({ outdated, renew }: Lists) {
       onScopeDispose(() => followers.delete(read))
     }
   })
-  return { known, failed, open, closed, name, opening, problem, choose, enter, refresh, reset }
+  return { known, failed, open, closed, name, chosenId, opening, problem, choose, enter, refresh, reset }
 }
 
 /** Ohne `PhoneApp.vue` darüber nichts. */

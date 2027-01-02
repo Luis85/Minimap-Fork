@@ -1,6 +1,6 @@
 <script setup lang="ts">
 /** Ansicht, Sortierung, Schalter und Stufe über dem Backlog. Zur Wahl stehen die Stufen, die in der Liste vorkommen, und Erledigtes. */
-import { Flag, Gift, GitPullRequest } from '@lucide/vue'
+import { Flag, Gift, GitPullRequest, Map } from '@lucide/vue'
 import { computed } from 'vue'
 import type { RemotePull } from '../../../../../shared/remote/pulls'
 import { usePrMessages } from '../../../composables/use-pr-messages'
@@ -21,19 +21,23 @@ const t = useRemoteText()
 const messages = usePrMessages()
 
 const views = computed(() => {
-  const { work, features } = t.value.pulls.views
+  const { work, features, roadmap } = t.value.pulls.views
   return [
     { value: 'work' as const, name: work },
-    { value: 'features' as const, name: features }
+    { value: 'features' as const, name: features },
+    { value: 'roadmap' as const, name: roadmap }
   ]
 })
 /** „Nach Aufbau“ gibt es für Features nicht. */
-const sorts = computed(() =>
-  (filter.value.view ? (['activity', 'own'] as const) : treeSorts).map((value) => ({
+const sorts = computed(() => {
+  const view = filter.value.view
+  if (view === 'roadmap') return []
+  return (view === 'features' ? (['activity', 'own'] as const) : treeSorts).map((value) => ({
     value,
     name: t.value.pulls.sorts[value]
   }))
-)
+})
+const viewIcons = { work: GitPullRequest, features: Gift, roadmap: Map }
 /** Was vorkommt, und was gewählt ist, auch wenn es inzwischen nicht mehr vorkommt. */
 const stages = computed(() => {
   const found = new Set<string | null | undefined>([...props.rows.map(({ stage }) => stage), filter.value.stage])
@@ -60,9 +64,9 @@ const change = (part: Partial<PullFilter>): void => void (filter.value = { ...fi
         :label="t.pulls.views.name"
         :value="filter.view ?? 'work'"
         :options="views"
-        @pick="change({ view: $event === 'features' ? $event : undefined })"
+        @pick="change({ view: $event === 'work' ? undefined : $event })"
       >
-        <template #icon><component :is="filter.view ? Gift : GitPullRequest" :size="16" aria-hidden="true" /></template>
+        <template #icon><component :is="viewIcons[filter.view ?? 'work']" :size="16" aria-hidden="true" /></template>
       </FilterChip>
     </template>
     <FilterChip

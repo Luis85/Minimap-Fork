@@ -35,7 +35,7 @@ const looksOf = ({ rows, features, epics }: RemotePullList): string =>
   )
 
 /** `wanted`: ob die Liste gebraucht wird; `seen`: ob sie zu sehen ist und ein neuer Stand darum ruhig ankommen muss. */
-export function usePulls(wanted: () => boolean, seen: () => boolean = () => false) {
+export function usePulls(wanted: (view: PullFilter['view']) => boolean, seen: () => boolean = () => false) {
   const { send, paired } = useConnection()
   /** Filter und Sortierung; sie bleiben auf diesem Gerät. */
   const filter = shallowRef<PullFilter>(paired.value ? storedFilter() : noFilter())
@@ -74,7 +74,7 @@ export function usePulls(wanted: () => boolean, seen: () => boolean = () => fals
   let disposed = false
   let next: ReturnType<typeof setTimeout> | undefined
   let running: Promise<void> | undefined
-  const active = (): boolean => !disposed && paired.value && wanted()
+  const active = (): boolean => !disposed && paired.value && wanted(filter.value.view)
 
   const past = usePastPulls(() => active() && isDone(filter.value))
 
@@ -189,7 +189,7 @@ export function usePulls(wanted: () => boolean, seen: () => boolean = () => fals
     filter.value = next
     storeFilter(next)
     // Eine Liste, die schon unterwegs ist, nennt die Features vielleicht nicht.
-    if (more && active()) void Promise.resolve(running).then(refresh)
+    if (more && active()) void Promise.resolve(running).then(() => (active() ? refresh() : undefined))
   }
   return {
     list,
