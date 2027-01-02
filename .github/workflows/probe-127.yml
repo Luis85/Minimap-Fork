@@ -1,0 +1,70 @@
+# Wegwerf-Lauf, nie mergen: vier Teile unter Windows und macOS, drei Durchgänge je System (testarchitektur/127).
+name: Probe 127, vier Teile
+on:
+  push:
+    branches: [ci/probe-127-teile]
+permissions:
+  contents: read
+jobs:
+  build:
+    name: Testbuild ${{ matrix.system.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        system: [{ name: windows, runner: windows-2025 }, { name: macos, runner: macos-15 }]
+    runs-on: ${{ matrix.system.runner }}
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - uses: ./.github/actions/setup
+        with:
+          job-object: ${{ matrix.system.name == 'windows' }}
+      - run: npm run build:e2e
+      - uses: actions/upload-artifact@v7
+        with:
+          name: e2e-build-${{ matrix.system.name }}
+          path: |
+            out-e2e/
+            out-e2e-real/
+            native/job-object/prebuilds/
+          retention-days: 3
+  windows:
+    name: Windows, Lauf ${{ matrix.lauf }} (${{ matrix.shard }}/4)
+    needs: build
+    if: ${{ !cancelled() }}
+    strategy:
+      fail-fast: false
+      matrix: { lauf: [1, 2, 3], shard: [1, 2, 3, 4] }
+    runs-on: windows-2025
+    timeout-minutes: 60
+    env: { TZ: Etc/UTC, MINIMAP_E2E_TRACE: wiederholung }
+    steps: &schritte
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+      - uses: ./.github/actions/setup
+      - uses: actions/download-artifact@v7
+        with:
+          name: e2e-build-${{ runner.os == 'Windows' && 'windows' || 'macos' }}
+      - name: Prüfe Electron
+        timeout-minutes: 12
+        shell: bash
+        env:
+          # macOS wie im Nachtlauf mit Bildern: der langsamere Weg.
+          STUFE: ${{ runner.os == 'macOS' && '--screenshots' || '--stage=fake' }}
+          TEIL: ${{ matrix.shard }}
+          TEILE: '4'
+          MINIMAP_SCREENSHOT_OUTPUT_DIR: ${{ runner.temp }}/minimap-readme-screenshots
+        run: node tests/e2e/run.mjs "$STUFE" --shard="$TEIL/$TEILE"
+  macos:
+    name: macOS, Lauf ${{ matrix.lauf }} (${{ matrix.shard }}/4)
+    needs: build
+    if: ${{ !cancelled() }}
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix: { lauf: [1, 2, 3], shard: [1, 2, 3, 4] }
+    runs-on: macos-15
+    timeout-minutes: 120
+    env: { TZ: Etc/UTC, MINIMAP_E2E_TRACE: wiederholung }
+    steps: *schritte
