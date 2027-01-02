@@ -30,3 +30,14 @@ Einträge (6): `studio.show`, `studio.resolveSource`, `studioNotes.show`, `studi
   - Prüfung: standard · Test im Zusammenbau ohne Fenster · manual
 
 ## Comments
+
+### 2027-01-02 · Dienstprüfung und Zuordnung für ST-1
+
+- `studio.show` beobachtet Prototypen und Clickdummies. Nur das Fenster übernimmt neue Clickdummies automatisch.
+- `studioNotes.show` liefert die Rückmeldungen des Projektordners.
+- `studioHandoffs.show` verbindet Aufträge, Ergebnisdateien und Zustelljournal. Eine externe Abfrage darf weder das Journal noch den Review ändern.
+- `studio.resolveSource` liefert eine URL oder die Datei mit dem Arbeitsordner der zugeordneten Session.
+- `studioDev.target` nennt das Ziel und über `via` den Weg per Werkzeug oder Datei.
+- Diese fünf Wege brauchen `see`. `studioCheck.show` liest ab `view` die Freigabe genau eines Fensters. Ohne passendes Fenster gilt `no-window`. Ein vorhandenes Fenster ohne Freigabe liefert `null`.
+
+Die Stufen bleiben erhalten. MCP bietet Ströme gemäß [Agenten-API](../../../docs/howto/neue-operation-der-agenten-api.md) nicht als Werkzeug an. Wie abgestimmt erhalten die vier Ströme je eine einmalige Abfrage über denselben Lesedienst. Damit ergeben sich zehn Operationen für sechs Einträge. Die [Tabelle](../../architecture/research/einordnung/c-studio.md) nennt beide Formen. Designsysteme bleiben in design-studio/40.

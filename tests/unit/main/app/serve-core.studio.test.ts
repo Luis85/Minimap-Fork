@@ -68,18 +68,17 @@ it('liefert drei getrennte Anfangsstände und folgt Änderungen nur im zugehöri
 
 it('verlangt Sehen für Projektdaten und meldet ab Ansicht den fehlenden Prüftab', async () => {
   const folder = withStudio()
-  const { ask, mcp } = await serveFolders([folder], { level: 'view' })
-  for (const args of [
-    source,
-    target,
-    ...verbs.flatMap((verb) => [
-      ['design-studio', verb],
-      ['design-studio', 'read-' + verb]
-    ])
-  ])
+  const { ask, mcp, follow } = await serveFolders([folder], { level: 'view' })
+  for (const args of [source, target, ...verbs.map((verb) => ['design-studio', 'read-' + verb])])
     expect(await ask(folder, args), args.join(' ')).toMatchObject({ ok: false, reason: 'access-pending' })
-  for (const verb of ['check', 'read-check'])
-    expect(await ask(folder, ['design-studio', verb])).toMatchObject({ ok: false, reason: 'no-window' })
+  for (const verb of [...verbs, 'check']) {
+    const { stdout } = await follow(folder, ['design-studio', verb]).ended
+    expect(JSON.parse(String(stdout)), verb).toMatchObject({
+      ok: false,
+      reason: verb === 'check' ? 'no-window' : 'access-pending'
+    })
+  }
+  expect(await ask(folder, ['design-studio', 'read-check'])).toMatchObject({ ok: false, reason: 'no-window' })
   expect(await mcp(folder)('design-studio.read-check')).toMatchObject({ ok: false, reason: 'no-window' })
 }, 20000)
 

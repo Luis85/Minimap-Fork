@@ -237,6 +237,8 @@ Ab Version 1.29 legt `minimap files save '{"path":"Plan.md","text":"Anfang","exp
 
 PNG und Dokumentbilder als Base64 in `data` senden. Für größere Eingaben liest `minimap files save-document-image - --json < bild.json` das JSON-Objekt von der Standardeingabe. Für die lokale Verbindung gilt weiterhin die Grenze von 8 MiB je vollständiger Anfrage einschließlich Base64 und Metadaten. Bei Dokumentbildern heißt der Zielordner `directory`. Bei Prüfnotizen bestimmt der Aufrufer die Rolle. Ein Minimap-Agent darf nur den Status auf `review` setzen.
 
+Soll auch MCP den aktuellen Stand eines Stroms lesen, kann der Katalog eine einmalige Abfrage anbieten. Im Studio folgt die CLI mit `minimap design-studio notes` den Änderungen. `minimap design-studio read-notes` und das MCP-Werkzeug `call-operation` mit `{"operation":"design-studio.read-notes","input":{}}` lesen denselben Anfangsstand und beenden die Beobachtung sofort. Eingabe, Stufe und Antwortschema stimmen mit dem Strom überein.
+
 ## Der Katalog nennt sie von selbst
 
 `catalog.list` und `catalog.describe` (agenten-zugriff/39, `src/main/agent-api/catalog/handlers.ts`, Stufe Ansicht) lesen eine neue Operation aus ihrem Eintrag; zu tun ist nichts. `catalog.list` nennt Kennung, Beschreibung, Art, Wirkung, verlangte Stufe und die vier Merkmale, `catalog.describe --operation <kennung>` dazu die Schemas wie in `tools/list` und jeden Grund mit seiner Klasse. Welche Operationen es für den Aufrufer gibt, entscheidet nur `gate.available`; seine Stufe filtert nicht. Eine Kennung, die es für ihn nicht gibt, ist `not-found`, gleich ob sie unbekannt ist, nur eigenen Läufen gehört oder ihre Erweiterung aus ist.
