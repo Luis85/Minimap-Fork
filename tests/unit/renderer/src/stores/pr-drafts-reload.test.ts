@@ -185,16 +185,30 @@ it('lässt einen unveränderten, noch vorhandenen Entwurf einmal absenden', asyn
 })
 
 it.each([
-  ['Auftrag', 'Erster Auftrag'],
-  ['Erster Auftrag mit Zusatz', 'Erster Auftrag mit Zusatz'],
-  ['  Erster Auftrag  ', '  Erster Auftrag  ']
-])('ergänzt enthaltenen Text nur einmal (%s)', async (text, expected) => {
+  ['Erster Auftrag', 'Auftrag', 'Erster Auftrag\n\nAuftrag'],
+  ['Auftrag', 'Erster Auftrag', 'Auftrag\n\nErster Auftrag'],
+  ['Erster Auftrag', 'Erster Auftrag mit Zusatz', 'Erster Auftrag\n\nErster Auftrag mit Zusatz'],
+  ['Erster Auftrag', 'Erster Auftrag', 'Erster Auftrag'],
+  ['Erster Auftrag', '  Erster Auftrag  ', '  Erster Auftrag  '],
+  ['Erster Auftrag', combined, combined],
+  [combined, 'Meine Eingabe', combined]
+])('erhält beide Texte und erkennt nur ganze Absätze wieder (%s, %s)', async (saved, text, expected) => {
   const { api, draft, store } = setup()
   draft.prompt = text
-  api.answer(contract.native.composerDraft, () => ({ value: original }))
+  api.answer(contract.native.composerDraft, () => ({ value: { ...original, text: saved } }))
   await store.restorePrompt(draft)
   expect(draft.prompt).toBe(expected)
   expect(draft.revision).toBe(original.revision)
+})
+
+it('erklärt eine belegte Vorbereitung der geladenen Fassung und behält den Text', async () => {
+  const { api, draft, store, saved } = await reloaded()
+  api.answer(contract.native.open, () => ({ reason: 'busy' }))
+  expect(await store.submit('new:', { fields })).toBeUndefined()
+  expect(api.native.open).toHaveBeenCalledWith(expect.objectContaining({ revision: original.revision }))
+  expect(draft).toMatchObject({ error: 'preparedBusy', prompt: original.text, busy: false })
+  expect(saved()).toEqual(original)
+  expect(api.native.start).not.toHaveBeenCalled()
 })
 
 it('liest nach einem Fehler beim Öffnen erneut, auch wenn bereits Text im Formular steht', async () => {
