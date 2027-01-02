@@ -8,12 +8,16 @@ import type { NativeEntry, NativeHistory, StoredChatNotice } from '../../ports/n
 import { usableContent, writeFailure } from '../../ports/stored-content'
 
 const file = APP_FILES.nativeDrafts
+// Nach dem Leeren bleibt nur die Sicherung der beim Lesen beschädigten Zeile.
+const backup = v.strictObject({ environment: v.string(), cwd: v.string(), unreadable: v.array(v.unknown()) })
 const record = v.object({
   environment: v.string(),
   cwd: v.string(),
   draft: savedDraft,
   legacy: v.optional(v.string()),
-  alternatives: v.optional(v.array(savedDraft))
+  alternatives: v.optional(v.array(savedDraft)),
+  dismissed: v.optional(v.string()),
+  unreadable: v.optional(backup.entries.unreadable)
 })
 type RecordOfDraft = v.InferOutput<typeof record>
 const busy = { reason: 'busy' } as const
@@ -33,11 +37,25 @@ function imported(entry: NativeEntry, known?: RecordOfDraft): RecordOfDraft | un
   return { ...known, legacy: draft.revision }
 }
 
+/** Zugriff und Modellauswahl allein machen keinen Entwurf aus. */
+function empty(draft: SavedDraft) {
+  return !(
+    draft.text ||
+    draft.quote ||
+    draft.items.length ||
+    draft.references.length ||
+    draft.plan ||
+    draft.review ||
+    draft.mail ||
+    draft.planning
+  )
+}
+
 export function withNativeDrafts(history: NativeHistory, data: AppData): NativeHistory {
   const legacy = new Map<string, SavedDraft | undefined>()
   const handovers = new Map<string, string>()
   const damaged = new Map<string, string>()
-  const notices: StoredChatNotice[] = []
+  const notices = new Map<string, { notice: StoredChatNotice; revision: string }>()
   const composerKey = (root: string, id: string) => JSON.stringify([root, id])
   function write(key: string, next: RecordOfDraft, previous: string | null): NativeReply<true> {
     const result = data.update(
@@ -46,7 +64,9 @@ export function withNativeDrafts(history: NativeHistory, data: AppData): NativeH
         const rows = asObject(current)
         const found = rows[key]
         if (found !== undefined && !v.is(record, found)) {
-          // Nur den beim Laden gesehenen Defekt ersetzen, die Rohdaten am selben Chat behalten.
+          if (v.is(backup, found) && found.environment === next.environment && previous === null)
+            return { ...rows, [key]: { ...found, ...next } }
+          // Nur den beim Lesen gesehenen Defekt ersetzen, die Rohdaten am selben Schlüssel behalten.
           if (damaged.get(key) !== JSON.stringify(found) || (legacy.get(key)?.revision ?? null) !== previous) return
           return { ...rows, [key]: { ...next, legacy: previous ?? undefined, unreadable: [found] } }
         }
@@ -55,13 +75,16 @@ export function withNativeDrafts(history: NativeHistory, data: AppData): NativeH
       },
       { onCorrupt: 'copy' }
     )
-    if (!result.ok && result.reason === 'unchanged') return busy
+    if (result.ok) damaged.delete(key)
+    else if (result.reason === 'unchanged') return busy
     return writeFailure(result) ? storage : ok
   }
   function load(entries: NativeEntry[]) {
-    damaged.clear()
-    notices.length = 0
-    for (const entry of entries) legacy.set(idOf(entry), entry.draft)
+    notices.clear()
+    for (const entry of entries) {
+      damaged.delete(idOf(entry))
+      legacy.set(idOf(entry), entry.draft)
+    }
     const stored = usableContent(data.read(file))
     if ('reason' in stored) return
     const changes = new Map<string, RecordOfDraft>()
@@ -76,8 +99,12 @@ export function withNativeDrafts(history: NativeHistory, data: AppData): NativeH
       const next = imported(entry, parsed.output)
       if (!next) continue
       if (next !== parsed.output) changes.set(key, next)
-      if (next.alternatives?.length)
-        notices.push({ id: key, environment: entry.environment, name: entry.title, reason: 'draft-versions' })
+      const revision = next.alternatives?.at(-1)?.revision
+      if (revision && revision !== next.dismissed)
+        notices.set(key, {
+          notice: { id: key, environment: entry.environment, name: entry.title, reason: 'draft-versions' },
+          revision
+        })
       entry.draft = next.draft
     }
     // Ein einziger atomarer Umzug. Nach einem Abbruch steht die Quelle weiter im Chat.
@@ -96,15 +123,22 @@ export function withNativeDrafts(history: NativeHistory, data: AppData): NativeH
   }
   return {
     ...history,
-    notices: () => [...history.notices(), ...notices],
+    draftInChat: (id) => !!legacy.get(id),
+    notices: () => [...history.notices(), ...Array.from(notices.values(), ({ notice }) => notice)],
     drafts: {
       read(root, id) {
+        const key = composerKey(root, id)
+        damaged.delete(key)
         const saved = usableContent(data.read(file))
         if ('reason' in saved) return storage
-        const row = saved.value?.[composerKey(root, id)]
-        if (row === undefined) return { value: undefined }
+        const row = saved.value?.[key]
+        if (row === undefined || (v.is(backup, row) && row.environment === root)) return { value: undefined }
         const parsed = v.safeParse(record, row)
-        return parsed.success && parsed.output.environment === root ? { value: parsed.output.draft } : storage
+        if (!parsed.success) {
+          damaged.set(key, JSON.stringify(row))
+          return storage
+        }
+        return parsed.output.environment === root ? { value: parsed.output.draft } : storage
       },
       write: (root, id, previous, draft) =>
         write(composerKey(root, id), { environment: root, cwd: root, draft }, previous),
@@ -116,7 +150,8 @@ export function withNativeDrafts(history: NativeHistory, data: AppData): NativeH
             const rows = asObject(current)
             const row = rows[key]
             if (!v.is(record, row) || row.draft.revision !== previous) return
-            delete rows[key]
+            if (row.unreadable) rows[key] = { environment: row.environment, cwd: row.cwd, unreadable: row.unreadable }
+            else delete rows[key]
             return rows
           },
           { onCorrupt: 'preserve' }
@@ -126,8 +161,11 @@ export function withNativeDrafts(history: NativeHistory, data: AppData): NativeH
       save({ environment, cwd, draft, conversation }, previous) {
         if (!draft) return storage
         const key = conversation.snapshot.sessionId
-        const result = write(key, { environment, cwd, draft }, previous)
+        // Nur den bereits angezeigten Stand quittieren. Eine spätere Fassung meldet sich wieder.
+        const dismissed = empty(draft) ? notices.get(key)?.revision : undefined
+        const result = write(key, { environment, cwd, draft, ...(dismissed && { dismissed }) }, previous)
         if ('value' in result) {
+          if (dismissed) notices.delete(key)
           handovers.delete(key)
           if (!legacy.has(key)) legacy.set(key, undefined)
         }

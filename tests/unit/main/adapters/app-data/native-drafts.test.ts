@@ -161,7 +161,56 @@ it('weist beim Rückwechsel auf den zweiten Entwurf hin, ohne seinen Zugriff zu 
   old.save({ ...before, draft: { ...draft('älter'), options: { model: 'm', profile: 'approval', effort: null } } })
   const next = open()
   expect(first(next).draft).toEqual(restricted)
-  expect(next.notices()).toContainEqual(
-    expect.objectContaining({ reason: 'draft-versions', environment: entry.environment })
-  )
+  const notice = expect.objectContaining({ reason: 'draft-versions', environment: entry.environment })
+  expect(next.notices()).toContainEqual(notice)
+  const empty = { revision: 'leer', text: '', quote: '', references: [], items: [] }
+  expect(next.drafts!.save({ ...entry, draft: empty }, 'veraltet')).toEqual({ reason: 'busy' })
+  expect(next.notices()).toContainEqual(notice)
+  expect(next.drafts!.save({ ...entry, draft: empty }, restricted.revision)).toEqual({ value: true })
+  expect(next.notices()).not.toContainEqual(notice)
+  const restart = open()
+  expect(first(restart).draft).toEqual(empty)
+  expect(restart.notices()).not.toContainEqual(notice)
+  expect(contentIn(appData, APP_FILES.nativeDrafts)?.[entry.conversation.snapshot.sessionId]).toMatchObject({
+    alternatives: [expect.objectContaining({ text: 'älter' })]
+  })
+  old.save({ ...before, draft: draft('weitere Fassung') })
+  const changed = open()
+  expect(first(changed).draft).toEqual(empty)
+  expect(changed.notices()).toContainEqual(notice)
+})
+
+it.each(['new:', 'pr:5'])('bewahrt nur den zuvor gelesenen Defekt auch nach dem Leeren von %s', (composer) => {
+  const { open, appData, entry } = setup()
+  const root = entry.environment
+  const key = JSON.stringify([root, composer])
+  const row = { draft: { text: 'Rohtext' }, künftigesFeld: 42 }
+  const store = open().drafts!
+  const write = () => store.write(root, composer, null, draft('A'))
+  appData.setKey(APP_FILES.nativeDrafts, key, row)
+  expect(write()).toEqual({ reason: 'busy' })
+  expect(store.read(root, composer)).toEqual({ reason: 'storage' })
+  const changed = { ...row, künftigesFeld: 43 }
+  appData.setKey(APP_FILES.nativeDrafts, key, changed)
+  expect(write()).toEqual({ reason: 'busy' })
+  expect(store.read(root, composer)).toEqual({ reason: 'storage' })
+  expect(store.write(root, composer, 'alt', draft('A'))).toEqual({ reason: 'busy' })
+  expect(write()).toEqual({ value: true })
+  expect(open().drafts!.read(root, composer)).toEqual({ value: draft('A') })
+  expect(store.clear(root, composer, 'A')).toEqual({ value: true })
+  const next = open().drafts!
+  expect(next.read(root, composer)).toEqual({ value: undefined })
+  expect(next.write(root, composer, null, draft('B'))).toEqual({ value: true })
+  expect(contentIn(appData, APP_FILES.nativeDrafts)?.[key]).toMatchObject({ unreadable: [changed], draft: draft('B') })
+})
+
+it('erkennt nur einen Entwurf in der alten Chatdatei als dort gesichert', () => {
+  const { open, entry } = setup()
+  const history = open()
+  first(history)
+  expect(history.draftInChat?.(entry.conversation.snapshot.sessionId)).toBe(true)
+  const other = chat(1, 1)
+  other.draft = draft('Übergabe')
+  expect(history.save(other)).toEqual({ value: true })
+  expect(history.draftInChat?.(other.conversation.snapshot.sessionId)).toBe(false)
 })
