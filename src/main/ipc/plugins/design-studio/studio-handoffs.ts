@@ -19,24 +19,24 @@ import {
 } from '../../../studio'
 import type { Sessions } from '../../../sessions'
 import type { Terminals } from '../../../terminal'
-import { publish } from '../../../page/publish'
-import type { ScopeOf } from '../../../page/connection-scope'
 import type { StudioProfile } from '../../../ports/studio-profile'
 import type { Disposable } from '../../../ports/disposable'
 import type { EnvironmentFiles } from '../../../ports/environment-files'
 import type { FileWatcher } from '../../../ports/file-watcher'
 import type { Logger } from '../../../ports/logger'
 import type { WindowConnection } from '../../../ports/connection'
-import type { WindowRegistry } from '../../../ports/window-registry'
 import type { AppRouter } from '../../sender'
 
-interface StudioHandoffsParts {
+import { studioHandoffsStream as operation } from '../../../../shared/plugins/design-studio/operations'
+import { followWindow } from '../../routes/agent-operations'
+import { publish } from '../../../page/publish'
+import { showStudio, type ReadParts } from './read-streams'
+
+interface StudioHandoffsParts extends ReadParts {
   files: EnvironmentFiles
   /** Beobachtet `handoffs/` im Ordner des Fensters und in aktiven Worktrees (design-studio/18). */
   watcher: FileWatcher
   studioProfile: StudioProfile
-  registry: Pick<WindowRegistry, 'environmentOf'>
-  scopeOf: ScopeOf
   sessions: Pick<Sessions, 'environmentSessions' | 'listedNow' | 'listedAfresh' | 'lastTurnInterrupted'>
   terminals: Pick<Terminals, 'terminalForInput' | 'isChanging' | 'beginPrompt' | 'endPrompt'>
   platform: PathPlatform
@@ -57,42 +57,11 @@ const noEnvironment: HandoffResult = { reason: 'no-environment' }
 
 export function routeStudioHandoffs(router: AppRouter, parts: StudioHandoffsParts): Disposable {
   const { registry, sessions, terminals } = parts
-  /** Die Fenster, die die Aufträge zeigen, nach ihrer `id`. */
-  const shown = new Map<number, { page: WindowConnection; environment: AbsolutePath }>()
-  let revision = 0
 
-  function publishTo(page: WindowConnection, environment: AbsolutePath): void {
-    revision += 1
-    publish(page, studioHandoffs.snapshot, {
-      revision,
-      handoffs: queue.of(environment),
-      files: results.views(environment)
-    })
+  const shown = new Map<AbsolutePath, number>()
+  function publishAll(environment: AbsolutePath) {
+    void parts.reads.refresh(environment, 'handoffs')
   }
-
-  /** Jedes Fenster dieser Umgebung bekommt den Stand; geschlossene fallen weg, ihre Umgebung endet. */
-  function publishAll(environment: AbsolutePath): void {
-    for (const [id, { page, environment: of }] of shown) {
-      if (page.isClosed()) shown.delete(id)
-      else if (of === environment) publishTo(page, of)
-    }
-    keepShown()
-  }
-
-  function keepShown(): void {
-    results.keep(new Set([...shown.values()].map(({ environment: of }) => of)))
-  }
-
-  /** Endet mit dem Fenster, nicht erst bei der nächsten Änderung: Ein Wächter hielte den Ordner sonst fest. */
-  function endWith(page: WindowConnection): void {
-    parts.scopeOf(page).own({
-      dispose() {
-        shown.delete(page.pageId)
-        keepShown()
-      }
-    })
-  }
-
   const journal = parts.studioProfile.journal
   const results = createHandoffResults({
     files: parts.files,
@@ -129,6 +98,26 @@ export function routeStudioHandoffs(router: AppRouter, parts: StudioHandoffsPart
     log: parts.log
   })
 
+  // Nur sichtbare Fenster halten die Ergebnisverarbeitung am Leben.
+  const projection = parts.reads.provide(queue.of, (root, send) => {
+    shown.set(root, (shown.get(root) ?? 0) + 1)
+    results.show(root)
+    let revision = 0
+    const refresh = async () => {
+      if (results.ready(root)) send({ revision: ++revision, handoffs: queue.of(root), files: results.views(root) })
+    }
+    void refresh()
+    return {
+      refresh,
+      dispose() {
+        const remaining = (shown.get(root) ?? 1) - 1
+        if (remaining) shown.set(root, remaining)
+        else shown.delete(root)
+        results.keep(new Set(shown.keys()))
+      }
+    }
+  })
+
   /** Führt eine Aktion in der Umgebung des Fensters aus. */
   async function inEnvironment(
     sender: WindowConnection,
@@ -139,14 +128,12 @@ export function routeStudioHandoffs(router: AppRouter, parts: StudioHandoffsPart
   }
 
   const area = router.area(studioHandoffs, {
-    show: (_input, sender) => {
-      const environment = registry.environmentOf(sender)?.path
-      if (!environment) return
-      if (!shown.has(sender.pageId)) endWith(sender)
-      shown.set(sender.pageId, { page: sender, environment })
-      results.show(environment)
-      publishTo(sender, environment)
-    },
+    show: showStudio(
+      parts,
+      followWindow(parts, operation),
+      (sender, value) => publish(sender, studioHandoffs.snapshot, value),
+      'handoffs'
+    ),
     send: ({ session, ...request }, sender) =>
       inEnvironment(sender, (environment) => queue.send(environment, request, session)),
     // „Übernehmen“ (design-systems/09): Designsystem und Hash liest der Hauptprozess, die Anweisung kommt aus dem Katalog.
@@ -168,6 +155,7 @@ export function routeStudioHandoffs(router: AppRouter, parts: StudioHandoffsPart
     dispose() {
       refusals?.dispose()
       provided?.dispose()
+      projection.dispose()
       area.dispose()
       queue.dispose()
       results.dispose()

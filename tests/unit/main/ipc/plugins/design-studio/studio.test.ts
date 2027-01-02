@@ -1,3 +1,4 @@
+import { studioReadGate } from '@tests/fakes/studio-reads'
 import { jsonStudio } from '@src/main/adapters/app-data/studio-profile'
 import { mkdir, mkdtemp, readFile, readdir, realpath, rm, writeFile } from 'node:fs/promises'
 import { createAssignmentChanges } from '@src/main/studio'
@@ -53,11 +54,11 @@ describe('Route des Studios', () => {
   const page = fakePage(1)
 
   function setUp(current = () => env) {
+    const studioProfile = jsonStudio(appData)
     const scopes = createConnectionScopes(vi.fn())
     return routeHarness<Page>((router) =>
       routeStudio(router, {
         files: environmentFiles,
-        watcher,
         studioInventory: () => ({
           providers: [],
           host: true,
@@ -65,7 +66,14 @@ describe('Route des Studios', () => {
           registrations: [],
           watchers: [{ id: 1, owner: 'board', root: env, started: 1 }]
         }),
-        studioProfile: jsonStudio(appData),
+        studioProfile,
+        ...studioReadGate({
+          files: environmentFiles,
+          watcher,
+          studioProfile,
+          sessionsOf: async () => sessions,
+          scopeOf: scopes.scopeOf
+        }),
         registry: { environmentOf: () => ({ path: current() }) as never },
         scopeOf: scopes.scopeOf,
         sessionsOf: async () => sessions,

@@ -82,6 +82,24 @@ async function setup() {
 }
 
 describe('Prüftab-Freigaben je Fenster (design-studio/20)', () => {
+  it('meldet den Stand nur dem abonnierten Fenster und bis zur Abmeldung', async () => {
+    const { approvals, owner, states } = await setup()
+    const own = vi.fn()
+    const other = vi.fn()
+    const watching = approvals.onChange(owner, own)
+    const elsewhere = approvals.onChange(fakePage(2), other)
+    const input = { session, tabId: 'c1', scope: 'observe' as const }
+    expect(approvals.approve(owner, input, env)).toEqual({ ok: true })
+    approvals.revoke(owner)
+    expect(own.mock.calls.map(([state]) => state)).toEqual(states())
+    expect(own).toHaveBeenCalledTimes(2)
+    watching.dispose()
+    expect(approvals.approve(owner, input, env)).toEqual({ ok: true })
+    expect(own).toHaveBeenCalledTimes(2)
+    expect(other).not.toHaveBeenCalled()
+    elsewhere.dispose()
+  })
+
   it('nur der Prüftab dieses Fensters, nur auf einer gebundenen Identität', async () => {
     const { approvals, owner } = await setup()
     expect(approvals.approve(owner, { session, tabId: 't1', scope: 'observe' }, env)).toEqual({

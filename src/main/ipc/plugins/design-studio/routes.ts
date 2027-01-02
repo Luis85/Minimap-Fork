@@ -12,6 +12,8 @@ import {
   type StudioTool
 } from '../../../studio'
 import type { Disposable } from '../../../ports/disposable'
+import type { AgentOperationParts } from '../../routes/agent-operations'
+import type { createStudioReads } from './read-streams'
 import type { AppRouter } from '../../sender'
 import { routeStudio } from './studio'
 import { routeStudioNotes } from './studio-notes'
@@ -28,6 +30,8 @@ type Parts = Pick<
   'files' | 'watcher' | 'studioProfile' | 'registry' | 'log' | 'sessions' | 'terminals' | 'platform'
 > &
   Pick<Parameters<typeof routeStudio>[1], 'scopeOf' | 'studioInventory'> & {
+    gate: AgentOperationParts['gate']
+    reads: ReturnType<typeof createStudioReads>
     browser: GuestTabs
     dialog: Parameters<typeof routeStudioDesignSystems>[1]['dialog']
     readChosen?: Parameters<typeof routeStudioDesignSystems>[1]['readChosen']
@@ -41,11 +45,11 @@ type Parts = Pick<
 
 export function routeStudioAreas(router: AppRouter, parts: Parts) {
   const { files, watcher, studioProfile, registry, log, scopeOf, sessions, browser } = parts
-  const studioFiles = { files, watcher, studioProfile, registry, log }
+  const operations = { gate: parts.gate, registry, scopeOf }
+  const studioFiles = { ...operations, reads: parts.reads, files, watcher, studioProfile, log }
   const studioParts = {
     ...studioFiles,
     ...(parts.studioInventory && { studioInventory: parts.studioInventory }),
-    scopeOf,
     sessionsOf: (...args: Parameters<typeof sessions.environmentSessions>) => sessions.environmentSessions(...args),
     assignmentChanges: createAssignmentChanges(),
     handoffs: parts.handoffs,
@@ -53,7 +57,7 @@ export function routeStudioAreas(router: AppRouter, parts: Parts) {
   }
   return {
     studio: routeStudio(router, studioParts),
-    studioNotes: routeStudioNotes(router, { files, watcher, registry, scopeOf, log, captures: browser }),
+    studioNotes: routeStudioNotes(router, { ...studioFiles, captures: browser }),
     studioDesignSystems: routeStudioDesignSystems(router, {
       ...studioParts,
       sessions,
@@ -68,8 +72,8 @@ export function routeStudioAreas(router: AppRouter, parts: Parts) {
       platform: parts.platform,
       tool: parts.studioTool
     }),
-    studioCheck: routeStudioCheck(router, () => parts.studioTool.checks, registry),
+    studioCheck: routeStudioCheck(router, () => parts.studioTool.checks, operations),
     // Der Dev-Browser hängt wie der Prüftab am Server „studio“ (agent-driven-interactions/61).
-    studioDev: routeStudioDev(router, () => parts.studioTool, registry)
+    studioDev: routeStudioDev(router, () => parts.studioTool, operations)
   } satisfies Record<string, Disposable>
 }

@@ -29,6 +29,7 @@ import type { AppCommands, MenuHost } from '../../ports/menu-host'
 import type { FolderLog, StartReporter } from '../../diagnostics'
 import type { PreviewFields } from '../../ports/preview-fields'
 import type { PtyPort } from '../../ports/pty'
+import type { Views } from '../../view'
 import type { WindowRegistry } from '../../ports/window-registry'
 import type { NativeSessions, Sessions } from '../../sessions'
 import type { SettingsRouteParts } from './settings'
@@ -179,6 +180,7 @@ export interface RouteDependencies
   feedback: Pick<import('../../agent-api').FeedbackService, 'beginInput' | 'forget'>
   quit: Quit
   registry: WindowRegistry
+  views: Pick<Views, 'windowFor' | 'snapshotOf'>
   /** Die Bereiche der Fenster, einmal im Zusammenbau gebaut (architecture/84). */
   scopes: ConnectionScopes
   /** Was ein Fenster höchstens einmal hat, je Zusammenbau eigens gebaut (architecture/99). */

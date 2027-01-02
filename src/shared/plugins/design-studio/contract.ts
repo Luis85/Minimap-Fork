@@ -8,14 +8,18 @@ import { studioDesignSystems } from '../../contract/studio-design-systems'
 import { studioDev } from '../../contract/studio-dev'
 import { studioHandoffs } from '../../contract/studio-handoffs'
 import { studioNotes } from '../../contract/studio-notes'
-import { withContract } from '../define'
+import { definePlugin, withContract } from '../define'
 import { designStudioPlugin } from './index'
+import { studioOperations } from './operations'
 
-export const designStudioWithContract = withContract(designStudioPlugin, {
-  studio,
-  studioNotes,
-  studioHandoffs,
-  studioCheck,
-  studioDesignSystems,
-  studioDev
-})
+export const designStudioWithContract = withContract(
+  definePlugin({ ...designStudioPlugin, operations: studioOperations }),
+  {
+    studio,
+    studioNotes,
+    studioHandoffs,
+    studioCheck,
+    studioDesignSystems,
+    studioDev
+  }
+)

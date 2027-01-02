@@ -40,7 +40,11 @@ import type { FolderLog } from '../../../diagnostics'
 import type { CoreContext } from '../core-context'
 import { defineMainPlugin } from '../define'
 import { createIdeaGuidance } from './guidance'
+import type { AgentOperationParts } from '../../routes/agent-operations'
 import { routeStudioAreas } from './routes'
+import { createStudioReads, studioStreams } from './read-streams'
+import { studioCalls, type StudioWindows } from './read-calls'
+import { studioHandlers } from './read-once'
 import { browserTabsOf } from './sources'
 import { createAppStudioTool } from './tool'
 
@@ -54,6 +58,8 @@ interface DesignStudioPorts {
 
 /** Was der Teil aus dem Zusammenbau braucht (`core`); `routeAll` prüft beim Übersetzen, dass `RouteDependencies` es hat. */
 interface StudioCore {
+  agentGate: AgentOperationParts['gate']
+  views: StudioWindows
   studioInventory?: ReturnType<typeof import('../../../page/runtime-inventory').createRuntimeInventory>['read']
   ports: DesignStudioPorts
   studioProfile: StudioProfile
@@ -97,7 +103,23 @@ function provide({ core: given, own }: Context) {
     })
   )
   own(core.localTools.offerStudio(tool.inProcess))
+  const reads = own(createStudioReads())
   return {
+    reads,
+    operations: () => {
+      const { files, watcher, studioProfile, log, list, registry, scopes, views } = core
+      const streams = studioStreams({ files, watcher, studioProfile, log, list, reads })
+      const calls = studioCalls({
+        files,
+        studioProfile,
+        sessions: list,
+        registry,
+        scopeOf: scopes.scopeOf,
+        studioTool: tool,
+        views
+      })
+      return studioHandlers(streams, calls)
+    },
     browser,
     tool,
     sessionTools: studioSessionTools(tool),
@@ -110,6 +132,8 @@ function provide({ core: given, own }: Context) {
 
 export const designStudioMain = defineMainPlugin(designStudioWithContract, {
   fields: {
+    agentGate: true,
+    views: { windowFor: true, snapshotOf: true },
     studioInventory: true,
     ports: { captureStore: true, studioTool: true },
     studioProfile: true,
@@ -128,9 +152,12 @@ export const designStudioMain = defineMainPlugin(designStudioWithContract, {
     localTools: { offerStudio: true }
   } satisfies CoreFields<StudioCore>,
   provides: provide,
+  operations: ({ provided }) => provided.operations(),
   routes: (router, { core }, { provided }) =>
     routeStudioAreas(router, {
       ...forAgents(core),
+      gate: core.agentGate,
+      reads: provided.reads,
       // Die Datei, die der Mensch im Dialog wählt, geht wie vorher.
       readChosen: core.files.readTextAt,
       sessions: core.list,
@@ -143,7 +170,7 @@ export const designStudioMain = defineMainPlugin(designStudioWithContract, {
       guidanceOf: provided.ideaGuidance.of
     }),
   contributes: {
-    environmentOpened: () => ({ dispose: () => undefined }),
+    environmentOpened: ({ provided }, root) => ({ dispose: () => provided.reads.end(root) }),
     // Das Produktmodell für die Operationen `ecs.*` der Agenten-API (studio-ecs/33).
     ecsModel: ({ provided }) => provided.ecsModel,
     // Aufträge, die warten oder getippt werden: Beenden und Abschalten fragen vorher (`runningWorkOf`).

@@ -58,6 +58,9 @@ interface HandoffResultsParts {
   /** Wartet zwischen zwei Leseversuchen; im Test sofort. */
   wait?: (ms: number) => Promise<void>
   pollMs?: number
+  /** Ein reines Abo darf weder den Lauf fortschreiben noch Notizen ändern. */
+  readOnly?: true
+  failed?: () => void
 }
 
 /** Zählt ein Ereignis an diesem Pfad? Nur Aufträge nach dem ID-Muster und der Ordner selbst. */
@@ -84,7 +87,7 @@ async function markInReview(files: EnvironmentFiles, environment: AbsolutePath, 
 class HandoffsOfEnvironment implements Disposable {
   private watches = new Map<AbsolutePath, FileWatch>()
   private closed = false
-  private shown: HandoffView[] = []
+  private shown?: HandoffView[]
   /** Aufträge, deren Hash sich nicht setzen ließ (`changed`), mit der Zahl der Versuche; das Nachsehen liest dann neu. */
   private readonly hashFailures = new Map<string, number>()
   private readonly reader: ReturnType<typeof createHandoffReader>
@@ -97,9 +100,12 @@ class HandoffsOfEnvironment implements Disposable {
     },
     collectMs: HANDOFFS_COLLECT_MS,
     holdMs: HOLD_MS,
-    failed: (error) => this.parts.log.error('Aufträge lesen', error)
+    failed: (error) => {
+      this.parts.log.error('Aufträge lesen', error)
+      this.parts.failed?.()
+    }
   })
-  private readonly runs: ReturnType<typeof poll>
+  private readonly runs?: ReturnType<typeof poll>
 
   private readonly environment: AbsolutePath
   private readonly parts: HandoffResultsParts
@@ -111,19 +117,20 @@ class HandoffsOfEnvironment implements Disposable {
       words: parts.words,
       ...(parts.wait && { wait: parts.wait })
     })
-    this.runs = poll({
-      look: () => this.look(),
-      apply: async () => {
-        await this.snapshot.now()
-        return true
-      },
-      ms: parts.pollMs ?? POLL_MS,
-      failed: (error) => parts.log.error('Lauf eines Auftrags', error)
-    })
+    if (!parts.readOnly)
+      this.runs = poll({
+        look: () => this.look(),
+        apply: async () => {
+          await this.snapshot.now()
+          return true
+        },
+        ms: parts.pollMs ?? POLL_MS,
+        failed: (error) => parts.log.error('Lauf eines Auftrags', error)
+      })
     void this.snapshot.refresh()
   }
 
-  get views(): HandoffView[] {
+  get views(): HandoffView[] | undefined {
     return this.shown
   }
 
@@ -161,11 +168,12 @@ class HandoffsOfEnvironment implements Disposable {
   private async read(): Promise<{ views: HandoffView[]; records: HandoffRecord[] }> {
     const { journal } = this.parts
     const sessions = await this.parts.sessionsOf(this.environment)
-    for (const record of journal.of(this.environment).filter(awaitsOutcome)) {
-      const seen = sessionByAnyId(sessions, record.session)
-      const outcome = outcomeAfter(record.outcome, seen?.status, await this.interrupted(record, seen))
-      if (outcome !== record.outcome) journal.patch(this.environment, record.id, (now) => ({ ...now, outcome }))
-    }
+    if (!this.parts.readOnly)
+      for (const record of journal.of(this.environment).filter(awaitsOutcome)) {
+        const seen = sessionByAnyId(sessions, record.session)
+        const outcome = outcomeAfter(record.outcome, seen?.status, await this.interrupted(record, seen))
+        if (outcome !== record.outcome) journal.patch(this.environment, record.id, (now) => ({ ...now, outcome }))
+      }
     const shown = journal
       .of(this.environment)
       .filter(({ state }) => state !== 'discarded')
@@ -176,7 +184,8 @@ class HandoffsOfEnvironment implements Disposable {
       shown.map(({ id }) => id),
       roots
     )
-    for (const [index, record] of shown.entries()) await this.review(record, views[index]?.result)
+    if (!this.parts.readOnly)
+      for (const [index, record] of shown.entries()) await this.review(record, views[index]?.result)
     return { views, records: journal.of(this.environment) }
   }
 
@@ -232,7 +241,7 @@ class HandoffsOfEnvironment implements Disposable {
   dispose(): void {
     this.closed = true
     this.snapshot.close()
-    this.runs.close()
+    this.runs?.close()
     for (const watch of this.watches.values()) watch.close()
     this.watches.clear()
   }
@@ -251,6 +260,8 @@ export function createHandoffResults(parts: HandoffResultsParts) {
   return {
     /** Ein Fenster zeigt die Aufträge dieser Umgebung. */
     show: (environment: AbsolutePath): void => void of(environment),
+    /** Erst der erste gelesene Stand unterscheidet einen leeren Ordner von einem noch ungelesenen. */
+    ready: (environment: AbsolutePath): boolean => environments.get(environment)?.views !== undefined,
     /** Was in den Dateien der Aufträge steht, wie zuletzt gelesen. */
     views: (environment: AbsolutePath): HandoffView[] => environments.get(environment)?.views ?? [],
     /** Das Journal hat sich geändert: gesammelt neu lesen. */

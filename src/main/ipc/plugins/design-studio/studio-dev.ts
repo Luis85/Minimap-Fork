@@ -4,33 +4,25 @@
  * „Übernehmen“ einer neuen Fassung gilt nur dem Prüftab dieses Fensters (agent-driven-interactions/63).
  */
 import { studioDev } from '../../../../shared/contract/studio-dev'
-import type { CheckApprovals, DevViews, StudioSources, StudioTool } from '../../../studio'
-import type { WindowRegistry } from '../../../ports/window-registry'
+import type { CheckApprovals, DevViews } from '../../../studio'
+import type { AgentOperationParts } from '../../routes/agent-operations'
+import { askOperation } from '../../routes/gate-answers'
+import { studioDevTarget } from '../../../../shared/plugins/design-studio/operations'
 import type { AppRouter } from '../../sender'
 
 /** Was die Route vom Studio-Werkzeug braucht. */
 export interface StudioDevParts {
   devViews: Pick<DevViews, 'shown'>
-  devSources: Pick<StudioSources, 'sessionTarget'>
-  /** Ob der Agent der Session das Werkzeug hat (design-studio/24). */
-  resultWay: StudioTool['resultWay']
   /** „Übernehmen“ der geprüften Fassung in die Nutzeransicht (agent-driven-interactions/63). */
   checks: Pick<CheckApprovals, 'adopt'>
 }
 
-export function routeStudioDev(
-  router: AppRouter,
-  tool: () => StudioDevParts,
-  registry: Pick<WindowRegistry, 'environmentOf'>
-) {
+export function routeStudioDev(router: AppRouter, tool: () => StudioDevParts, parts: AgentOperationParts) {
+  const target = askOperation(parts, studioDevTarget)
   return router.area(studioDev, {
     shown: ({ view, outcome }, sender) => tool().devViews.shown(sender, view, outcome),
     adopt: ({ prototypeId, version }, sender) => tool().checks.adopt(sender, prototypeId, version),
-    target: async ({ session }, sender) => {
-      const environment = registry.environmentOf(sender)?.path
-      if (!environment) return { reason: 'no-environment' as const }
-      const target = await tool().devSources.sessionTarget(environment, session)
-      return 'reason' in target ? target : { ...target, via: tool().resultWay(session) }
-    }
+    target: (input, sender) =>
+      parts.registry.environmentOf(sender) ? target(input, sender) : { reason: 'no-environment' as const }
   })
 }

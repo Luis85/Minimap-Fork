@@ -1,3 +1,4 @@
+import { studioReadGate } from '@tests/fakes/studio-reads'
 import { jsonStudio } from '@src/main/adapters/app-data/studio-profile'
 import { cp, mkdir, mkdtemp, realpath, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
@@ -14,6 +15,7 @@ import type { HandoffsSnapshot } from '@src/shared/studio/handoff'
 import { fakeFileWatcher } from '@tests/fakes/file-watcher'
 import { fakePage } from '@tests/fakes/connection'
 import { sid } from '@tests/fakes/session-id'
+import { deferred } from '@tests/support/deferred'
 import { routeHarness } from '@tests/support/route-harness'
 
 const fixtures = join(__dirname, '../../../../../../fixtures/design-studio/studio')
@@ -45,13 +47,14 @@ describe('Route der Aufträge', () => {
   const scopes = createConnectionScopes(vi.fn())
   let routes: { dispose(): void } | undefined
 
-  function setUp() {
+  function setUp(studioProfile = jsonStudio(memoryAppData()), files = environmentFiles) {
     return routeHarness<Page>((router) => {
       routes = routeStudioHandoffs(router, {
-        files: environmentFiles,
+        files,
         watcher,
         scopeOf: scopes.scopeOf,
-        studioProfile: jsonStudio(memoryAppData()),
+        studioProfile,
+        ...studioReadGate({ files, watcher, studioProfile, scopeOf: scopes.scopeOf }),
         registry: { environmentOf: () => (env ? ({ path: env } as never) : null) },
         // Die Session läuft: Der Auftrag wartet, getippt wird nichts.
         sessions: {
@@ -94,18 +97,53 @@ describe('Route der Aufträge', () => {
     await rm(directory, { recursive: true, force: true })
   })
 
+  it('meldet beim ersten Zeigen erst den Stand mit gelesener Auftragsdatei', async () => {
+    const studioProfile = jsonStudio(memoryAppData())
+    const request = 'ho-01m9j8wh4r6m9wcn36'
+    const path = '.minimap/studio/handoffs/' + request + '.md'
+    await mkdir(join(env!, '.minimap/studio/handoffs'), { recursive: true })
+    await cp(join(fixtures, 'handoffs', request + '.md'), join(env!, path))
+    studioProfile.journal.put(env!, {
+      id: request,
+      prototype,
+      session,
+      notes: [note],
+      state: 'sent',
+      path,
+      where: 'window',
+      updatedAt: '2026-12-12T10:00:00.000Z'
+    })
+    const entered = deferred<void>()
+    const release = deferred<void>()
+    const route = setUp(studioProfile, {
+      ...environmentFiles,
+      async readText(...args) {
+        entered.resolve()
+        await release.promise
+        return environmentFiles.readText(...args)
+      }
+    })
+    await route.call(studioHandoffs.show, undefined, page)
+    await entered.promise
+    await route.call(studioHandoffs.show, undefined, page)
+    release.resolve()
+    await vi.waitFor(() => expect(snapshots()[0]?.files).toMatchObject([{ id: request, result: expect.anything() }]))
+  })
+
   it('legt an, meldet „Wartet“ an das Fenster und hält zurück', async () => {
     const route = setUp()
     await route.call(studioHandoffs.show, undefined, page)
-    expect(snapshots().at(-1)?.handoffs).toEqual([])
+    await vi.waitFor(() => expect(snapshots().at(-1)?.handoffs).toEqual([]))
     const read = await environmentFiles.readText(env!, `.minimap/studio/notes/${note}.md` as never)
     const version = 'version' in read ? read.version : ''
     const items = [{ note, version, no: '01' }]
     const sent = await route.call(studioHandoffs.send, { id, prototype, session, instruction: 'Los.', items }, page)
     expect(sent).toEqual({ ok: true, state: 'waiting' })
-    expect(snapshots().at(-1)?.handoffs).toMatchObject([{ id, state: 'waiting', notes: [note] }])
+    await vi.waitFor(() =>
+      expect(snapshots().at(-1)?.handoffs).toMatchObject([{ id, state: 'waiting', notes: [note] }])
+    )
     expect(await route.call(studioHandoffs.hold, { id }, page)).toEqual({ ok: true, state: 'held' })
-    expect(snapshots().at(-1)?.handoffs).toMatchObject([{ id, state: 'held' }])
+    await vi.waitFor(() => expect(snapshots().at(-1)?.handoffs).toMatchObject([{ id, state: 'held' }]))
   })
 
   it('schließt das Fenster, endet auch der Wächter: Er hielte den Ordner sonst bis zum Ende der App fest', async () => {

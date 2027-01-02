@@ -167,6 +167,14 @@ export const ALLOWED: { readonly [id: string]: readonly Allowed[] } = {
   ],
   'design-studio': [
     {
+      member: 'views',
+      reason: 'Fensterbezug und sichtbare Seite beim Lesen der Prüftab-Freigabe (design-studio/30).'
+    },
+    {
+      member: 'agentGate',
+      reason: 'Das Fenster liest über dieselben Studio-Operationen wie CLI und MCP (design-studio/30).'
+    },
+    {
       member: 'studioInventory',
       reason: 'Projektbezogene Lesesicht auf Laufzeiten und Wächter. Die API v1 kennt keine Prozessregistrierungen.'
     },

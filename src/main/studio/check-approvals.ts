@@ -29,6 +29,7 @@ import { studioCheck, type ApproveResult } from '../../shared/contract/studio-ch
 import type { CheckEvidence, CheckScope, CheckTabState, CheckTool } from '../../shared/studio/check-tab'
 import { asObject } from '../../shared/util/as-object'
 import type { StudioRefusal } from '../../shared/studio/studio-refusal'
+import { createStateSource } from '../page/state-source'
 import { publish } from '../page/publish'
 import type { Disposable } from '../ports/disposable'
 import type { WindowConnection } from '../ports/connection'
@@ -150,8 +151,11 @@ export function createCheckApprovals(parts: CheckApprovalParts) {
     }
   }
 
+  const observers = createStateSource<[number, CheckTabState | null]>()
   function send(entry: Entry): void {
-    publish(entry.owner, studioCheck.changed, stateOf(entry))
+    const value = stateOf(entry)
+    publish(entry.owner, studioCheck.changed, value)
+    observers.emit(entry.owner.pageId, value)
   }
 
   const entryOfGrant = (grantId: string): Entry | undefined =>
@@ -222,6 +226,12 @@ export function createCheckApprovals(parts: CheckApprovalParts) {
   })
 
   return {
+    onChange(owner: Pick<WindowConnection, 'pageId'>, sendState: (value: CheckTabState | null) => void): Disposable {
+      const receive = (pageId: number, value: CheckTabState | null) => {
+        if (pageId === owner.pageId) sendState(value)
+      }
+      return observers.on(receive)
+    },
     state: (owner: Pick<WindowConnection, 'pageId'>): CheckTabState | null => stateOf(byOwner.get(owner.pageId)),
     /**
      * „Freigeben“: nur der Prüftab dieses Fensters, nur auf einer gebundenen Identität der Session,

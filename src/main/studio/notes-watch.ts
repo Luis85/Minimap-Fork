@@ -1,5 +1,5 @@
 /**
- * Beobachtet je Fenster die Rückmeldungen unter `.minimap/studio/notes/` im
+ * Beobachtet je Abonnement die Rückmeldungen unter `.minimap/studio/notes/` im
  * Ordner des Fensters (design-studio/15, S8) und meldet jeden neuen Stand als
  * `studioNotes.snapshot` (Rezept `docs/howto/beobachtetes-ding.md`). Tiefe 0,
  * gesammelt wird etwa 200 ms; es zählen nur Namen nach dem ID-Muster, Temp-Dateien
@@ -7,18 +7,13 @@
  */
 import { basename, join } from 'node:path'
 import type { AbsolutePath } from '../../shared/brands'
-import { studioNotes } from '../../shared/contract/studio-notes'
-import { NOTE_FILE } from '../../shared/studio/note'
+import { NOTE_FILE, type NotesSnapshot } from '../../shared/studio/note'
 import { follow } from '../../shared/util/follow'
-import { publish } from '../page/publish'
-import { WindowPart, type ScopeOf } from '../page/connection-scope'
 import type { Disposable } from '../ports/disposable'
 import type { EnvironmentFiles } from '../ports/environment-files'
 import type { FileWatch, FileWatcher, WatchEvent } from '../ports/file-watcher'
 import type { Logger } from '../ports/logger'
-import type { Connection } from '../ports/connection'
 import { createNotesReader, NOTES_FOLDER, type ReadNotes } from './notes'
-import { switchesEnvironment } from './environment-switch'
 
 /** So lange sammelt die App Änderungen, bevor sie neu liest (Spike 07 §3.3: jede Speicherart in einem Lesen). */
 export const NOTES_COLLECT_MS = 200
@@ -34,14 +29,15 @@ const sameNotes = (a: ReadNotes, b: ReadNotes): boolean => JSON.stringify(a) ===
 interface NotesWatchParts {
   files: EnvironmentFiles
   watcher: FileWatcher
-  scopeOf: ScopeOf
   log: Pick<Logger, 'error'>
+  send(snapshot: NotesSnapshot): void
+  fail(): void
   /** Wartet zwischen zwei Leseversuchen; im Test sofort. */
   wait?: (ms: number) => Promise<void>
 }
 
-class NotesOfWindow implements Disposable {
-  private environment: AbsolutePath | undefined
+class NotesObservation implements Disposable {
+  private readonly environment: AbsolutePath
   private watch: FileWatch | undefined
   private closed = false
   private readonly reader: ReturnType<typeof createNotesReader>
@@ -49,25 +45,25 @@ class NotesOfWindow implements Disposable {
     read: () => this.read(),
     same: sameNotes,
     publish: (shown, revision) => {
-      if (!this.contents.isClosed()) publish(this.contents, studioNotes.snapshot, { ...shown, revision })
+      this.parts.send({ ...shown, revision })
     },
     collectMs: NOTES_COLLECT_MS,
     holdMs: HOLD_MS,
-    failed: (error) => this.parts.log.error('Rückmeldungen melden', error)
+    failed: (error) => {
+      this.parts.log.error('Rückmeldungen melden', error)
+      this.parts.fail()
+    }
   })
 
-  private readonly contents: Connection
   private readonly parts: NotesWatchParts
-  constructor(contents: Connection, parts: NotesWatchParts) {
-    this.contents = contents
+  constructor(environment: AbsolutePath, parts: NotesWatchParts) {
+    this.environment = environment
     this.parts = parts
     this.reader = createNotesReader({ files: parts.files, ...(parts.wait && { wait: parts.wait }) })
   }
 
-  show(environment: AbsolutePath): void {
-    if (!switchesEnvironment({ closed: this.closed, environment: this.environment }, environment, this.snapshot)) return
-    this.environment = environment
-    this.watch?.close()
+  start(): void {
+    const environment = this.environment
     const folder = join(environment, ...NOTES_FOLDER.split('/'))
     this.watch = this.parts.watcher.watch(
       folder,
@@ -88,7 +84,6 @@ class NotesOfWindow implements Disposable {
 
   private async read(): Promise<ReadNotes> {
     const environment = this.environment
-    if (!environment) return { notes: [], problems: [] }
     return this.reader.read(environment)
   }
 
@@ -100,15 +95,9 @@ class NotesOfWindow implements Disposable {
   }
 }
 
-/** Die Wächter der Rückmeldungen, einer je Fenster. */
-export function createNotesWatch(parts: NotesWatchParts) {
-  const windows = new WindowPart<NotesOfWindow>()
-  const ofWindow = (contents: Connection) =>
-    windows.of(parts.scopeOf(contents), () => new NotesOfWindow(contents, parts))
-  return {
-    show: (environment: AbsolutePath, contents: Connection): void => ofWindow(contents).show(environment),
-    async refresh(contents: Connection): Promise<void> {
-      await windows.find(parts.scopeOf(contents))?.refresh()
-    }
-  }
+// Die Lebensdauer des Wächters ist die seines Abonnements, auch ohne Fenster.
+export function createNotesWatch(environment: AbsolutePath, parts: NotesWatchParts) {
+  const observation = new NotesObservation(environment, parts)
+  observation.start()
+  return observation
 }

@@ -7,9 +7,12 @@ import { publicInventory } from '../../../page/runtime-inventory'
 import { sessionByAnyId } from '../../../../shared/session'
 import { receivesStudioFeedback } from '../../../../shared/studio/session-target'
 import type { AbsolutePath, SessionId } from '../../../../shared/brands'
-import { studio, type ResolvedSource, type StudioWriteResult } from '../../../../shared/contract/studio'
-import { readPrototypeText } from '../../../../shared/studio/prototype-file'
-import { sourceUrl } from '../../../../shared/studio/source'
+import { studio, type StudioWriteResult } from '../../../../shared/contract/studio'
+import {
+  studioPrototypesStream as operation,
+  studioResolveSource
+} from '../../../../shared/plugins/design-studio/operations'
+import { askOperation } from '../../routes/gate-answers'
 import type { StudioWriteReason } from '../../../../shared/studio/model'
 import type { Refused } from '../../../../shared/file-problem'
 import {
@@ -17,11 +20,8 @@ import {
   productModel,
   readModelEvidence,
   createPrototype,
-  createStudioSources,
-  createStudioWatch,
   chosenLinkFor,
   defaultLinkFor,
-  prototypeEntry,
   removePrototype,
   type AssignmentChanges,
   type GuidanceOf
@@ -30,20 +30,18 @@ import type { Sessions } from '../../../sessions'
 import type { StudioProfile } from '../../../ports/studio-profile'
 import type { Disposable } from '../../../ports/disposable'
 import type { EnvironmentFiles } from '../../../ports/environment-files'
-import type { FileWatcher } from '../../../ports/file-watcher'
 import type { Logger } from '../../../ports/logger'
 import type { WindowConnection } from '../../../ports/connection'
-import type { WindowRegistry } from '../../../ports/window-registry'
-import type { ScopeOf } from '../../../page/connection-scope'
 import type { AppRouter } from '../../sender'
 
-interface StudioParts {
+import { followWindow } from '../../routes/agent-operations'
+import { publish } from '../../../page/publish'
+import { showStudio, type ReadParts } from './read-streams'
+
+interface StudioParts extends ReadParts {
   files: EnvironmentFiles
-  watcher: FileWatcher
   studioProfile: StudioProfile
   studioInventory?: ReturnType<typeof import('../../../page/runtime-inventory').createRuntimeInventory>['read']
-  registry: Pick<WindowRegistry, 'environmentOf'>
-  scopeOf: ScopeOf
   /** Die Sessions der Umgebung, für den Arbeitsordner der zugeordneten Session (S12). */
   sessionsOf: Pick<Sessions, 'environmentSessions'>['environmentSessions']
   log: Pick<Logger, 'error'>
@@ -60,9 +58,6 @@ const noEnvironment: Refused<'no-environment'> = { reason: 'no-environment' }
 export function routeStudio(router: AppRouter, parts: StudioParts): Disposable {
   const { files, registry, log } = parts
   const assignments = parts.studioProfile.assignments
-  const sources = createStudioSources({ files, assignments, sessionsOf: parts.sessionsOf })
-  const { watcher, scopeOf } = parts
-  const watch = createStudioWatch({ files, watcher, scopeOf, assignments, sources, log })
   const now = parts.now ?? (() => new Date())
   const guidanceOf: GuidanceOf = parts.guidanceOf ?? (() => Promise.resolve(null))
 
@@ -74,7 +69,7 @@ export function routeStudio(router: AppRouter, parts: StudioParts): Disposable {
     const environment = registry.environmentOf(sender)?.path
     if (!environment) return noEnvironment
     const result = await action(environment)
-    await watch.refresh(sender)
+    await parts.reads.refresh(environment, 'prototypes')
     return 'reason' in result ? { reason: result.reason } : { ok: true }
   }
 
@@ -94,24 +89,7 @@ export function routeStudio(router: AppRouter, parts: StudioParts): Disposable {
     return registry.environmentOf(sender)?.path === environment ? undefined : noEnvironment
   }
 
-  /** Die Quelle aus der Datei des Prototyps; `undefined`, wenn sie fehlt oder sich nicht liest. */
-  async function storedSource(environment: AbsolutePath, id: string) {
-    const entry = prototypeEntry(id)
-    const read = entry && (await files.readText(environment, entry))
-    const parsed = !read || 'reason' in read ? undefined : readPrototypeText(read.text)
-    return parsed && !('reason' in parsed) && parsed.kind === 'ok' ? { source: parsed.prototype.source } : undefined
-  }
-
-  async function resolveSource(id: string, sender: WindowConnection): Promise<ResolvedSource | Refused<'gone'>> {
-    const environment = registry.environmentOf(sender)?.path
-    const stored = environment && (await storedSource(environment, id))
-    if (!environment || !stored) return { reason: 'gone' }
-    const { source } = stored
-    if (!source) return { kind: 'none' }
-    if (source.kind === 'url') return { kind: 'url', url: sourceUrl(source) }
-    const { root, where } = await sources.fileRoot(environment, id)
-    return { kind: 'file', root, path: source.path, where }
-  }
+  const resolveSource = askOperation(parts, studioResolveSource)
 
   return router.area(studio, {
     inventory: ({ environment }, sender) => {
@@ -132,10 +110,12 @@ export function routeStudio(router: AppRouter, parts: StudioParts): Disposable {
       const result = await productModel(files, parts.studioProfile, root)(command)
       return JSON.stringify(registry.environmentOf(sender)?.path === root ? result : { reason: 'unavailable' })
     },
-    show: (_input, sender) => {
-      const environment = registry.environmentOf(sender)
-      if (environment) watch.show(environment.path, sender)
-    },
+    show: showStudio(
+      parts,
+      followWindow(parts, operation),
+      (sender, value) => publish(sender, studio.snapshot, value),
+      'prototypes'
+    ),
     // Ein neuer Prototyp ohne Quelle bekommt den Standard, eine geöffnete Datei und eine Dev-URL nicht
     // (D11, D37); das entscheidet nur der Hauptprozess.
     // Eine Fassung der Ideation bringt ihre Wahl mit, auch „Keins“ (D19).
@@ -180,6 +160,7 @@ export function routeStudio(router: AppRouter, parts: StudioParts): Disposable {
           return { reason: 'failed' }
         }
       }),
-    resolveSource: ({ id }, sender) => resolveSource(id, sender)
+    resolveSource: (input, sender) =>
+      registry.environmentOf(sender) ? resolveSource(input, sender) : { reason: 'gone' as const }
   })
 }
