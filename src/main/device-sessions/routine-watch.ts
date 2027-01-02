@@ -54,6 +54,7 @@ export function watchRoutine(
     if (current() && !pending) void mayStart()
   })
   function close() {
+    if (closed) return
     closed = true
     unsubscribe()
     signal.removeEventListener('abort', close)

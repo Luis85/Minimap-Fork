@@ -23,6 +23,7 @@ export function routineParts(parts: RouteDependencies, feed: Parameters<typeof c
     parts.routines &&
     createRoutines({
       readRoutineReply,
+      checks: createStateSource<[]>(),
       changes: createStateSource<[]>(),
       ...parts.routines,
       events: parts.events,

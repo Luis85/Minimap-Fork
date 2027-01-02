@@ -40,6 +40,7 @@ export async function setup(
     devices: { list: () => [{ id: 'phone', start: true, control: true }], onChange: () => () => {} },
     folders: { claimWriter: async () => ({ value: { dispose() {} } }) },
     readRoutineReply,
+    checks: createStateSource<[]>(),
     changes: createStateSource<[]>(),
     file: {
       read: () => ({ ok: true, value: content }),

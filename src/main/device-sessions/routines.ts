@@ -20,6 +20,7 @@ interface Parts extends TurnParts {
         onChange(listener: () => void): () => void
       }
     | undefined
+  checks: ReturnType<RemoteSources['screenChanges']>
   changes: ReturnType<RemoteSources['screenChanges']>
   file: ProfileDocument
   events: EventSink
@@ -42,16 +43,15 @@ export function createRoutines(parts: Parts) {
   const { changes } = parts
   const store = routineStore(parts.file, changes.emit)
   // Externe Änderungen am Agentenprofil meldet der Katalog nicht. Nur laufende Turns teilen diesen Takt.
-  const checks = new Set<() => void>()
+  let watching = 0
   let checking: ReturnType<typeof setInterval> | undefined
   function onTick(check: () => void) {
-    checks.add(check)
-    checking ??= setInterval(() => {
-      for (const run of checks) run()
-    }, 1000)
+    const subscription = parts.checks.on(check)
+    watching++
+    checking ??= setInterval(parts.checks.emit, 1000)
     return () => {
-      checks.delete(check)
-      if (!checks.size) {
+      subscription.dispose()
+      if (--watching === 0) {
         clearInterval(checking)
         checking = undefined
       }
