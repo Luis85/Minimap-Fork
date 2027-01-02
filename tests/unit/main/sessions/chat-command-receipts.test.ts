@@ -148,7 +148,7 @@ it('behält nach einem einmaligen Lesefehler am Altbestand beide Belege im selbe
 
   const history = memoryHistory(data)
   const read = history.load()
-  expect(read).toEqual({ value: [{ ...legacy, receiptsMissing: true }] })
+  expect(read).toEqual({ value: [legacy] })
   if ('reason' in read) throw Error(read.reason)
   const next = read.value[0]!
   expect(checkCommand(next, first)).toEqual({ reason: 'unclear' })
@@ -177,7 +177,7 @@ it('lässt Text bei beschädigtem Altbeleg weiterlaufen und schützt ihn vor Ver
 
   const history = memoryHistory(data)
   const read = history.load()
-  expect(read).toEqual({ value: [{ ...legacy, receiptsMissing: true }] })
+  expect(read).toEqual({ value: [legacy] })
   if ('reason' in read) throw Error(read.reason)
   const next = read.value[0]!
   const { attachments: _attachments, ...plain } = attachmentDraft(next, 'text')

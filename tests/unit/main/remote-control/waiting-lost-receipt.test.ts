@@ -2,12 +2,13 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { messageQueue } from '@src/main/device-sessions/message-queue'
 import { startWaiting } from '@src/main/device-sessions/waiting-start'
-import { chatName } from '@src/main/adapters/app-data/chat-text'
+import { chatName, idOf } from '@src/main/adapters/app-data/chat-text'
 import { startNative } from '@src/main/sessions'
 import { APP_FILES } from '@src/main/ports/app-data'
 import type { SessionId } from '@src/shared/brands'
 import { nativeAppData } from '@tests/fakes/native-app-data'
-import { memoryChatFiles } from '@tests/fakes/native-history'
+import { memoryChatFiles, memoryHistory } from '@tests/fakes/native-history'
+import { older } from '../adapters/app-data/native-history.testutil'
 import { root } from './computer'
 import { nativeComputer } from './native-computer'
 
@@ -82,12 +83,38 @@ function oldBroken({ data, receipts }: Sent) {
   return () => void data.update(APP_FILES.nativeCommandReceipts, () => ({ format: 1, sessions: {} }))
 }
 
+/** Nach teilweisem Zurückspielen des Ordners oder nach dem Löschen von Hand. */
+function gone({ data, receipts }: Sent) {
+  memoryChatFiles(data).remove(receipts)
+  return () => undefined
+}
+function withoutRow({ data, receipts }: Sent) {
+  memoryChatFiles(data).write(receipts, '{"format":1,"rows":[]}')
+  return () => undefined
+}
+/** Eine Fassung vor den Belegen kannte nur den gemeinsamen Bestand und schrieb nichts daneben. */
+function fromOldVersion({ data, sessionId, receipts }: Sent) {
+  const read = memoryHistory(data).load()
+  if ('reason' in read) throw Error(read.reason)
+  const { commandReceipts: _none, ...entry } = read.value.find((one) => idOf(one) === sessionId)!
+  const files = memoryChatFiles(data)
+  const names = files.names()
+  if ('reason' in names) throw Error(names.reason)
+  for (const name of names.value) files.remove(name)
+  older(data, [entry])
+  expect(files.read(receipts)).toEqual({ value: undefined })
+  return () => undefined
+}
+
 it.each([
   ['gesperrt', locked],
+  ['nicht mehr da', gone],
+  ['heil, aber ohne diesen Auftrag', withoutRow],
+  ['unbekannt, Auftrag aus einer alten Fassung', fromOldVersion],
   ['aus einer neueren Fassung', newer],
   ['beschädigt im alten gemeinsamen Bestand', oldBroken]
 ])(
-  'wartet auf den Nutzer, wenn die Belegdatei beim Start %s war, auch wenn sie danach wieder heil ist',
+  'wartet auf den Nutzer, wenn der Beleg beim Start fehlt (Datei %s), auch wenn sie danach wieder heil ist',
   async (_how, damage) => {
     const sent = await sentOnce()
     const heal = damage(sent)

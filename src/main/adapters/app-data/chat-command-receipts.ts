@@ -1,13 +1,13 @@
 /**
  * Die Startbelege eines Chats liegen neben seinem Verlauf. Das strenge Chatformat bleibt für ältere Fassungen lesbar.
  * Für dieselbe Kennung und Absendezeit müssen alle Belege übereinstimmen. Eine beschädigte Belegdatei bleibt unter anderem
- * Namen liegen (remote-control/568). Solange Belege nicht verfügbar sind, gilt der Ausgang älterer Aufträge ohne Beleg
- * als unklar.
+ * Namen liegen (remote-control/568). Fehlt einem Auftrag der Beleg, gilt sein Ausgang als unklar (`matchCommand`).
  */
 import * as v from 'valibot'
 import { identifier } from '../../../shared/sessions/native-values'
 import { APP_FILES, type AppData } from '../../ports/app-data'
 import type { ChatFiles } from '../../ports/chat-files'
+import type { Logger } from '../../ports/logger'
 import type { NativeReply } from '../../ports/native-agent-provider'
 import type { NativeEntry, StoredChatNotice } from '../../ports/native-history'
 import { asideName, noticeOn } from './chat-reading'
@@ -53,7 +53,7 @@ function matching({ conversation }: NativeEntry, rows: Rows): Rows {
   return rows.filter((row) => turns.get(row.commandId) === row.submittedAt)
 }
 
-export function chatCommandReceipts(data: Pick<AppData, 'read'>, files: ChatFiles) {
+export function chatCommandReceipts(data: Pick<AppData, 'read'>, files: ChatFiles, log?: Pick<Logger, 'error'>) {
   /** Bei reinen Textchats entfällt das Nachlesen bei jedem neuen Stück der Antwort. */
   const withRows = new Set<string>()
   /** Je Chat ein Hinweis, auch wenn seine Datei mehrmals Schaden nimmt. Der nächste Start findet nichts mehr und schweigt. */
@@ -69,22 +69,19 @@ export function chatCommandReceipts(data: Pick<AppData, 'read'>, files: ChatFile
     if (read.value === undefined) return { value: undefined }
     const found = rowsIn(read.value)
     if ('value' in found || found.reason !== 'corrupt') return found
-    entry.receiptsMissing = true
+    log?.error('native-chats.receipts-damaged', chatName(idOf(entry)))
     const moved = files.setAside(name, asideName(stemOf(entry), read.value))
     if ('reason' in moved) return moved
     laidAside.add(stemOf(entry))
     notices.set(idOf(entry), noticeOn(entry, 'receipts-lost'))
     return { value: undefined }
   }
-  /** Sucht, was beiseiteliegt; `false`, wenn sich das gerade nicht sagen lässt. */
-  function findLaidAside(): boolean {
+  function findLaidAside(): void {
     const names = files.names()
-    if ('reason' in names) return false
-    for (const name of names.value) {
+    for (const name of 'value' in names ? names.value : []) {
       const stem = /^([a-f0-9]{40}\.receipts)\..+\.defekt$/.exec(name)?.[1]
       if (stem) laidAside.add(stem)
     }
-    return true
   }
 
   function write(name: string, rows: Rows): NativeReply<true> {
@@ -103,11 +100,10 @@ export function chatCommandReceipts(data: Pick<AppData, 'read'>, files: ChatFile
   function restore(entries: NativeEntry[], mode: 'read' | 'copy'): NativeEntry[] {
     if (!entries.length) return entries
     const old = readLegacy(data)
-    const isSure = findLaidAside() && 'value' in old
+    findLaidAside()
     return entries.map((entry) => {
       const name = nameOf(entry)
       const found = mode === 'copy' ? readRows(entry) : { value: undefined }
-      if (!isSure || 'reason' in found || laidAside.has(stemOf(entry))) entry.receiptsMissing = true
       if ('reason' in found) return entry
       const before = found.value ?? []
       if (before.length) withRows.add(name)

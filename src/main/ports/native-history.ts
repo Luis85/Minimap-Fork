@@ -60,9 +60,6 @@ export type NativeEntry = v.InferOutput<typeof nativeHistoryEntry> & {
   /** Auftrag und Absendezeit bei einem Widerspruch, bis zur nächsten erfolgreichen Sicherung.
    * Das betrifft auch Textrunden, für die der Chat keinen eigenen Beleg führt. */
   disputedReceipts?: Map<string, number>
-  /** Belege dieses Chats waren beim Laden nicht verfügbar: beschädigt, gesperrt oder aus einer neueren Fassung. Zu einer
-   * älteren Runde ohne Beleg ist dann offen, ob eine Wiederholung derselbe Auftrag ist. */
-  receiptsMissing?: true
 }
 
 /** Ein Hinweis mit dem Chat, den er meint, soweit bekannt; ohne Chat gilt er für alle. */

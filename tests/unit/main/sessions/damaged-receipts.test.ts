@@ -1,11 +1,13 @@
 /** Eine beschädigte Belegdatei hält keinen Auftrag mit Anhang auf und lässt keinen alten ein zweites Mal beginnen (remote-control/568). */
-import { expect, it } from 'vitest'
+import { parse } from 'valibot'
+import { expect, it, vi } from 'vitest'
 import { chatHistory } from '@src/main/adapters/app-data/chat-history'
-import { chatName, idOf, wholeName } from '@src/main/adapters/app-data/chat-text'
+import { chatName } from '@src/main/adapters/app-data/chat-text'
 import { APP_FILES } from '@src/main/ports/app-data'
 import type { ChatFiles } from '@src/main/ports/chat-files'
 import type { NativeEntry, NativeHistory } from '@src/main/ports/native-history'
 import { checkCommand, recordPrompt } from '@src/main/sessions/native-commands'
+import { runId } from '@src/shared/sessions/native-values'
 import type { NativeDraft } from '@src/shared/contract/native'
 import { nativeAppData } from '@tests/fakes/native-app-data'
 import { memoryChatFiles, memoryHistory } from '@tests/fakes/native-history'
@@ -83,23 +85,13 @@ it('lässt einen Auftrag aus der Zeit davor nicht neu beginnen, sondern nennt se
   expect(checkCommand(next, draft('neu', 'anderer Inhalt'))).toEqual({ reason: 'wrong-request' })
 })
 
-it('schreibt die Merkmale des Verlusts nicht in den Chat, den auch ältere Fassungen lesen', () => {
-  const { data, files } = damaged('{')
-  const history = memoryHistory(data)
-  const entry = loaded(history)
-  entry.title = 'Umbenannt'
-  expect(history.save(entry)).toEqual({ value: true })
-  for (const name of [wholeName(chatName(idOf(entry))), `${chatName(idOf(entry))}.1.jsonl`]) {
-    const read = files.read(name)
-    expect('value' in read && read.value).not.toMatch(/receiptsMissing/)
-  }
-})
-
 it('meldet es einmal, mit dem Namen des Chats, und nach dem nächsten Start nicht mehr', () => {
   const { data } = damaged('{')
-  const history = memoryHistory(data)
+  const error = vi.fn()
+  const history = memoryHistory(data, { error })
   loaded(history)
   expect(history.notices()).toEqual([lost])
+  expect(error.mock.calls).toEqual([['native-chats.receipts-damaged', chatName(sessionId)]])
   const next = memoryHistory(data)
   loaded(next)
   expect(next.notices()).toEqual([])
@@ -164,17 +156,6 @@ it('lässt Anhänge auch dann wieder zu, wenn der alte gemeinsame Bestand ebenfa
   expect(data.read(APP_FILES.nativeCommandReceipts)).toEqual({ ok: true, value: { format: 1, sessions: 'kaputt' } })
 })
 
-it('hält ältere Aufträge für unklar, wenn sich nicht sagen lässt, ob etwas beiseiteliegt', () => {
-  const { data, files } = damaged('{')
-  loaded(memoryHistory(data))
-  let asked = 0
-  // Das Laden selbst fragt zuerst und gelingt; erst die Frage nach den Belegen scheitert.
-  const names: ChatFiles['names'] = () => (++asked > 1 ? { reason: 'storage' } : files.names())
-  const entry = loaded(chatHistory(data, { ...files, names }))
-  expect(asked).toBeGreaterThan(1)
-  expect(checkCommand(entry, draft('alt'))).toEqual({ reason: 'unclear' })
-})
-
 it('nimmt den Hinweis mit, wenn der Nutzer den Chat löscht', () => {
   const { data } = damaged('{')
   const history = memoryHistory(data)
@@ -198,4 +179,26 @@ it('lässt die beschädigte Datei liegen, wenn sie sich nicht beiseitelegen läs
   expect(history.save(entry)).toEqual({ value: true })
   expect(asideIn(files)).toEqual([{ value: '{' }])
   expect(history.notices()).toEqual([lost])
+})
+
+it('hält einen reinen Textauftrag ohne Beleg nicht für unklar: derselbe ist bestätigt, einer mit neuem Anhang ein anderer', () => {
+  const { data } = damaged('{')
+  const history = memoryHistory(data)
+  const entry = loaded(history)
+  const { attachments: _files, ...rest } = draft('text')
+  const plain = { ...rest, references: [] }
+  recordPrompt(entry, plain)
+  const { snapshot, history: turns } = entry.conversation
+  const run = { sessionId, runId: parse(runId, 'text') }
+  const config = { ...plain.options, cwd: entry.cwd }
+  turns
+    .at(-1)!
+    .events.push({ ...run, sequence: 1, kind: 'started', config }, { ...run, sequence: 2, kind: 'completed' })
+  snapshot.sequence = 2
+  snapshot.lastRun = { runId: run.runId, config, result: { kind: 'completed' } }
+  expect(history.save(entry)).toEqual({ value: true })
+  const next = loaded(memoryHistory(data))
+  expect(checkCommand(next, plain)).toEqual({ value: next.conversation })
+  expect(checkCommand(next, draft('text'))).toEqual({ reason: 'wrong-request' })
+  expect(checkCommand(next, draft('ganz-neu'))).toBeUndefined()
 })

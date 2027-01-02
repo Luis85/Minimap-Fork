@@ -42,7 +42,7 @@ export function chatHistory(
   let sweeping: { again: boolean } | undefined
   /** Ohne ihn bleibt jeder gelöschte Chat vermerkt. */
   let clearRest: RestOfChats | undefined
-  const receipts = chatCommandReceipts(data, files)
+  const receipts = chatCommandReceipts(data, files, log)
   const renewal = chatRenewal(now, log)
   /** Ein Umzug liest und schreibt alle Chats. Scheitert er, darf nicht jede Sicherung wieder so lange dauern. */
   const moving = growingPause(now)
