@@ -9,7 +9,7 @@ export const routines = {
   given: 'Eingabe',
   pauseNote: 'Automatik pausiert. Ein manueller Start ändert daran nichts.',
   busyNote: 'Auch eine offene Terminal-Session ohne laufenden Auftrag kann den Ordner belegen.',
-  dailyRetry: 'Minimap versucht den täglichen Start später am selben Tag erneut.',
+  dailyRetry: 'Ein neuer Versuch ist frühestens nach einer Minute und nur am geplanten Tag möglich.',
   manualRetry: 'Starte die Routine erneut, sobald der Ordner frei ist.',
   suppressed: 'Verworfenes Ereignis',
   latest: 'Zuletzt',

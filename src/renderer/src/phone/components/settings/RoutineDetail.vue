@@ -24,6 +24,12 @@ function author({
 const props = defineProps<{ row: RoutineRow }>()
 const latest = computed(() => props.row.runs[0])
 const lost = computed(() => latest.value?.status === 'storage')
+const retryHint = computed(() => {
+  const run = latest.value
+  if (!run || props.row.needsBinding || run.revision !== props.row.revision) return
+  if (run.source === 'daily' && props.row.config.enabled) return words.value.dailyRetry
+  if (run.source === 'manual') return words.value.manualRetry
+})
 </script>
 <template>
   <p class="text-sm text-muted wrap-anywhere">
@@ -45,10 +51,7 @@ const lost = computed(() => latest.value?.status === 'storage')
   <p v-else-if="!row.needsBinding" class="text-sm text-muted">{{ words.noRuns }}</p>
   <p v-if="latest?.status === 'folder-busy'" class="mt-1 text-sm text-muted">
     {{ words.busyNote }}
-    <template v-if="!row.needsBinding && latest.revision === row.revision">
-      <template v-if="latest.source === 'daily' && row.config.enabled">{{ words.dailyRetry }}</template>
-      <template v-else-if="latest.source === 'manual'">{{ words.manualRetry }}</template>
-    </template>
+    {{ retryHint }}
   </p>
   <p v-if="row.suppressedAt !== undefined" class="mt-2 text-sm text-muted">
     {{ words.suppressed }} · {{ new Date(row.suppressedAt).toLocaleString() }}

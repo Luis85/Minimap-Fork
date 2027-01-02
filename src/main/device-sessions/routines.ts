@@ -120,6 +120,30 @@ export function createRoutines(parts: Parts) {
     finish(id, run.id, signal.aborted || !open(root) ? { status: 'interrupted' } : result)
   }
 
+  function recordStart(rows: StoredRoutine[], row: StoredRoutine, run: RoutineRun, day?: string, receipt?: Receipt) {
+    const previous = row.runs
+    const previousDay = row.day
+    const retryAt = row.retryAt
+    if (day) {
+      row.day = day
+      // Vor dem ersten Anbieteraufruf sichern. Nach einem Absturz nie blind wiederholen.
+      delete row.retryAt
+    }
+    const last = previous[0]
+    const replaceBusy =
+      day && previousDay === day && retryAt !== undefined && last?.source === 'daily' && last.status === 'folder-busy'
+    row.runs = [run, ...previous.slice(replaceBusy ? 1 : 0)].slice(0, 10)
+    if (!store.write(rows, receipt)) {
+      // Bei einem weiteren Treffer im selben Takt keinen ungestarteten Lauf mitschreiben.
+      row.runs = previous
+      if (retryAt !== undefined) row.retryAt = retryAt
+      if (previousDay) row.day = previousDay
+      else delete row.day
+      return false
+    }
+    return true
+  }
+
   function start(
     rows: StoredRoutine[],
     row: StoredRoutine,
@@ -141,24 +165,7 @@ export function createRoutines(parts: Parts) {
       started: Date.now(),
       status: 'running'
     }
-    const previous = row.runs
-    const previousDay = row.day
-    const retryAt = row.retryAt
-    if (day) {
-      row.day = day
-      // Vor dem ersten Anbieteraufruf sichern. Nach einem Absturz nie blind wiederholen.
-      delete row.retryAt
-    }
-    const replaceBusy = day && previousDay === day && retryAt !== undefined && previous[0]?.status === 'folder-busy'
-    row.runs = [run, ...previous.slice(replaceBusy ? 1 : 0)].slice(0, 10)
-    if (!store.write(rows, receipt)) {
-      // Bei einem weiteren Treffer im selben Takt keinen ungestarteten Lauf mitschreiben.
-      row.runs = previous
-      if (retryAt !== undefined) row.retryAt = retryAt
-      if (previousDay) row.day = previousDay
-      else delete row.day
-      return storage
-    }
+    if (!recordStart(rows, row, run, day, receipt)) return storage
     const control = new AbortController()
     active.set(row.id, { control, granted })
     void execute(row, run, data, control, granted)
@@ -273,19 +280,21 @@ export function createRoutines(parts: Parts) {
     for (const row of rows) {
       const { config } = row
       if (!config.enabled || config.trigger !== 'daily') continue
-      if (row.day === day && row.retryAt !== undefined) {
-        if (now.getTime() >= row.retryAt && time >= config.time && !active.has(row.id))
-          start(rows, row, 'daily', '', day)
-        continue
-      }
-      if (config.time !== time || (row.day && dateValue(row.day) >= dateValue(day))) continue
-      if (active.has(row.id)) {
-        delete row.retryAt
-        // Auch eine Überschneidung verbraucht den Termin für diesen Tag.
-        row.day = day
-        store.write(rows)
-      } else start(rows, row, 'daily', '', day)
+      schedule(rows, row, day, time, now.getTime())
     }
+  }
+  function schedule(rows: StoredRoutine[], row: StoredRoutine, day: string, time: string, now: number) {
+    if (row.day === day && row.retryAt !== undefined) {
+      if (now >= row.retryAt && time >= row.config.time && !active.has(row.id)) start(rows, row, 'daily', '', day)
+      return
+    }
+    if (row.config.time !== time || (row.day && dateValue(row.day) >= dateValue(day))) return
+    if (active.has(row.id)) {
+      delete row.retryAt
+      // Auch eine Überschneidung verbraucht den Termin für diesen Tag.
+      row.day = day
+      store.write(rows)
+    } else start(rows, row, 'daily', '', day)
   }
   function hear({ name, payload }: CoreEvent) {
     if (name !== 'ticket.created' && name !== 'feature.completed' && name !== 'epic.completed') return
@@ -295,6 +304,7 @@ export function createRoutines(parts: Parts) {
     const rows = store.read() ?? []
     for (const row of rows) {
       if (row.root !== environment || !row.config.enabled || row.config.trigger !== name) continue
+      if (!permitted(row.device) || !open(row.root) || unsaved.has(row.id)) continue
       fromEvent(rows, row, name, ticket ?? feature ?? epic ?? '')
     }
   }

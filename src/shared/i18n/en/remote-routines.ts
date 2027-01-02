@@ -9,7 +9,7 @@ export const routines = {
   given: 'Input',
   pauseNote: 'Automatic runs are paused. A manual start keeps them paused.',
   busyNote: 'Even an idle terminal session can keep the folder busy.',
-  dailyRetry: 'Minimap retries the daily run later the same day.',
+  dailyRetry: 'Minimap can retry after at least one minute and only on the scheduled day.',
   manualRetry: 'Run the routine again when the folder is free.',
   suppressed: 'Discarded event',
   latest: 'Latest',

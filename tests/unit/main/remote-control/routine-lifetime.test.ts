@@ -75,6 +75,8 @@ it('beendet bei Entkopplung sofort und startet mit einem anderen Gerät erst nac
   expect(detach).toHaveBeenCalledOnce()
   const other = { ...devices, list: () => [{ id: 'second', control: true, start: true }] }
   const start = await setup(config, { file, devices: other }, true, 'second')
+  start.ticket(root)
+  expect(first(await start.service.order(root, { kind: 'list' })).suppressedAt).toBeUndefined()
   await vi.advanceTimersByTimeAsync(61000)
   start.ticket(root)
   await vi.advanceTimersByTimeAsync(1)
@@ -233,4 +235,22 @@ it('holt einen belegten Termin nach Mitternacht nicht nach und wiederholt keinen
   expect(claimWriter).toHaveBeenCalledOnce()
   expect((await next.latest())?.status).toBe('blocked')
   next.service.dispose()
+})
+
+it('behält den manuellen Versuch zwischen zwei täglichen Ordnerprüfungen im Protokoll', async () => {
+  const f = await setup(
+    { ...config, trigger: 'daily', capabilityProfile: 'workspace' },
+    { folders: { claimWriter: async () => ({ reason: 'busy' }) } }
+  )
+  vi.setSystemTime(new Date(2026, 1, 1, 8, 59, 50))
+  await vi.advanceTimersByTimeAsync(16000)
+  await f.service.order(root, { kind: 'run', ...f.target })
+  await vi.advanceTimersByTimeAsync(1)
+  const manual = await f.latest()
+  expect(manual?.source).toBe('manual')
+  await vi.advanceTimersByTimeAsync(75000)
+  const row = first(await f.service.order(root, { kind: 'list' }))
+  expect(row.runs[0]?.source).toBe('daily')
+  expect(row.runs[1]).toEqual(manual)
+  f.service.dispose()
 })
