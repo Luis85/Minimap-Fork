@@ -28,3 +28,4 @@ Neu aufteilen, nicht die Grenze anheben (Wunsch des Delivery Managers). Die Zeit
 ## Comments
 
 - 2027-01-02, angelegt von der Inbox der Factories.
+- 2027-01-02: Dasselbe bei den Unit-Tests eines Entwurfs: „Betroffene Unit-Tests (Linux, 1/2)“ endete im Fork-Lauf 53259777889 nach 20 Minuten ohne einen roten Test, der zweite Teil brauchte 12. Beim Aufteilen mit ansehen.
