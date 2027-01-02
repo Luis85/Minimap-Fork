@@ -20,3 +20,4 @@
 ## Comments
 
 - 02.01.2027, Codex 1 · Nutzerauftrag für [Fork #65](https://github.com/Luis85/Minimap-Fork/pull/65). Die Anzeige vor jeder Session bleibt [remote-control/282](../../remote-control/issues/282-bild-des-agenten-vor-jeder-session.md) zusammen mit der Agentenwahl in 268 vorbehalten.
+- 02.01.2027, Codex 1 · In Fork #65 umgesetzt. Die Tests in `agent-avatars/` und `InboxProfileDialogs.test.ts` prüfen Auswahl, Symbol und Zurücksetzen. `agent-profiles/read.test.ts` deckt beide Profilversionen ab. `inbox-agents.test.ts` und `phone/api/avatars.node.test.ts` prüfen Rechte und wiederholte Abrufe. Die Prüfung am gekoppelten Handy und die abschließende Abnahme stehen aus, daher bleiben die Kriterien offen.

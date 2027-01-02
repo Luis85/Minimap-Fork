@@ -47,13 +47,15 @@ Die Bilder helfen, gleichnamige Agenten im Posteingang und in Gruppenchats zu un
 
 ## Offen
 
-Das Bild steht im Projektprofil und ist für Personen mit Lesezugriff sichtbar. Es zählt zum Größenlimit der Profildatei von 64 KiB.
+Das Bild steht im Projektprofil und ist für Personen mit Lesezugriff sichtbar. Es zählt zum Größenlimit der Profildatei von 64 KiB. Der Wechsel zwischen Rechner und echtem Handy steht als manuelle Abnahme aus.
 
 ## Änderungen
 
 <details>
 <summary>Für Reviewer</summary>
 
+- Unbekannte Bilder blenden weder das Profil noch die Rolle aus. Vor der Anzeige prüft Minimap die JPEG-Maße.
+- Das Handy lädt eigene Bilder über die freigegebene Liste nach und behält sie je Verbindung im Speicher.
 - Beide Oberflächen verwenden dieselbe Bildauswahl. Vorhandene lokale Symbole bleiben erhalten.
 - Fotos bis 10 MiB werden lokal quadratisch zugeschnitten und ohne EXIF als JPEG mit maximal 12 KiB einschließlich Datenpräfix gespeichert.
 - Während der Umwandlung wartet das Speichern. Eine spätere Auswahl hat Vorrang.
@@ -67,14 +69,14 @@ Das Bild steht im Projektprofil und ist für Personen mit Lesezugriff sichtbar. 
 <details>
 <summary>Lokale Prüfungen und CI</summary>
 
-- [x] `npm run check:push -- --basis=685dfd106f`
-- [x] `npm run quality:change -- --base 685dfd106f` ohne gemessene Coverage
+- [x] `npm run check:push -- --basis=a227000502`
+- [x] `npm run quality:change -- --base a227000502` ohne gemessene Coverage
 - [x] Gezielte Typprüfungen für Oberfläche und Kern
 - [x] Profilfenster und Bildauswahl nach der Aufteilung erneut getestet
-- [x] [CI auf dem letzten Commit](https://github.com/Luis85/Minimap-Fork/actions/runs/53283670555)
+- [x] [Erster vollständiger Linux-Lauf vor der Nacharbeit](https://github.com/Luis85/Minimap-Fork/actions/runs/53283670555)
 
 </details>
 
 ## Kommentare
 
-Geprüfter Code im Fork auf `b82e7db57a`. Die Verknüpfung zum Hauptprojekt bleibt bis zum dortigen PR offen.
+Erster grüner PR-Lauf auf `b82e7db57a`. Die Nachprüfung umfasst zusätzlich Bildgrenzen, ungültige Felder, Symbolwahl und den Abruf am Handy. Die Verknüpfung zum Hauptprojekt bleibt bis zum dortigen PR offen.
