@@ -1,3 +1,4 @@
+import { readInTime } from '../util/timer'
 import { api } from '../app/api'
 import { prPromptQueue } from './pr-prompt-queue'
 
@@ -12,6 +13,8 @@ export interface PrPrompt {
     | 'unknown'
     | 'conflict'
     | 'agent'
+    | 'draftRead'
+    | 'promptChanged'
     | 'draftConflict'
     | 'alreadySent'
     | 'dispatchUnclear'
@@ -27,19 +30,30 @@ export function savedRevision(draft: PrPrompt) {
   return draft.savedPrompt?.trim() === draft.prompt.trim() ? draft.revision : undefined
 }
 
+function combine(saved: string, input: string) {
+  if (input.includes(saved.trim())) return input
+  if (saved.includes(input.trim())) return saved
+  return saved + '\n\n' + input
+}
+
 export function prPrompts() {
   const { restorePrompt, savePrompt } = prPromptQueue(readPrompt, writePrompt)
   async function readPrompt(draft: PrPrompt) {
-    if (draft.revision || draft.busy) return
-    const saved = await api.native.composerDraft({ composer: draft.composer })
-    if ('value' in saved && saved.value) {
+    if (draft.revision) return true
+    const saved = await readInTime(() => api.native.composerDraft({ composer: draft.composer }), 10_000)
+    if (!saved || 'reason' in saved) {
+      draft.error = 'draftRead'
+      return false
+    }
+    if (draft.error === 'draftRead') draft.error = undefined
+    if (saved.value) {
       const text = saved.value.text
       if (saved.value.dispatchUnclear) warnUnclear(draft, text)
       draft.savedPrompt = text
-      if (text !== draft.prompt && !(saved.value.dispatchUnclear && draft.prompt.trim()))
-        draft.prompt = [text, draft.prompt].filter(Boolean).join('\n\n')
+      if (!saved.value.dispatchUnclear || !draft.prompt.trim()) draft.prompt = combine(text, draft.prompt)
       draft.revision = saved.value.revision
     }
+    return true
   }
   function warnUnclear(draft: PrPrompt, text: string) {
     draft.unclearPrompt = text

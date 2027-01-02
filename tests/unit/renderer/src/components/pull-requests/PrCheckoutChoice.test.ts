@@ -1,4 +1,5 @@
 /** Die Auswahl der Arbeitskopie am Formular: Sie bietet keinen Branch an, für den nichts entstehen kann (E298). */
+import { deferred } from '@tests/support/deferred'
 import { flushPromises } from '@vue/test-utils'
 import { beforeEach, expect, it, vi } from 'vitest'
 import PrComposer from '@src/renderer/src/components/pull-requests/PrComposer.vue'
@@ -124,4 +125,29 @@ it.each<[Language, string, string]>([
   Object.assign(usePrDraftsStore().get('new:' + contextId), { prompt: 'CSV bauen', error })
   await flushPromises()
   expect(wrapper.get('[role=alert]').text().toLowerCase()).toContain(text.toLowerCase())
+})
+
+it.each<[Language, string]>([
+  ['de', 'Prüfe ihn vor dem erneuten Senden'],
+  ['en', 'Review it before sending again']
+])('zeigt beim frühen Klick den ergänzten Text zur Prüfung (%s)', async (language, hint) => {
+  const gate = deferred<void>()
+  const saved = { text: 'Erster Teil', revision: 'A', quote: '', items: [], references: [] }
+  api.answer(contract.native.composerDraft, async ({ change }) => {
+    await gate.promise
+    return { value: change?.draft ?? saved }
+  })
+  const wrapper = await form(undefined, language)
+  const draft = usePrDraftsStore().get('new:' + contextId)
+  Object.assign(draft, { prompt: 'Zweiter Teil', title: 'CSV', branch: 'feature/neu', base: 'main' })
+  await flushPromises()
+  await wrapper.get('form').trigger('submit')
+  await flushPromises()
+  expect(draft.busy).toBe(true)
+  gate.resolve()
+  await flushPromises()
+  expect(wrapper.get('[role=alert]').text()).toContain(hint)
+  expect(wrapper.get<HTMLTextAreaElement>('textarea').element.value).toBe('Erster Teil\n\nZweiter Teil')
+  expect(requestClient(api).create).not.toHaveBeenCalled()
+  expect(wrapper.get('button[type="submit"]').attributes('disabled')).toBeUndefined()
 })

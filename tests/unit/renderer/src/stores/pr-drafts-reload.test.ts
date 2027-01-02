@@ -155,6 +155,7 @@ it('sichert beim frühen Absenden den zusammengeführten Text und lässt ihn vor
   expect(api.native.open).not.toHaveBeenCalled()
   expect(draft.prompt).toBe(combined)
   expect(saved().text).toBe(combined)
+  expect(draft.error).toBe('promptChanged')
   expect(await store.submit('new:', { fields })).toBeDefined()
   expect(api.native.start).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ prompt: combined }))
 })
@@ -181,4 +182,60 @@ it('lässt einen unveränderten, noch vorhandenen Entwurf einmal absenden', asyn
   const { api, store } = await reloaded()
   expect(await store.submit('new:', { fields })).toBeDefined()
   expect(api.native.start).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ prompt: original.text }))
+})
+
+it.each([
+  ['Auftrag', 'Erster Auftrag'],
+  ['Erster Auftrag mit Zusatz', 'Erster Auftrag mit Zusatz'],
+  ['  Erster Auftrag  ', '  Erster Auftrag  ']
+])('ergänzt enthaltenen Text nur einmal (%s)', async (text, expected) => {
+  const { api, draft, store } = setup()
+  draft.prompt = text
+  api.answer(contract.native.composerDraft, () => ({ value: original }))
+  await store.restorePrompt(draft)
+  expect(draft.prompt).toBe(expected)
+  expect(draft.revision).toBe(original.revision)
+})
+
+it('liest nach einem Fehler beim Öffnen erneut, auch wenn bereits Text im Formular steht', async () => {
+  const { api, draft, store } = setup()
+  draft.prompt = 'Meine Eingabe'
+  api.answer(contract.native.composerDraft, () => ({ reason: 'storage' }))
+  await store.restorePrompt(draft)
+  expect(draft.prompt).toBe('Meine Eingabe')
+  api.answer(contract.native.composerDraft, () => ({ value: original }))
+  await store.restorePrompt(draft)
+  expect(draft.prompt).toBe(combined)
+  expect(draft.error).toBeUndefined()
+})
+
+it('beendet das Warten, ignoriert eine späte Antwort und liest beim nächsten Klick neu', async () => {
+  const { api, draft, store } = setup()
+  const gate = deferred<void>()
+  api.answer(contract.native.composerDraft, async () => {
+    await gate.promise
+    return { value: { ...original, text: 'Zu spät' } }
+  })
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+  try {
+    const reading = store.restorePrompt(draft)
+    draft.prompt = 'Meine Eingabe'
+    const sending = store.submit('new:', { fields })
+    await vi.advanceTimersByTimeAsync(10_001)
+    expect(draft.busy).toBe(false)
+    await Promise.all([reading, sending])
+    expect(api.native.open).not.toHaveBeenCalled()
+    expect(draft.error).toBe('draftRead')
+    expect(api.native.composerDraft).toHaveBeenCalledOnce()
+    api.answer(contract.native.composerDraft, ({ change }) => ({ value: change?.draft ?? original }))
+    await store.submit('new:', { fields })
+    expect(draft.error).toBe('promptChanged')
+    expect(api.native.open).not.toHaveBeenCalled()
+    gate.resolve()
+    await vi.advanceTimersByTimeAsync(1)
+    expect(draft.prompt).toBe(combined)
+  } finally {
+    gate.resolve()
+    vi.useRealTimers()
+  }
 })

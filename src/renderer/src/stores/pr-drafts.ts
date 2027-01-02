@@ -323,8 +323,9 @@ export const usePrDraftsStore = defineStore('pr-drafts', () => {
     draft.error = undefined
     draft.damage = undefined
     try {
-      if (!(await savePrompt(draft, true))) {
-        draft.error ??= 'session'
+      const saved = await savePrompt(draft, true)
+      if (saved !== true) {
+        draft.error ??= saved || 'session'
         return
       }
       const resolved = await target(draft, input)
