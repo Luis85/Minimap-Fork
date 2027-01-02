@@ -347,6 +347,9 @@ export function createSampleTransport(view: WebView, language: 'de' | 'en' = 'de
   answer(clipboard.writeText, same({ ok: true }))
   answer(app.environment, same(view === 'start' ? null : environment))
   answer(app.trayAvailable, same(true))
+  // Browser-Vorschau und Clickdummy laufen ohne installierte App und ohne Update-Feed.
+  answer(contract.updates.state, same({ status: 'off' }))
+  answer(contract.updates.check, same({ status: 'off' }))
   // Ohne Hauptprozess hat keine Erweiterung laufende Arbeit: Abschalten geht ohne Rückfrage (erweiterungen/08).
   answer(app.mayDisablePlugin, same(true))
   answer(app.pluginFailures, same([]))

@@ -26,6 +26,7 @@ interface Move {
   /** Sieht so spät wie möglich noch einmal nach; der Grund, wenn sie jetzt nicht umziehen darf. */
   ready(): Promise<KeepRefusal | undefined>
   signal: AbortSignal
+  valid(): boolean
 }
 
 /** `aside`: die Quelle, die nach einer Kopie noch zu löschen ist. */
@@ -91,7 +92,7 @@ export function createRelocation({ folders, report, newToken }: RelocationParts)
   }
 
   async function copyOver(
-    { checked, parent, ready, signal }: Move,
+    { checked, parent, ready, signal, valid }: Move,
     staging: AbsolutePath
   ): Promise<Relocated | Refusal> {
     const name = basename(checked.path)
@@ -100,6 +101,7 @@ export function createRelocation({ folders, report, newToken }: RelocationParts)
     // Kopieren dauert: Inzwischen kann dort jemand arbeiten.
     const held = await ready()
     if (held) return refusal(held)
+    if (!valid()) return refusal('aborted')
     const placed = await movePair(parts, copied.copy, parent, name, signal)
     if ('reason' in placed) return moveRefusal(placed)
 
@@ -111,6 +113,7 @@ export function createRelocation({ folders, report, newToken }: RelocationParts)
       return refusal(reason)
     }
     if (placed.worktrees === 'left') return withdraw('failed')
+    if (!valid()) return withdraw('aborted')
     const aside = await setAside(parts, checked, signal)
     if ('reason' in aside) return withdraw(isHeld(aside) ? 'busy' : 'failed')
     if (await isAsCopied(checked, aside, copied.stamps)) return { ...placed, aside }
@@ -121,7 +124,7 @@ export function createRelocation({ folders, report, newToken }: RelocationParts)
   }
 
   return async function relocate(move: Move): Promise<Relocated | Refusal> {
-    const { checked, parent, ready, signal } = move
+    const { checked, parent, ready, signal, valid } = move
     // Zeigt zugleich, ob Minimap am neuen Ort schreiben darf: Windows nennt beim Umbenennen auch Gehaltenes verweigert.
     const staging = await folders.create(parent, keepingFolderName(checked.id, newToken()))
     if ('reason' in staging) {
@@ -131,8 +134,10 @@ export function createRelocation({ folders, report, newToken }: RelocationParts)
     try {
       const held = await ready()
       if (held) return refusal(held)
+      if (!valid()) return refusal('aborted')
       const moved = await movePair(parts, checked, parent, basename(checked.path), signal)
       if (!('reason' in moved)) return moved
+      if (!valid()) return refusal('aborted')
       return moved.reason === 'other-drive' ? await copyOver(move, staging.path) : moveRefusal(moved)
     } finally {
       // Auch nach einem Abbruch: Die halbe Kopie gehört Minimap, und niemand sonst räumt sie weg.

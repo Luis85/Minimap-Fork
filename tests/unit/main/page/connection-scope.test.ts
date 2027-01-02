@@ -9,6 +9,39 @@ const resource = (name: string, order: string[] = []) => ({
 })
 
 describe('ConnectionScope', () => {
+  it('lässt zwischen Beschluss und Neuladen die Mittel zum Sichern der alten Seite leben', () => {
+    const scope = new ConnectionScope(vi.fn())
+    const saved = scope.own(resource('Sicherung'))
+    expect(scope.leaving).toBe(false)
+    scope.beginLeaving()
+    scope.beginLeaving()
+    expect(scope.leaving).toBe(true)
+    expect(scope.reloading).toBe(false)
+    expect(scope.alive).toBe(true)
+    expect(saved.dispose).not.toHaveBeenCalled()
+    scope.reload()
+    expect(scope.reloading).toBe(true)
+    expect(saved.dispose).toHaveBeenCalledOnce()
+  })
+
+  it('kennzeichnet auch ein unmittelbares Neuladen vor dem Ende der alten Seite', () => {
+    const scope = new ConnectionScope(vi.fn())
+    const whenEnding = vi.fn()
+    scope.own({ dispose: () => whenEnding(scope.leaving, scope.reloading) })
+    scope.reload()
+    expect(whenEnding).toHaveBeenCalledWith(true, true)
+  })
+
+  it.each(['local', 'extension-host'] as const)('verlässt bei %s kein Fenster', (kind) => {
+    const scope = new ConnectionScope(vi.fn(), undefined, kind)
+    scope.beginLeaving()
+    expect(scope.leaving).toBe(false)
+    scope.reload()
+    expect(scope.alive).toBe(false)
+    expect(scope.leaving).toBe(false)
+    expect(scope.reloading).toBe(false)
+  })
+
   it('beendet alles, was es hält, das Jüngste zuerst, und nur einmal', () => {
     const scope = new ConnectionScope(vi.fn())
     const order: string[] = []

@@ -30,7 +30,7 @@ export interface ViewHandlerParts {
   capture: WindowCapture
   /** Die Dateien der Umgebung; hier zählt nur, was sie vom Datenordner wissen. */
   files?: KnowsDataFolder | undefined
-  /** Fragt das Fenster, welche Dateien es zeigt; ohne gibt es mit einem Datenordner kein Bild. */
+  /** Fragt das Fenster vor und nach der Aufnahme nach privaten Flächen und Dateien. Ohne Antwort gibt es kein Bild. */
   shownFiles?: Pick<ShownFilesQuestions, 'watchShown'> | undefined
   /**
    * Der Ordner des Boards, wie das Fenster ihn zeigt, also nicht über die Sicht des Aufrufers: Die Ansicht nennt ein

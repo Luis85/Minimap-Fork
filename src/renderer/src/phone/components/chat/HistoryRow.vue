@@ -2,6 +2,7 @@
 /** Eine Zeile des Verlaufs: Werkzeuge, ein Wecken, deine Nachricht oder eine Antwort samt allem, was mit ihr noch geht. */
 import type { RemotePageRow } from '../../../../../shared/remote/page-row'
 import ReadingTools from '../../../components/sessions/ReadingTools.vue'
+import { useMessages } from '../../../composables/use-i18n'
 import type { chatRows } from '../../chat/chat-rows'
 import type { Spot } from '../../composables/use-branches'
 import BranchOff from './BranchOff.vue'
@@ -27,11 +28,17 @@ defineProps<{
   locked: boolean
 }>()
 defineEmits<{ spot: [spot: Spot]; judge: [text: string] }>()
+const messages = useMessages()
 </script>
 
 <template>
   <ReadingTools v-if="row.kind === 'tools'" :row="row" />
-  <WakeLine v-else-if="row.entry.woken" :woken="row.entry.woken" :text="row.entry.text" />
+  <template v-else-if="row.entry.woken">
+    <WakeLine :woken="row.entry.woken" :text="row.entry.text" />
+    <p v-if="row.entry.role === 'user' && row.entry.contextOmitted" class="wake-status" role="status">
+      {{ messages.nativeChat.contextOmitted }}
+    </p>
+  </template>
   <ChatMessage
     v-else-if="row.entry.role === 'user'"
     :text="row.entry.text"
@@ -40,6 +47,7 @@ defineEmits<{ spot: [spot: Spot]; judge: [text: string] }>()
     :sent="sent"
     :files="row.entry.files"
     :mentions="row.entry.mentions"
+    :context-omitted="row.entry.contextOmitted"
     :place="row.key"
     recorded
   />
@@ -64,3 +72,12 @@ defineEmits<{ spot: [spot: Spot]; judge: [text: string] }>()
     <VerdictButtons v-if="judged" :locked="locked" @judge="$emit('judge', $event)" />
   </ChatMessage>
 </template>
+
+<style scoped>
+.wake-status {
+  margin: 0;
+  font-size: var(--text-reader);
+  line-height: 1.5;
+  user-select: none;
+}
+</style>

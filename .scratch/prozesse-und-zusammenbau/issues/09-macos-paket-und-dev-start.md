@@ -8,7 +8,7 @@
 2. **`npm run dev` neben der installierten App.** Seit der Sperre gegen eine zweite Instanz (Feinschliff 03) teilen Entwicklung und Paket dasselbe Profil (`Minimap`). Läuft die installierte App, endet `npm run dev` still mit Code 0. Entscheiden: eigenes Profil für `dev` (etwa `Minimap Dev`) oder ein Hinweis.
 3. Die Lizenzen (`build/licenses`) kommen nur ins Windows-Paket; die Schrift steckt auch im macOS-Paket.
 
-**Status:** ready-for-human — Luis prüft Punkt 1 auf einem Mac und entscheidet Punkt 2
+**Status:** needs-triage
 
 - [ ] Inhalt des macOS-Pakets unter „Comments“, `mac.files` falls nötig angepasst
 - [ ] Entscheidung zu `npm run dev` unter „Comments“, umgesetzt
@@ -16,3 +16,4 @@
 
 ## Comments
 - Gebündelt (6. Dezember 2026): Die Prüfung unter macOS ist Teil der [macOS-Abnahme in einer Sitzung](../../testarchitektur/issues/10-macos-abnahme-in-einer-sitzung.md) und wird hier abgehakt.
+- 30.12.2026, Entscheidung des Nutzers: nicht in 0.1.0. 0.1.0 hat kein Paket für macOS. Status bisher: „ready-for-human — Luis prüft Punkt 1 auf einem Mac und entscheidet Punkt 2“.

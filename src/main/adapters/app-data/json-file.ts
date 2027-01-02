@@ -11,8 +11,11 @@ export function readJsonFile(file: string): unknown {
   return readJsonFileChecked(file).value
 }
 
-/** Wie `readJsonFile`, sagt aber dazu, ob die Datei da war und kein JSON enthielt, und wie groß sie ist. */
-export function readJsonFileChecked(file: string): { value: unknown; corrupt: boolean; bytes: number } {
+/** Meldet beschädigte Dateien und ihre Größe. Mit `strictUtf8` zählen ungültige UTF-8-Bytes als beschädigt. */
+export function readJsonFileChecked(
+  file: string,
+  { strictUtf8 = false } = {}
+): { value: unknown; corrupt: boolean; bytes: number } {
   let stored: Buffer
   try {
     stored = readFileSync(file)
@@ -23,11 +26,17 @@ export function readJsonFileChecked(file: string): { value: unknown; corrupt: bo
     if (code === 'ENOENT' || code === 'ENOTDIR') return { value: undefined, corrupt: false, bytes: 0 }
     throw error
   }
-  const bytes = stored.length
+  return { ...parseJsonContent(strictUtf8 ? stored : stored.toString('utf8')), bytes: stored.length }
+}
+
+/** Prüft bei Rohdaten auch UTF-8. So lässt sich exakt der gelesene Stand vor einer Sicherung beurteilen. */
+export function parseJsonContent(content: string | Buffer): { value: unknown; corrupt: boolean } {
   try {
-    return { value: JSON.parse(stored.toString('utf8').replace(LEADING_BOM, '')), corrupt: false, bytes }
+    const text =
+      typeof content === 'string' ? content : new TextDecoder('utf-8', { fatal: true, ignoreBOM: true }).decode(content)
+    return { value: JSON.parse(text.replace(LEADING_BOM, '')), corrupt: false }
   } catch {
-    return { value: undefined, corrupt: true, bytes }
+    return { value: undefined, corrupt: true }
   }
 }
 
@@ -40,6 +49,12 @@ const LEADING_BOM = /^\uFEFF/
 /** Zählt die Entwürfe dieses Prozesses. */
 let drafts = 0
 
+interface WriteOptions {
+  retryBusy?: boolean
+  compact?: boolean
+  beforeReplace?: () => void
+}
+
 // Synchron, damit sich zwei Änderungen nicht überholen.
 /**
  * `retryBusy`: Unter Windows (und nur dort) wartet das Ersetzen, solange ein
@@ -47,19 +62,20 @@ let drafts = 0
  * Die Wahl trifft der Aufrufer (`adapters/app-data/index.ts`), weil diese Datei
  * auch ohne den Rest der App als Skript läuft.
  * `compact`: ohne Einrückung, für Dateien, die groß werden und die niemand von Hand liest.
+ * `beforeReplace` läuft, wenn der Entwurf auf der Platte liegt; wirft es, bleibt das Original und der Entwurf geht weg.
  * Zurück kommt die Größe der Datei in Byte.
  */
-export function writeJsonFile(file: string, value: unknown, { retryBusy = false, compact = false } = {}): number {
-  return writeJsonFiles([[file, value]], { retryBusy, compact })
+export function writeJsonFile(file: string, value: unknown, options?: WriteOptions): number {
+  return writeJsonFiles([[file, value]], options)
 }
 
 /**
  * Mehrere Dateien, die zusammengehören: Erst liegen alle Entwürfe auf der Platte, dann ersetzen sie die Originale direkt
- * nacheinander. Scheitert ein Entwurf, ändert sich keine. Zurück kommt die Größe aller in Byte.
+ * nacheinander. Scheitert ein Entwurf oder `beforeReplace`, ändert sich keine. Zurück kommt die Größe aller in Byte.
  */
 export function writeJsonFiles(
   files: readonly (readonly [file: string, value: unknown])[],
-  { retryBusy = false, compact = false } = {}
+  { retryBusy = false, compact = false, beforeReplace }: WriteOptions = {}
 ): number {
   // Erst daneben schreiben: Ein Abbruch lässt die alte Datei heil. Der Name ist
   // je Prozess und Aufruf eindeutig, damit zwei Schreiber sich den Entwurf
@@ -75,6 +91,7 @@ export function writeJsonFiles(
       writeFileSync(draft, content, { flush: true })
       size += content.length
     }
+    beforeReplace?.()
     for (const { file, draft } of all) replaceWith(draft, file, retryBusy)
     return size
   } catch (error) {

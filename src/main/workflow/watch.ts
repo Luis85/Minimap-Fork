@@ -3,7 +3,7 @@
  * `.minimap/workflow.json` und die Ordner der Session-Vorlagen. Ein Wächter läuft, solange jemand zuhört, gleich wie
  * viele es sind und ob ein Fenster dabei ist; mit dem letzten Zuhörer endet er.
  *
- * Gemeldet wird nur, dass sich etwas getan haben kann, nie ein Name oder Inhalt: Lesen tut jeder Zuhörer selbst, mit den
+ * Bei einer Rücknahme kennt der Wächter den Pfad, nie den Inhalt. Lesen tut jeder Zuhörer selbst, mit den
  * Dateien, wie sein Aufrufer sie sieht (`board-feed.ts`). Beobachtet wird der Ordner aus der Konfiguration, wie der
  * Besitzer sie liest. Den Stand jeder offenen Umgebung, mit Fenster oder ohne, erfahren andere Teile des Hauptprozesses
  * über `onSnapshot`.
@@ -16,9 +16,11 @@ import type { TemplateFileOrigin } from '../../shared/workflow/templates'
 import { createStateSource } from '../page/state-source'
 import type { Connection } from '../ports/connection'
 import type { Disposable } from '../ports/disposable'
-import { BoardFolders, changedOn, type BoardFolderParts, type BoardTouch } from './board-folders'
+import { BoardFolders, changedOn, type BoardFolderParts, type BoardTouch as FolderTouch } from './board-folders'
 import { repoTemplatesFolder, watchTemplateFolder } from './templates'
 import type { FolderMark } from './worktree-copies'
+
+type BoardTouch = FolderTouch | { restored: string }
 
 /** So lange sammelt die App Änderungen, bevor sie neu liest. */
 export const COLLECT_MS = 120
@@ -155,10 +157,10 @@ function watchEnvironment(
   return {
     ...{ config, root, board, templates },
     live: () => config.live() || root.live() || board.live() || templates.live(),
-    refresh(): void {
+    refresh(restored?: string): void {
       if (root.live()) void checkRoot()
       folders?.forgetMarks()
-      board.emit('touched')
+      board.emit(restored === undefined ? 'touched' : { restored })
     },
     markOf: (worktree: string): FolderMark => folders?.markOf(worktree),
     sessionsSaved: (): void => board.emit('touched'),
@@ -238,7 +240,7 @@ export function createBoardWatch(sources: Omit<BoardWatchParts, 'worktreeTouched
     /** Der Stand des Basisordners in einem Worktree, solange jemand dem Board folgt (`worktree-copies.ts`). */
     markOf: (environment: string, worktree: string): FolderMark => environments.get(environment)?.markOf(worktree),
     /** Nach einem eigenen Schreiben neu lesen, statt auf den Wächter zu warten. */
-    refresh: (environment: AbsolutePath): void => environments.get(environment)?.refresh(),
+    refresh: (environment: AbsolutePath, restored?: string): void => environments.get(environment)?.refresh(restored),
     /**
      * Nur was dieser Rechner über Sessions weiß, ist neu; es steht in keiner Datei. Mit `refresh` läse jede startende
      * Session alle Worktrees neu, und die App stockte so lange (remote-control/313).

@@ -23,7 +23,7 @@ Die zehn Sessions für die Messung legt ein kleines Skript an und beendet sie da
 
 **Blocked by:** 13, 14, 15
 
-**Status:** ready-for-human — Luis misst mit zehn Sessions auf einem Rechner mit genug freiem Speicher (Hauptschleife, Speicher nach zehn Minuten), die App aus dem Explorer gestartet
+**Status:** needs-triage
 
 - [ ] Alle zehn Größen gemessen, Tabelle mit Mittel und schlechtestem Wert unter „Comments“, Aufzeichnungen liegen unter `../quality/assets/feinschliff/`
 - [x] `terminal/specs/windows-terminal.md` Abschnitt 6 hat die Spalte „Nachher“. Wo ein Ziel verfehlt ist, steht es dort offen, mit Grund
@@ -59,3 +59,4 @@ Die zehn Sessions für die Messung legt ein kleines Skript an und beendet sie da
 - Alle Sessions der Messung beendet (zehn, danach die fünf des Speicherlaufs): `claude agents --json` zeigte danach keine Hintergrund-Session in `D:\Projects\test`.
 - Kriterium 1 nicht abgehakt: Alle zehn Größen haben Zahlen, aber zwei nicht unter den Bedingungen des Tickets (nicht aus dem Explorer gestartet; Speicher über zehn Minuten nur mit fünf Sessions). Kriterium 3: `sessions/28` Rahmen abgehakt, `/07` „bedienbar“ abgehakt und Hauptschleife mit Zahl als verfehlt notiert, `/08` ConPTY-Start mit Zahl notiert (einmal 18 ms langsamer), `/10` Kriterium 4 mit Zahlen notiert.
 - Gebündelt (6. Dezember 2026): Die Messung ist Teil von [Zehn Sessions auf einem Rechner mit genug Speicher messen](19-zehn-sessions-mit-genug-speicher-messen.md) und wird hier abgehakt.
+- 30.12.2026, Entscheidung des Nutzers: nicht in 0.1.0. Die Messung mit zehn Sessions braucht einen Windows-Rechner mit mindestens 16 GB. Die Notes nennen sie als nicht gemessen. Status bisher: „ready-for-human — Luis misst mit zehn Sessions auf einem Rechner mit genug freiem Speicher (Hauptschleife, Speicher nach zehn Minuten), die App aus dem Explorer gestartet“.

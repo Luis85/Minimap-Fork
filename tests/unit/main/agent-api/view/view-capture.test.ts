@@ -3,6 +3,7 @@
  * der Zugriffe und dem Ersatz der Aufnahme. Nur mit „Sehen“, `window-hidden` ohne Aufnahme, Gäste des Studios
  * zusammengesetzt oder `partial`, längste Kante 1568 px auch bei HiDPI, Grenze der Antwort, Werkzeug als nur lesend.
  */
+import { deferred } from '@tests/support/deferred'
 import * as v from 'valibot'
 import { describe, expect, it } from 'vitest'
 import { agentApiHandlers, createAccessRegister, createAgentApiGate } from '@src/main/agent-api'
@@ -23,6 +24,7 @@ import { agentId } from '@tests/support/agent-api-example'
 import { windowlessCore } from '@tests/fakes/core-status'
 import { noEcsModel } from '@tests/fakes/ecs-model'
 import { recordingEvents } from '@tests/fakes/event-sink'
+import { clearShownFiles } from '@tests/support/window-glance'
 import { fakeViewWindows, noShow } from '@tests/fakes/views'
 import { fakeWindowCapture, solidBitmap, type FakeWindow } from '@tests/fakes/window-capture'
 
@@ -48,6 +50,7 @@ function setup(windows: Record<number, FakeWindow> = { 1: hiDpi }) {
   const handlers = agentApiHandlers({
     ...noShow,
     views: view.views,
+    shownFiles: clearShownFiles(view.views),
     autopilots: noProposals,
     chats: noChats,
     capture: shots.capture,
@@ -185,4 +188,24 @@ describe('view.capture (agenten-zugriff/09)', () => {
     })
     expect(JSON.stringify(tool?.outputSchema)).toContain('capturedAt')
   })
+})
+
+it('gibt eine Aufnahme ohne fortbestehende Freigabe nicht aus', async () => {
+  const { views, open, glance, see, capture, access } = setup({ 1: { width: 20, height: 10, scale: 1 } })
+  views.changed(open(1, U), file)
+  see()
+  const started = deferred<void>()
+  const release = deferred<void>()
+  const encode = capture.encodePng
+  capture.encodePng = async (...args) => {
+    started.resolve()
+    await release.promise
+    return encode(...args)
+  }
+  const done = glance()
+  await started.promise
+  access.revoke({ kind: 'client', clientId }, U)
+  release.resolve()
+  const response = await done
+  expect(response).toEqual({ reason: 'access-revoked' })
 })
