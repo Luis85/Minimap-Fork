@@ -42,8 +42,9 @@ Am 28. Dezember 2026 zwischen Product Owner, Delivery Manager und Agile Coach ab
 ### 1.6 · noch nicht im Einsatz
 
 - **Gleich nach dem Klonen:** Die Skills für Pull Requests legen Akten an, ändern sie und gleichen sie ab, ohne dass vorher Pakete installiert sind. Auch die Befehle für Worktrees starten dort. Zum Bauen braucht ein Projekt seine Pakete weiterhin.
+- **Prüfbefehle aus dem Projekt:** `slice-tickets`, `implement-ticket` und `prove-pr-done` lesen aus `ENVIRONMENT.md`, Abschnitt „Prüfen“, womit ein Projekt prüft. Fehlt er, fragen sie einmal. Sie arbeiten damit auch in Projekten ohne Minimap und ohne GitHub.
 
-**Umstieg:** Nichts zu tun, der Aufruf bleibt gleich.
+**Umstieg:** Ein laufendes Team muss nichts tun. Ein anderes Projekt legt den Abschnitt „Prüfen“ nach dem Vorbild dieses Projekts an, oder der Skill bietet es beim ersten Mal an.
 
 ### 1.5 · noch nicht im Einsatz
 
