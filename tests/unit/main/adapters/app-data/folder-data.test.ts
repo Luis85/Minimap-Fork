@@ -54,6 +54,10 @@ function fillProfile({ profile, data }: Stores, root: AbsolutePath, name: string
   reviews.saveTimes(root, '.scratch', { a: 1 })
   reviews.independent(() => 1).setEnabled(root, true)
   profile.costs.saveBook(root, { sessions: {}, links: {} })
+  profile.costs.saveRecordings({
+    ...profile.costs.recordings(),
+    [root]: { generation: name, since: 1, shared: true, calls: [] }
+  })
   // Auch eine alte Installation kann nach dem Umzug noch eine Verknüpfung hinterlassen.
   data.setKey(APP_FILES.epicSessions, root, { epic: [sid(`epic-${name}`)] })
   profile.costs.epics.link(root, 'epic', sid(`epic-${name}`))

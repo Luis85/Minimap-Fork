@@ -95,6 +95,7 @@ interface AgentApiSources {
   chats: Parameters<typeof composeAgentApi>[0]['chats']
   /** Der Weg einer Aktion des Steuerns zu einem Fenster (`AppWindows.steering`, agenten-zugriff/10). */
   steering: ShowParts['steering']
+  analyticsRead?: Parameters<typeof composeAgentApi>[0]['analyticsRead']
   fileReading: NonNullable<Parameters<typeof composeAgentApi>[0]['fileReading']>
   fileWriting: NonNullable<Parameters<typeof composeAgentApi>[0]['fileWriting']>
   /** Die Felder der Fenster für `board.show-ticket-copy` (workflow-board/83). */
@@ -305,6 +306,7 @@ export function composeAgentApiWiring(
       ecsModel: api.ecsModel,
       chats: api.chats,
       services: api.services,
+      analyticsRead: api.analyticsRead,
       fileReading: api.fileReading,
       fileWriting: api.fileWriting,
       previewFields: api.previewFields,

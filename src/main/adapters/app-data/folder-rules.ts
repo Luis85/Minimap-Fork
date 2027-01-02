@@ -52,6 +52,7 @@ export const FOLDER_RULES: Record<keyof typeof APP_FILES, Rule> = {
   /** Nur Verweise und verschlüsselte Werte; was zu einem verschwundenen Ordner gehört, bleibt verschlüsselt liegen. */
   secrets: GLOBAL,
   prices: GLOBAL,
+  toolDetails: trace(),
   machineLabel: GLOBAL,
   lastStand: GLOBAL,
   cliCalls: GLOBAL,

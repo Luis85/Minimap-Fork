@@ -1,3 +1,4 @@
+import type { createToolRecording } from './tool-recording'
 /**
  * Was die Anfragen der Ansicht „Kosten“ tun (kosten/06, 07, 08, 09); die Route reicht nur durch.
  *
@@ -17,10 +18,11 @@ import type { Disposable } from '../ports/disposable'
 import type { DialogHost } from '../ports/host-dialog'
 import type { Logger } from '../ports/logger'
 import type { CostParts, CostView } from './cost-view'
-import { createCsvExport } from './csv-export'
+import { createCsvExport, createToolExport } from './csv-export'
 import type { MachineLabels } from './machine-label'
 
 interface CostRequestParts {
+  recording: ReturnType<typeof createToolRecording>
   costs: Pick<CostParts, 'prices'>
   /** Bezeichnung dieses Rechners für „Für das Team speichern“ (kosten/09). */
   machine: Pick<MachineLabels, 'current' | 'rename'>
@@ -36,8 +38,11 @@ const localToday = (): string => dayReader(Intl.DateTimeFormat().resolvedOptions
 export function createCostRequests(parts: CostRequestParts) {
   let view: (CostView & Disposable) | undefined
   const viewOf = () => (view ??= parts.view())
-  const exportCsv = createCsvExport({ dialog: parts.dialog, log: parts.log, today: localToday })
+  const files = { dialog: parts.dialog, log: parts.log, today: localToday }
   return {
+    toolDetails: parts.recording.read,
+    shareToolDetails: parts.recording.share,
+    setToolDetails: parts.recording.set,
     watch: (page: WindowConnection) => viewOf().watch(page),
     unwatch: (page: WindowConnection) => view?.unwatch(page),
     snapshot: (environment: AbsolutePath) => viewOf().read(environment),
@@ -50,8 +55,12 @@ export function createCostRequests(parts: CostRequestParts) {
     saveTeamSnapshot: (page: WindowConnection) => viewOf().saveTeam(page),
     machineLabel: () => ({ label: parts.machine.current().label }),
     renameMachine: (label: string) => parts.machine.rename(label),
-    exportCsv,
-    dispose: () => view?.dispose()
+    exportCsv: createCsvExport(files),
+    exportTools: createToolExport(files),
+    dispose() {
+      parts.recording.dispose()
+      view?.dispose()
+    }
   }
 }
 

@@ -1,3 +1,4 @@
+import { toolsInEnvironment } from './native-tool-stats'
 import { sessionControl } from './session-control'
 import type { NativeExtras } from './native-extras'
 import { isClaudeInstance } from '../../shared/accounts/instance'
@@ -46,18 +47,10 @@ export function createNativeSessions(
   allows: ((root: string, use: ProviderUse, cwd?: string) => boolean) | undefined,
   ownership: SessionOwnership,
   others: NativeAgentProvider[] = [],
-  {
-    index,
-    readInventory,
-    readFolderFacts,
-    sessions,
-    sessionRegister,
-    remains = [],
-    promptText,
-    laterProvider,
-    accountStop
-  }: NativeExtras = {}
+  extras: NativeExtras = {}
 ) {
+  const { index, readInventory, readFolderFacts, sessions, sessionRegister } = extras
+  const { remains = [], promptText, laterProvider, accountStop } = extras
   const observers = nativeObservers()
   const providers = new Map([primary, ...others].map((item) => [item.id, item]))
   const providerFor = (id: NativeSnapshot['providerId']) => providers.get(id) ?? laterProvider?.(id)
@@ -118,7 +111,7 @@ export function createNativeSessions(
       accessOf(entry.conversation.snapshot.providerId),
       observers.notify,
       sessions,
-      sessionRegister
+      extras
     )
   const notices = chatNotices(store)
   const overview = nativeOverview(
@@ -272,7 +265,7 @@ export function createNativeSessions(
       observers.notify,
       // Still bis `announce`: Scheitert das Speichern unten, kam nie ein Ereignis, auch kein `session.ended`.
       sessions && { watchNative: (origin) => sessions.watchNative(origin, 'announce') },
-      sessionRegister
+      extras
     )
     const loaded = drafts.restore(root, firstTurn)
     if ('reason' in loaded) {
@@ -376,6 +369,7 @@ export function createNativeSessions(
     mailProviders: Array.from(providers.values()),
     permittedOptions,
     claudeIds,
+    ...toolsInEnvironment(relations),
     list,
     discover,
     inventory,

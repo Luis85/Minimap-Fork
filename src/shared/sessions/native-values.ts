@@ -1,4 +1,5 @@
 import * as v from 'valibot'
+import { toolStatSchema } from '../costs/tool-stats'
 import { sessionIdSchema } from '../brands'
 import { renameStored } from '../util/rename-stored'
 
@@ -56,6 +57,9 @@ export const nativeRefusals = ['protected', 'outside', 'linked', 'missing-folder
 export type NativeRefusal = (typeof nativeRefusals)[number]
 export const tool = v.strictObject({
   actionId,
+  /** Bestätigter Werkzeugname ohne Eingaben. Alte Journale lassen ihn weg. Ein Rückstieg auf eine
+   * Version mit älterem strengen Schema kann Einträge mit diesem Feld unlesbar machen. */
+  name: v.optional(toolStatSchema.entries.name),
   observedAt: v.optional(sequence),
   durationMs: v.optional(sequence),
   exploration: v.optional(v.picklist(['read', 'search'])),

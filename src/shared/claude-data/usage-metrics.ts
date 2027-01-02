@@ -8,6 +8,7 @@
  * Werkzeug-Eingaben sonst oder Ergebnisse.
  */
 import * as v from 'valibot'
+import type { ToolStat } from '../costs/tool-stats'
 import { orUndefined } from '../util/lenient'
 import { parseLine } from './transcript-lines'
 import { UNKNOWN } from './usage-sums'
@@ -38,6 +39,9 @@ interface PendingTool {
   name: string
   /** `file_path` eines Werkzeugs, das Dateien ändert; zählt erst, wenn das Ergebnis kein Fehler ist. */
   path?: string
+  /** Tageswert des Aufrufs, auch wenn sein Ergebnis am nächsten Tag kommt. */
+  statKey?: string
+  startedMs?: number
 }
 
 export interface FileMetrics {
@@ -66,11 +70,8 @@ export interface FileMetrics {
   reported?: ReportedMetrics
   /** Aufrufe ohne Ergebnis nach `tool_use`-ID; ein Ergebnis nimmt seinen Aufruf heraus. */
   pending: Record<string, PendingTool>
-  /**
-   * Die zuletzt gelesene Antwort und ihre schon gezählten `tool_use`-IDs: Die
-   * Zeilen einer Antwort stehen hintereinander und können Blöcke wiederholen.
-   */
-  current?: { messageId: string; toolUseIds: string[] }
+  /** Nur lokal (kosten/26). Abgeschlossene IDs verhindern Doppelzählungen nach einer Wiederholung. Fehlt bei Altbeständen. */
+  analysis?: { stats: Record<string, ToolStat>; settled: Record<string, true> }
 }
 
 export function emptyMetrics(): FileMetrics {
@@ -86,7 +87,8 @@ export function emptyMetrics(): FileMetrics {
     prs: [],
     worktree: false,
     worktreePaths: [],
-    pending: {}
+    pending: {},
+    analysis: { stats: {}, settled: {} }
   }
 }
 

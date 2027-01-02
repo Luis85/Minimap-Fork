@@ -1,3 +1,4 @@
+import { toolDetailsSchema } from '../../../shared/costs/tool-details'
 import * as v from 'valibot'
 import { cleanMachineLabel } from '../../../shared/costs/team-snapshot'
 import { readPriceFile } from '../../../shared/costs/price-file'
@@ -11,6 +12,15 @@ import { createEpicSessions } from './epic-sessions'
 
 type Data = Pick<AppData, 'read' | 'update'>
 const idSchema = v.pipe(v.string(), v.nonEmpty(), v.maxLength(100))
+const recordings = v.record(
+  v.string(),
+  v.strictObject({
+    since: v.pipe(v.number(), v.safeInteger(), v.minValue(1)),
+    generation: idSchema,
+    shared: v.exactOptional(v.boolean()),
+    calls: toolDetailsSchema.entries.calls
+  })
+)
 function failureOf(write: StoredWrite) {
   const reason = writeFailure(write)
   return reason && (reason === 'unsupported-version' ? 'newer' : 'io')
@@ -20,6 +30,18 @@ const replace = (data: Data, file: AppFile, value: Record<string, unknown>) =>
 
 export function jsonCosts(data: Data, platform: PathPlatform): CostProfile {
   return {
+    recordings() {
+      const read = data.read(APP_FILES.toolDetails)
+      if (!read.ok) throw new Error(read.reason)
+      const parsed = v.safeParse(recordings, read.value ?? {})
+      if (!parsed.success) throw new Error('corrupt')
+      return parsed.output
+    },
+    saveRecordings(value) {
+      const write = data.update(APP_FILES.toolDetails, () => value, { onCorrupt: 'preserve' })
+      const failure = writeFailure(write)
+      if (failure) throw new Error(failure)
+    },
     epics: createEpicSessions(data, platform),
     ...costBooks(data, platform),
     readPrices() {

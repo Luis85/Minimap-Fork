@@ -14,6 +14,63 @@ export const costs = {
     team: (machines: number) => `Sessions des Teams (${machines} Rechner)`,
     customPrices: 'eigene Preise'
   },
+  toolExport: {
+    button: 'JSON exportieren',
+    include: 'Vorschauen einschließen',
+    warning:
+      'Die Datei enthält die aktuelle Auswahl und kann vertrauliche Daten enthalten. Beim Löschen der Vorschauen bleibt die Datei erhalten.',
+    fileName: (day: string) => `werkzeuge-${day}.json`,
+    saved: 'JSON gespeichert.'
+  },
+  details: {
+    access:
+      'Über analytics.read können Agenten mit Leserecht die Messwerte dieser Umgebung abrufen. Eine Freigabe umfasst auch alle gespeicherten Vorschauen und kann sie an Modellanbieter weitergeben.',
+    share: 'Vorschauen für Agenten freigeben',
+    revoke: 'Agentenzugriff auf Vorschauen widerrufen',
+    hits: (n: number) => `Katalogtreffer (${n})`,
+    title: 'Eingaben und Ergebnisse',
+    disabled: 'Speicherung aus',
+    enabled: 'Speicherung an',
+    retention:
+      'Ab dem Einschalten speichert Minimap nur auf diesem Rechner für diese Umgebung bis zu 500 der neuesten Aufrufe für höchstens sieben Tage. Je nach Quelle fehlen Angaben. Pro Feld sind bis zu 2.048 Zeichen sichtbar.',
+    warning:
+      'Trotz Maskierung können vertrauliche Inhalte sichtbar bleiben. Ausschalten löscht die gespeicherten Vorschauen. Die ursprünglichen Protokolle bleiben unverändert.',
+    enable: 'Ab jetzt lokal speichern',
+    disable: 'Ausschalten und Vorschauen löschen',
+    refresh: 'Aktualisieren',
+    loading: 'Aufrufdetails laden',
+    read: 'Die lokalen Aufrufdetails konnten nicht geladen werden.',
+    write: 'Die Änderung konnte nicht bestätigt werden. Bitte den Speicherstatus erneut laden.',
+    empty: 'Keine gespeicherten Aufrufe für diese Auswahl.',
+    input: 'Eingabe',
+    result: 'Ergebnis',
+    missing: 'Nicht erfasst',
+    status: { open: 'Ausgang offen', failed: 'Fehlgeschlagen', succeeded: 'Erfolgreich' }
+  },
+  analysis: {
+    title: 'Werkzeuganalyse',
+    group: 'Werkzeuggruppe',
+    groups: { all: 'Alle', minimap: 'Minimap MCP', mcp: 'Andere MCP', ordinary: 'Ohne MCP' },
+    sessions: 'Alle Sessions',
+    tools: 'Alle Werkzeuge',
+    compare: 'Aufrufe nach Werkzeug',
+    trend: 'Tagesverlauf',
+    day: 'Tag',
+    results: 'Bekannte Ergebnisse',
+    gaps: 'Lücken zeigen fehlende Messwerte, kurze Striche auch gemessene Nullen. Die Skalen reichen von null bis zum angegebenen Wert.',
+    undated: 'Ohne Datum',
+    unknown: 'Ausgang offen',
+    succeeded: 'Erfolgreich',
+    rate: 'Fehlerquote',
+    timed: 'Gemessen',
+    average: 'Ø Dauer',
+    elapsed: 'Gesamtdauer',
+    milliseconds: (value: string) => `${value} ms`,
+    belowMs: '< 1 ms',
+    empty: 'Keine lokalen Werkzeugaufrufe für diese Auswahl.',
+    note: 'Die Fehlerquote zählt nur bekannte technische Ergebnisse. Gemessene Zeiten können Wartezeit enthalten und sich überschneiden. Ein Strich in der Tabelle bedeutet, dass Daten fehlen.',
+    period: 'Es zählt der Tag des Aufrufs. Aufrufe ohne Datum erscheinen nur unter „Alles“.'
+  },
   range: {
     label: 'Zeitraum',
     /** Die Wahl im Kopf. */

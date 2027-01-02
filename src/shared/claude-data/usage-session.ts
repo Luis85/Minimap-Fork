@@ -6,6 +6,7 @@
  * und Hintergrundaufrufe und liegt darum höher; hier wird nichts ausgeglichen.
  */
 import type { SessionId } from '../brands'
+import { mergeToolStats, type ToolStat } from '../costs/tool-stats'
 import { inEnvironment } from '../git/worktrees'
 import type { PathPlatform } from '../path-containment'
 import {
@@ -15,7 +16,8 @@ import {
   type SubagentMetrics,
   type TranscriptMetrics
 } from './session-metrics'
-import { originAtFork, type FileUsage } from './usage-file'
+import { originAtFork } from './fork-copies'
+import type { FileUsage } from './usage-file'
 import type { CostState, Route } from './usage-line'
 import type { SubagentMeta } from './usage-metrics'
 import { mergeBuckets, UNKNOWN, type UsageBuckets } from './usage-sums'
@@ -106,6 +108,8 @@ export interface SessionUsage {
   /** Die Kennzahlen nur aus dem Transkript der Session. */
   ownMetrics: TranscriptMetrics
   subagentMetrics: Record<string, SubagentMetrics>
+  /** Tageswerte der Werkzeuge samt Subagenten, nur lokal (kosten/26). */
+  toolStats?: ToolStat[]
 }
 
 /**
@@ -129,11 +133,20 @@ export function projectFolderKey(name: string, platform: UsageScope['platform'])
  * `originalCwd` aus `worktree-state` in der Umgebung oder einem ihrer
  * Worktrees liegt. Ohne beides entscheidet der Projektordner, in dem sie liegt.
  */
-export function belongsTo(read: SessionRead, { environment, worktrees, platform }: UsageScope): boolean {
+export function belongsTo(read: SessionRead, scope: UsageScope): boolean {
   const files = filesOfSession(read)
   const places = files.flatMap(({ usage }) => [...usage.cwds, ...usage.originalCwds])
+  return matchesUsagePlaces(places, read.main?.mark.path, scope)
+}
+
+/** Gemeinsame Ortsregel für Kostenbuch und einzelne Aufrufe. */
+export function matchesUsagePlaces(
+  places: readonly string[],
+  mainPath: string | undefined,
+  { environment, worktrees, platform }: UsageScope
+): boolean {
   if (places.length) return places.some((cwd) => inEnvironment(environment, cwd, worktrees, platform))
-  const folder = read.main?.mark.path.split(/[\\/]/).at(-2)
+  const folder = mainPath?.split(/[\\/]/).at(-2)
   if (folder === undefined) return false
   const key = projectFolderKey(folder, platform)
   return [environment, ...worktrees].some((path) => projectFolderKey(projectFolderName(path), platform) === key)
@@ -175,7 +188,10 @@ export function sessionUsage(state: UsageState, read: SessionRead, scope: PathSc
     transcriptMissing: read.missing,
     metrics: metrics.metrics,
     ownMetrics: metrics.own,
-    subagentMetrics: metrics.subagents
+    subagentMetrics: metrics.subagents,
+    toolStats: mergeToolStats(
+      filesOfSession(read).flatMap(({ usage }) => Object.values(usage.metrics.analysis?.stats ?? {}))
+    )
   }
   if (startedAt !== undefined) usage.startedAt = startedAt
   if (endedAt !== undefined) usage.endedAt = endedAt

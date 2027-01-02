@@ -184,9 +184,12 @@ function linksOf(data: Pick<CostData, 'assignment' | 'names'>, id: string): Shar
 
 /** Die Kennzahlen aus kosten/12 nur als Zahlen: geänderte Dateien und Pull Requests gezählt. */
 function sharedMetricsOf(metrics: CostSession['metrics']): SharedSession['metrics'] {
+  const reported = structuredClone(metrics.reported)
+  if (reported.kind !== 'missing') delete reported.metrics.toolMs
   return {
-    tools: metrics.tools,
-    failedTools: metrics.failedTools,
+    // Das Format von kosten/09 bleibt lesbar. Werkzeugnamen und Laufzeiten bleiben im Profil.
+    tools: {},
+    failedTools: {},
     changedFiles: metrics.changedFiles.length + (metrics.unlisted?.changedFiles ?? 0),
     outsideFiles: metrics.outsideFiles,
     prompts: metrics.prompts,
@@ -200,7 +203,7 @@ function sharedMetricsOf(metrics: CostSession['metrics']): SharedSession['metric
     worktree: metrics.worktree,
     subagents: metrics.subagents,
     subagentTypes: metrics.subagentTypes,
-    reported: metrics.reported
+    reported
   }
 }
 

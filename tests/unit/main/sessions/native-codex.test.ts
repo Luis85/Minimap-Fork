@@ -200,3 +200,60 @@ describe('ein leerer Codex-Chat vor seiner ersten Nachricht (cli-aufrufe/58)', (
     expect(turns(allSent())).toHaveLength(1)
   })
 })
+
+it('liefert MCP-Inhalte nur an die lokale Maskierung desselben Aufrufs, ohne sie ins Journal zu übernehmen', async () => {
+  const { provider, latest } = setup()
+  const recordTool = vi.fn()
+  const sessions = createNativeSessions(
+    memoryHistory(nativeAppData()),
+    provider,
+    fakeNativeFolders(),
+    undefined,
+    undefined,
+    createSessionOwnership(),
+    [],
+    { recordTool }
+  )
+  const opened = await sessions.open(open.cwd)
+  if ('reason' in opened) throw Error(opened.reason)
+  const { sessionId } = opened.value.snapshot
+  const found = sessions.find(open.cwd, sessionId)
+  if ('reason' in found) throw Error(found.reason)
+  const item = found.value
+  await item.start({
+    commandId: 'live',
+    sessionId,
+    prompt: 'Test',
+    references: [],
+    options: { model: config.model, profile: 'read-only', effort: 'low' }
+  })
+  const tool = { type: 'mcpToolCall', id: 'tool', server: 'docs', tool: 'search' }
+  const input = { query: 'private Suche' }
+  const result = { content: [{ type: 'text', text: 'private Antwort' }] }
+  latest().send('item/started', { ...bound, item: { ...tool, arguments: input } })
+  latest().send('item/completed', { ...bound, item: { ...tool, result, status: 'completed' } })
+  const [detail] = sessions.toolDetails(open.cwd, 0)
+  const common = {
+    sessionId,
+    provider: 'codex',
+    name: 'mcp__docs__search',
+    id: JSON.stringify(['live', 'tool']),
+    at: expect.any(Number),
+    turn: 'live',
+    model: config.model
+  }
+  expect(detail).toEqual({
+    ...common,
+    source: 'journal',
+    status: 'succeeded',
+    endedAt: expect.any(Number),
+    durationMs: expect.any(Number),
+    durationSource: 'observed'
+  })
+  expect(recordTool).toHaveBeenNthCalledWith(1, open.cwd, { ...common, source: 'live', status: 'open', input })
+  expect(recordTool).toHaveBeenNthCalledWith(2, open.cwd, { ...detail, source: 'live', result })
+  expect(JSON.stringify([item.entry, item.replay(0)])).not.toContain('private')
+  latest().send('turn/completed', { threadId: 'thread', turn: { id: 'turn', status: 'completed' } })
+  sessions.dispose()
+  provider.dispose()
+})

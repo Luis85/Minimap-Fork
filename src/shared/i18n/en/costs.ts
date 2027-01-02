@@ -8,6 +8,63 @@ export const costs: CostsMessages = {
     team: (machines: number) => `Team sessions (${machines} computers)`,
     customPrices: 'custom prices'
   },
+  toolExport: {
+    button: 'Export JSON',
+    include: 'Include previews',
+    warning:
+      'The file contains the current selection and may contain sensitive data. Deleting previews does not delete the file.',
+    fileName: (day: string) => `tools-${day}.json`,
+    saved: 'JSON saved.'
+  },
+  details: {
+    access:
+      'Agents with read access can use analytics.read to read metrics in this environment. Sharing includes all saved previews and may send them to model providers.',
+    share: 'Share previews with agents',
+    revoke: 'Revoke agent access to previews',
+    hits: (n: number) => `Catalog matches (${n})`,
+    title: 'Inputs and results',
+    disabled: 'Recording off',
+    enabled: 'Recording on',
+    retention:
+      'Once enabled, Minimap keeps up to 500 of the latest calls for this environment on this computer for up to seven days. Some sources provide partial data. Each field shows up to 2,048 characters.',
+    warning:
+      'Masking may leave sensitive content visible. Turning recording off deletes saved previews. Original logs remain unchanged.',
+    enable: 'Record locally from now on',
+    disable: 'Turn off and delete previews',
+    refresh: 'Refresh',
+    loading: 'Loading call details',
+    read: 'Local call details could not be loaded.',
+    write: 'The change could not be confirmed. Reload the recording status.',
+    empty: 'No saved calls match this selection.',
+    input: 'Input',
+    result: 'Result',
+    missing: 'Not recorded',
+    status: { open: 'Outcome unknown', failed: 'Failed', succeeded: 'Succeeded' }
+  },
+  analysis: {
+    title: 'Tool analysis',
+    group: 'Tool group',
+    groups: { all: 'All', minimap: 'Minimap MCP', mcp: 'Other MCP', ordinary: 'Non-MCP' },
+    sessions: 'All sessions',
+    tools: 'All tools',
+    compare: 'Calls by tool',
+    trend: 'Daily trend',
+    day: 'Day',
+    results: 'Known outcomes',
+    gaps: 'Gaps indicate missing values. Short marks include measured zeros. Scales run from zero to the indicated value.',
+    undated: 'Undated',
+    unknown: 'Outcome unknown',
+    succeeded: 'Succeeded',
+    rate: 'Failure rate',
+    timed: 'Timed',
+    average: 'Avg. duration',
+    elapsed: 'Total duration',
+    milliseconds: (value: string) => `${value} ms`,
+    belowMs: '< 1 ms',
+    empty: 'No local tool calls match this selection.',
+    note: 'The failure rate counts known technical outcomes only. Timed calls may overlap and include waiting. A dash in the table means data is unavailable.',
+    period: 'The period applies to the day of each call. Undated calls appear only under “All”.'
+  },
   range: {
     label: 'Period',
     choices: { 7: '7 days', 30: '30 days', all: 'All' },

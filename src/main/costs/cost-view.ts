@@ -1,3 +1,4 @@
+import type { RawToolDetail } from '../../shared/costs/tool-details'
 /**
  * Die Ansicht „Kosten“ im Hauptprozess (kosten/06): baut den Stoff (`CostData`)
  * für den Ordner eines Fensters aus Kostenbuch, Board, Workflow-Konfiguration,
@@ -17,6 +18,7 @@
 import type { AbsolutePath } from '../../shared/brands'
 import { costs } from '../../shared/contract/costs'
 import { costDataOf, linksOf, type CostData } from '../../shared/costs/cost-data'
+import type { ToolSessionStat } from '../../shared/costs/tool-stats'
 import type { Session } from '../../shared/session'
 import { follow, type Follower } from '../../shared/util/follow'
 import type { EpicSessions } from '../../shared/workflow/epic-sessions'
@@ -35,6 +37,7 @@ import type { TeamFiles, TeamWrite } from './team-files'
 
 /** Kostenbuch und Preise, einmal im Zusammenbau gebaut (`AppParts.costs`); der Abbau schreibt das Kostenbuch. */
 export interface CostParts {
+  recordTool?(root: AbsolutePath, call: RawToolDetail): void
   book: CostBook
   prices: Prices
   dispose(): void
@@ -49,6 +52,7 @@ interface CostViewParts {
   configOf(environment: AbsolutePath): Promise<Pick<WorkflowConfig, 'root' | 'epics'>>
   boardOf(environment: AbsolutePath, root: string): Promise<WorkflowSnapshot>
   epicLinksOf(environment: AbsolutePath): EpicSessions
+  nativeTools?(environment: AbsolutePath, timeZone: string): ToolSessionStat[]
   sessionsOf(environment: AbsolutePath): Promise<Session[]>
   registry: Pick<WindowRegistry, 'environmentOf'>
   scopeOf: ScopeOf
@@ -115,6 +119,11 @@ export function createCostView(parts: CostViewParts) {
     ])
     const data = costDataOf({
       usage: bookRead.sessions,
+      nativeTools: await orElse(
+        async () => parts.nativeTools?.(environment, bookRead.timeZone) ?? [],
+        [],
+        'Werkzeugaufrufe'
+      ),
       book: { state: bookRead.book, ...(bookRead.rebuiltAt === undefined ? {} : { rebuiltAt: bookRead.rebuiltAt }) },
       timeZone: bookRead.timeZone,
       board,

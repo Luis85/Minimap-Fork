@@ -4,6 +4,7 @@
  * eine Eingabe; eine neue ohne Beispiel scheitert beim Übersetzen. Die Operationen der Interaktionsseiten prüft ihre
  * Erweiterung selbst. Fenster gibt es nur, wo ein Test eines öffnet.
  */
+import { emptyAnalytics } from '@tests/fakes/analytics'
 import { writingOver } from '@tests/fakes/file-writing'
 import { readingOver, fieldShowing, fileServicesOver } from '@tests/fakes/file-reading'
 import { CREDENTIAL_FILES } from '@src/shared/credential-files'
@@ -171,6 +172,7 @@ async function setup() {
     handlers: agentApiHandlers({
       // Eine Dateifreigabe beantwortet ein Client nur, wenn die Regel des Datenordners den Pfad offen lässt.
       sessionReaders: { ...readers, files: { ...files, dataFolder: openFolder } },
+      analyticsRead: emptyAnalytics,
       views: windows.views,
       shownFiles: clearShownFiles(windows.views),
       capture: fakeWindowCapture({ 1: { width: 40, height: 20, scale: 1 } }).capture,

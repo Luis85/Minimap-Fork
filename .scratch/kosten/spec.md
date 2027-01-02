@@ -78,6 +78,10 @@ Aus der Produktrecherche vom 2026-12-10 (lokal unter `docs/research/`, nicht ver
 - **Projekt-Analytics** (G26, später): Durchlaufzeit, Review-Zeit, Nacharbeit, blockierte Zeit; keine Metrik „mehr Tokens = mehr Leistung“. Daten bleiben lokal; ein Export nur bewusst und ohne Prompts, Pfade oder Quelltext.
 - **Budgets** (G27): stehen unter „Nicht im Umfang“, vielleicht später als eigenes Ticket; der Autopilot schließt Kostengrenzen ebenfalls aus (`always-on-agents`, Q28). Die Recherche sieht sie höchstens als Opt-in für den Autopiloten, nach verlässlicher Messung.
 
+## Werkzeuganalyse
+
+[Werkzeuge über die Zeit vergleichen](specs/werkzeuganalyse.md) ergänzt die Kennzahlen aus kosten/12 um Laufzeiten und technische Ergebnisse je Werkzeug.
+
 ## Tickets
 
 [issues/](issues/)

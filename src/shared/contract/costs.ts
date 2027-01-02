@@ -1,3 +1,4 @@
+import { toolDetailsSchema } from '../costs/tool-details'
 /**
  * Vertrag der Ansicht „Kosten“ (kosten/06, 07). Die Seite meldet sich an
  * (`watch`), holt den Stand (`snapshot`) und folgt dann `changed`, höchstens
@@ -14,6 +15,7 @@
  * anderen stehen im Stand unter `team`. `machineLabel` und `renameMachine` lesen und ändern seine Bezeichnung.
  */
 import * as v from 'valibot'
+import { toolSessionStatSchema } from '../costs/tool-stats'
 import { sessionIdSchema } from '../brands'
 import type { CostData } from '../costs/cost-data'
 import {
@@ -151,12 +153,13 @@ const data = schemaOf<CostData>()(
     assignment,
     names,
     running: ids,
+    toolStats: v.exactOptional(v.array(toolSessionStatSchema)),
     team: v.exactOptional(team)
   })
 )
 
-/** So groß darf der Text einer CSV-Datei höchstens sein. */
-const COST_CSV_MAX = 32 * 1024 * 1024
+/** Größenlimit für CSV und Werkzeugdaten im JSON-Format. */
+const COST_EXPORT_MAX = 32 * 1024 * 1024
 
 /** `denied`: keine Rechte am gewählten Ort; `io`: Schreiben scheiterte sonst. */
 const COST_EXPORT_REASONS = ['denied', 'io'] as const
@@ -190,6 +193,15 @@ const teamSaved = v.variant('kind', [
 ])
 
 export const costs = {
+  toolDetails: request('costs.tool-details', { in: none, out: toolDetailsSchema }),
+  shareToolDetails: request('costs.share-tool-details', {
+    in: v.strictObject({ shared: v.boolean() }),
+    out: toolDetailsSchema
+  }),
+  setToolDetails: request('costs.set-tool-details', {
+    in: v.strictObject({ enabled: v.boolean() }),
+    out: toolDetailsSchema
+  }),
   /** Ab jetzt liest der Hauptprozess für dieses Fenster nach, wenn sich Transkripte oder Board ändern. Ändert nichts. */
   watch: request('costs.watch', { in: none, out: nothing, reads: true }),
   /** Die Seite ist zu: nicht mehr nachlesen. */
@@ -203,8 +215,13 @@ export const costs = {
   exportCsv: request('costs.export-csv', {
     in: v.object({
       suggestedName: v.pipe(v.string(), v.nonEmpty(), v.maxLength(200)),
-      text: v.pipe(v.string(), v.maxLength(COST_CSV_MAX))
+      text: v.pipe(v.string(), v.maxLength(COST_EXPORT_MAX))
     }),
+    out: exported
+  }),
+  /** Lokale Werkzeugauswahl als JSON, mit festem Vorschlag aus dem Sprachkatalog. */
+  exportTools: request('costs.export-tools', {
+    in: v.strictObject({ text: v.pipe(v.string(), v.nonEmpty(), v.maxLength(COST_EXPORT_MAX)) }),
     out: exported
   }),
   /** Die eigenen Preise aus `prices.json`, ob sie ungültig war, und der Stand der eingebauten Tabelle. */

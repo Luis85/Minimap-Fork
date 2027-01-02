@@ -24,13 +24,14 @@ import {
 import { subagentMetaOf } from '../../../shared/claude-data/usage-metrics'
 import { dayReader } from '../../../shared/claude-data/usage-sums'
 import type { UsageFolder, UsageTranscripts } from '../../ports/usage-transcripts'
+import { readToolDetails } from './usage-details'
 import { readWholeLines } from './follow-lines'
 
 /** So viel vom Anfang einer Datei zeigt, ob sie neu geschrieben wurde. */
 const HEAD_BYTES = 1024
 const AGENT_FILE = /^agent-(.+)\.jsonl$/
 
-interface SessionFiles {
+export interface SessionFiles {
   main?: string
   subagents: Map<string, string>
 }
@@ -41,7 +42,11 @@ export function usageTranscripts(
   folders: () => Promise<readonly UsageFolder[]> = async () => [{ folder: claudeDir(), localId: (id) => id }]
 ): UsageTranscripts {
   return {
-    read: async (scope, previous) => readUsage(await folders(), scope, previous)
+    read: async (scope, previous) => readUsage(await folders(), scope, previous),
+    toolDetails: async (scope, since) => {
+      const places = await projectPlaces(await folders(), scope)
+      return readToolDetails(await sessionFiles(places), scope, since)
+    }
   }
 }
 
@@ -49,6 +54,15 @@ export function usageTranscripts(
 interface AccountProjects extends Pick<UsageFolder, 'localId'> {
   projects: string
   folders: string[] | undefined
+}
+
+async function projectPlaces(accounts: readonly UsageFolder[], scope: UsageScope): Promise<AccountProjects[]> {
+  return Promise.all(
+    accounts.map(async ({ folder, localId, silent }): Promise<AccountProjects> => {
+      const projects = join(folder, 'projects')
+      return { projects, localId, folders: silent ? undefined : await projectFolders(projects, scope) }
+    })
+  )
 }
 
 /**
@@ -60,12 +74,7 @@ async function readUsage(
   scope: UsageScope,
   previous: UsageState = { sessions: {} }
 ): Promise<UsageState> {
-  const places = await Promise.all(
-    accounts.map(async ({ folder, localId, silent }): Promise<AccountProjects> => {
-      const projects = join(folder, 'projects')
-      return { projects, localId, folders: silent ? undefined : await projectFolders(projects, scope) }
-    })
-  )
+  const places = await projectPlaces(accounts, scope)
   const unread = places.filter(({ folders }) => !folders).map(({ projects }) => projects + sep)
   if (unread.length === places.length) return previous
   const found = await sessionFiles(places)

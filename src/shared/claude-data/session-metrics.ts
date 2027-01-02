@@ -6,7 +6,8 @@
  * (für Ticket, Feature, Epic und Ordner, kosten/04).
  */
 import { entryInside, type PathPlatform } from '../path-containment'
-import { originAtFork, type FileUsage } from './usage-file'
+import { originAtFork } from './fork-copies'
+import type { FileUsage } from './usage-file'
 import {
   addCount,
   mergeCounts,

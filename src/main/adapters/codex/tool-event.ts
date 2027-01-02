@@ -1,3 +1,8 @@
+/** Werkzeugmeldungen des App Servers für den Chat und seine Auswertung. */
+import { isSessionServerTool, shownToolName } from '../../../shared/agent-api/session-tools'
+import { SESSION_SERVER_PREFIX } from '../../../shared/agent-api/session-server'
+import { MAIL_TOOL_NAMES } from '../../../shared/sessions/mail-tools'
+import { safeToolName } from '../../../shared/costs/tool-stats'
 import * as v from 'valibot'
 import { actionId, subject, tool, cwd } from '../../../shared/sessions/native-values'
 import { stripVTControlCharacters } from '../../../shared/terminal/vt-control'
@@ -57,8 +62,52 @@ function status(value: string): Tool['status'] {
   }
 }
 
+const named = v.object({
+  type: v.picklist(['mcpToolCall', 'dynamicToolCall', 'webSearch']),
+  id: actionId,
+  arguments: v.optional(v.unknown()),
+  server: v.optional(v.string()),
+  tool: v.optional(v.string()),
+  status: v.optional(v.string()),
+  durationMs: v.nullish(v.pipe(v.number(), v.safeInteger(), v.minValue(0))),
+  success: v.nullish(v.boolean()),
+  error: v.nullish(v.unknown()),
+  result: v.nullish(v.object({ isError: v.optional(v.boolean()) }))
+})
+
+function registeredToolName(data: v.InferOutput<typeof named>, ownServer: boolean) {
+  if (data.type === 'webSearch') return 'webSearch'
+  const name = safeToolName(data.tool ?? '')
+  if (data.type === 'dynamicToolCall')
+    return MAIL_TOOL_NAMES.some((mail) => mail === name) ? SESSION_SERVER_PREFIX + name : 'dynamicToolCall'
+  const qualified = `mcp__${safeToolName(data.server ?? '')}__${name}`
+  if (qualified.startsWith(SESSION_SERVER_PREFIX) && !(ownServer && isSessionServerTool(qualified)))
+    return safeToolName('mcp__external.' + qualified.slice('mcp__'.length))
+  return safeToolName(shownToolName(qualified, data.arguments))
+}
+
+/** Nur Werkzeugkennung und Ausführungsdaten, weder Argumente noch Suchanfrage oder Antwort. */
+function namedEvent(item: unknown, ownServer: boolean): Tool[] {
+  const parsed = v.safeParse(named, item)
+  if (!parsed.success) return []
+  const data = parsed.output
+  const name = registeredToolName(data, ownServer)
+  const failed = data.error != null || data.result?.isError || data.success === false
+  return [
+    {
+      action: 'other',
+      actionId: data.id,
+      name,
+      target: name,
+      provenance: 'provider',
+      status: failed ? 'failed' : status(data.status ?? 'unknown'),
+      ...(data.durationMs != null && { durationMs: data.durationMs })
+    }
+  ]
+}
+
 // Nur Nachweise aus dem Werkzeug. Für einen Anbieterpatch ist keine lokale Vergleichsbasis belegt.
-export function toolEvents(item: unknown): Tool[] {
+export function toolEvents(item: unknown, ownServer = false): Tool[] {
   const result = v.safeParse(command, item)
   if (result.success) {
     const data = result.output
@@ -77,7 +126,7 @@ export function toolEvents(item: unknown): Tool[] {
     return [event]
   }
   const changes = v.safeParse(files, item)
-  if (!changes.success) return []
+  if (!changes.success) return namedEvent(item, ownServer)
   const data = changes.output
   const state = status(data.status)
   return data.changes.map((change) => ({

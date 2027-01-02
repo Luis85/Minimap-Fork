@@ -64,7 +64,9 @@ function setUp({
     log: { info: vi.fn(), warn: vi.fn() }
   })
   const parts: CostRequestNeeds = {
-    costs: { book: { refresh, noteLinks } as never, prices, dispose: vi.fn() },
+    nativeSessions: { toolDetails: vi.fn(() => []), toolStats: vi.fn(() => []) },
+    agentProvider: {},
+    costs: { book: { refresh, noteLinks, toolDetails: async () => [] } as never, prices, dispose: vi.fn() },
     board: {
       read: vi.fn(async () => board),
       watch: {
@@ -86,7 +88,10 @@ function setUp({
     files,
     watcher,
     platform: { id: 'linux', machineName: () => 'Luis-Laptop.local' },
-    registry: { environmentOf: () => (environment ? { path: environment, name: 'repo' } : null) },
+    registry: {
+      environmentPages: () => [],
+      environmentOf: () => (environment ? { path: environment, name: 'repo' } : null)
+    },
     scopes,
     system,
     log: { error: vi.fn() }
@@ -120,6 +125,24 @@ beforeEach(() => vi.useFakeTimers())
 afterEach(() => vi.useRealTimers())
 
 describe('Stand der Ansicht „Kosten“', () => {
+  it('zeichnet nur auf ausdrückliche Wahl für den Ordner des Fensters auf', async () => {
+    const { route, parts, dispose } = setUp()
+    const page = fakePage(1)
+    expect(await route.call(costs.toolDetails, undefined, page)).toEqual({ enabled: false, calls: [] })
+    expect(parts.nativeSessions.toolDetails).not.toHaveBeenCalled()
+    await route.call(costs.setToolDetails, { enabled: true }, page)
+    expect(parts.costProfile.recordings()[ROOT]?.shared).toBeFalsy()
+    await route.call(costs.shareToolDetails, { shared: true }, page)
+    expect(parts.costProfile.recordings()[ROOT]?.shared).toBe(true)
+    await route.call(costs.shareToolDetails, { shared: false }, page)
+    expect(parts.costProfile.recordings()[ROOT]?.shared).toBe(false)
+    await route.call(costs.toolDetails, undefined, page)
+    expect(parts.nativeSessions.toolDetails).toHaveBeenCalledOnce()
+    expect(Object.keys(parts.costProfile.recordings())).toEqual([ROOT])
+    await route.call(costs.setToolDetails, { enabled: false }, page)
+    expect(parts.costProfile.recordings()).toEqual({})
+    dispose()
+  })
   it('liest für den Ordner des Fensters und merkt dem Kostenbuch die Zuordnung', async () => {
     const { route, refresh, noteLinks } = setUp()
     const data = await route.call(costs.snapshot, undefined, fakePage(1))
@@ -128,6 +151,19 @@ describe('Stand der Ansicht „Kosten“', () => {
     expect(data.running).toEqual([sid('a')])
     expect(data.timeZone).toBe('UTC')
     expect(noteLinks).toHaveBeenCalledWith(ROOT, { a: { tickets: [T1], features: ['alpha'], epics: [] } })
+  })
+
+  it('verbindet Werkzeuge des Ordners ohne doppelte Claude-Session und unabhängig von Tokenkosten', async () => {
+    const { route, book, parts } = setUp()
+    const stat = { day: '2026-12-18', name: 'Read', calls: 1, succeeded: 1, failed: 0, timed: 1, durationMs: 43 }
+    book.sessions[0]!.toolStats = [stat]
+    const recorded = { ...stat, provider: 'claude', sessionId: sid('a') }
+    const native = { ...stat, name: 'command', provider: 'codex', sessionId: sid('b') }
+    const read = vi.fn(() => [recorded, native])
+    parts.nativeSessions.toolStats = read
+    const data = await route.call(costs.snapshot, undefined, fakePage(1))
+    expect(read).toHaveBeenCalledWith(ROOT, 'UTC', undefined)
+    expect(data.toolStats).toEqual([recorded, native])
   })
 
   it('zählt die Stände hoch, damit die Oberfläche den neueren nimmt', async () => {
@@ -233,6 +269,28 @@ describe('Abo der Ansicht „Kosten“', () => {
     expect(listening()).toBe(true)
     dispose()
     expect(listening()).toBe(false)
+  })
+})
+
+describe('„JSON exportieren“', () => {
+  const input = { text: JSON.stringify({ daily: [] }) }
+
+  it('fragt über dem richtigen Fenster und schreibt nur an den gewählten Ort', async () => {
+    const { route, system } = setUp()
+    const page = fakePage(1)
+    system.dialog.chooseSaveFile.mockResolvedValue('/ziel/auswahl.json')
+    expect(await route.call(costs.exportTools, input, page)).toEqual({ kind: 'saved' })
+    expect(system.dialog.chooseSaveFile).toHaveBeenCalledWith(page, {
+      suggestedName: expect.stringMatching(/^werkzeuge-\d{4}-\d{2}-\d{2}\.json$/),
+      extension: 'json'
+    })
+    expect(system.dialog.writeChosenFile).toHaveBeenCalledWith('/ziel/auswahl.json', input.text)
+  })
+
+  it('schreibt bei Abbruch nichts', async () => {
+    const { route, system } = setUp()
+    expect(await route.call(costs.exportTools, input, fakePage(1))).toEqual({ kind: 'cancelled' })
+    expect(system.dialog.writeChosenFile).not.toHaveBeenCalled()
   })
 })
 

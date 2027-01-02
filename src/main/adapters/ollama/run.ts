@@ -13,6 +13,7 @@ import type { PromptTextId } from '../../../shared/prompts/texts/ids'
 import type { OllamaModel } from '../../../shared/sessions/ollama'
 import type { NativeEvent } from '../../../shared/sessions/native-session'
 import type { NativeReason } from '../../../shared/sessions/native-values'
+import type { NativeToolCapture } from '../../ports/native-agent-provider'
 import type { ToolRegistry, ToolResult } from '../../ports/local-tools'
 import type {
   OllamaApi,
@@ -76,6 +77,7 @@ export interface RunSetup {
   context: OllamaContext
   save(): Promise<boolean>
   emit(body: RunBody): void
+  capture?: NativeToolCapture | undefined
   /** Wartet auf die Antwort; beim Unterbrechen gilt sie als abgelehnt (G16). */
   ask(request: Request): Promise<'approve' | 'deny'>
   signal: AbortSignal
@@ -174,37 +176,50 @@ async function callTool(
   offered: ReadonlySet<string>,
   call: OllamaToolCall
 ): Promise<{ text: string; images?: ToolImages }> {
-  const running = runningTool(call, setup.cwd)
+  const source = offered.has(call.name) ? registry.list().find((item) => item.name === call.name)?.source : undefined
+  const running = runningTool(call, setup.cwd, source)
+  const at = running.observedAt ?? Date.now()
+  const capture = (result?: string) =>
+    setup.capture?.({ actionId: running.actionId, at, input: call.arguments, result })
+  function finish(
+    status: Parameters<typeof finishedTool>[1],
+    text: string,
+    preview?: Parameters<typeof finishedTool>[3]
+  ) {
+    setup.emit({ kind: 'tool', tool: finishedTool(running, status, text, preview) })
+    capture(text)
+  }
   setup.emit({ kind: 'tool', tool: running })
+  capture()
   // Ein Aufruf eines nicht angebotenen Werkzeugs (etwa Schreiben im Profil „nur lesen“) läuft nie.
   if (!offered.has(call.name)) {
     const text = toolReasonMessage('unknown-tool', setup.text)
-    setup.emit({ kind: 'tool', tool: finishedTool(running, 'failed', text) })
+    finish('failed', text)
     return { text }
   }
   // Ohne Abbruch: Ein begonnenes Werkzeug endet noch (G16).
   const step = await registry.call(call.name, call.arguments, { folder: setup.cwd, callId: call.id, text: setup.text })
   if (step.kind === 'result') {
     const text = toolResultText(step.result, setup.text)
-    setup.emit({ kind: 'tool', tool: finishedTool(running, statusOf(step.result), text) })
+    finish(statusOf(step.result), text)
     return { text, ...('images' in step.result && { images: step.result.images }) }
   }
   const request = approvalRequest(call, step.preview, randomUUID(), step.serverEntry)
   if (!request || setup.readOnly) {
     const text = setup.text('ollama.result.not-approvable')
-    setup.emit({ kind: 'tool', tool: finishedTool(running, 'failed', text) })
+    finish('failed', text)
     return { text }
   }
   setup.emit({ kind: 'requested', request })
   if ((await setup.ask(request)) === 'deny') {
     // Beim Unterbrechen gilt die Freigabe als abgelehnt (G16), das Modell erfährt aber die Unterbrechung.
     const text = setup.text(setup.signal.aborted ? 'ollama.result.approval-interrupted' : 'ollama.result.declined')
-    setup.emit({ kind: 'tool', tool: finishedTool(running, 'declined', text) })
+    finish('declined', text)
     return { text }
   }
   const result = await step.apply()
   const text = toolResultText(result, setup.text)
-  setup.emit({ kind: 'tool', tool: finishedTool(running, statusOf(result), text, step.preview) })
+  finish(statusOf(result), text, step.preview)
   return { text }
 }
 

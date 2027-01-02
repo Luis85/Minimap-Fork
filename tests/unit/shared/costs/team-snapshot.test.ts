@@ -34,7 +34,9 @@ function input(fields: Partial<CostDataInput> = {}): CostDataInput {
         metrics: costMetrics({
           changedFiles: ['src/geheim.ts', 'docs/a.md'],
           prs: [{ number: 7, url: 'https://example.com/pr/7' }],
-          tools: { Read: 3 }
+          tools: { Read: 3 },
+          failedTools: { Read: 1 },
+          reported: { kind: 'own', metrics: { toolMs: 234, linesAdded: 12 } }
         })
       }),
       sessionUsage('b', { own: dayBuckets('claude-x', ['2026-12-17', 5, 1]) })
@@ -66,6 +68,24 @@ function snapshot(machine: string, writtenAt: string, sessions: TeamSnapshot['se
 }
 
 const ME = { label: 'Luis Laptop', machineId: 'id-luis' }
+
+it('hält Werkzeugzeiten auf diesem Rechner und überträgt sie nur an das lokale Fenster', () => {
+  const row = {
+    day: '2026-12-18',
+    name: 'mcp__minimap__files_read',
+    calls: 2,
+    timed: 1,
+    durationMs: 88,
+    succeeded: 1,
+    failed: 0
+  }
+  const data = costDataOf(input({ usage: [sessionUsage('a', { toolStats: [row] })] }))
+  const shown = v.parse(costs.changed.value, { ...data, revision: 1 })
+  expect(shown.toolStats).toEqual([{ ...row, sessionId: sid('a'), provider: 'claude' }])
+  const text = JSON.stringify(teamSnapshotOf(data, ME, '2026-12-19T10:00:00.000Z'))
+  expect(text).not.toContain('toolStats')
+  expect(text).not.toContain(row.name)
+})
 
 const ownSnapshot = () => teamSnapshotOf(costDataOf(input()), ME, '2026-12-19T10:00:00.000Z')
 
@@ -117,13 +137,22 @@ describe('Momentaufnahme schreiben (kosten/09)', () => {
       writtenAt: '2026-12-19T10:00:00.000Z'
     })
     const a = written.sessions.find((one) => one.sessionId === sid('a'))!
-    expect(a.metrics).toMatchObject({ changedFiles: 2, prs: 1, tools: { Read: 3 } })
+    expect(a.metrics).toMatchObject({ changedFiles: 2, prs: 1 })
+    expect(a.metrics.tools).toEqual({})
+    expect(a.metrics.failedTools).toEqual({})
+    expect(a.metrics.reported).toEqual({ kind: 'own', metrics: { linesAdded: 12 } })
     expect(a.startedAt).toBe('2026-12-18T09:00:00Z')
     const text = JSON.stringify(written)
     expect(text).not.toContain('geheim')
     expect(text).not.toContain('example.com')
     expect(text).not.toContain('.scratch/')
     expect(text).not.toContain('transcriptMissing')
+  })
+
+  it('liest bestehende Teamdateien mit der früheren Werkzeugzählung', () => {
+    const previous = ownSnapshot()
+    previous.sessions[0]!.metrics.tools = { Read: 3 }
+    expect(readTeamSnapshot(JSON.stringify(previous))?.sessions[0]?.metrics.tools).toEqual({ Read: 3 })
   })
 
   it('lässt Sessions ohne Verbrauch weg: ohne Tokens und ohne gemeldeten Betrag', () => {

@@ -72,10 +72,27 @@ describe('Geänderte Dateien je Datei', () => {
     expect(metrics.changedPaths).toEqual(['/work/demo/src/a.ts', '/work/demo/n.ipynb'])
   })
 
+  it('zählt ohne Fehlerangabe den geänderten Pfad, lässt den Werkzeugstatus aber offen', () => {
+    const usage = read('editUse')
+    const result = { type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: 'toolu_m1' }] } }
+    takeUsageLines(usage, JSON.stringify(result), { seen: new Map(), file: 'a', dayOf: dayReader('UTC') })
+    expect(usage.metrics.changedPaths).toEqual(['/work/demo/src/a.ts'])
+    expect(Object.values(usage.metrics.analysis!.stats)).toMatchObject([
+      { name: 'Edit', calls: 1, succeeded: 0, failed: 0 }
+    ])
+  })
+
   it('wartet beim stückweisen Lesen auf das Ergebnis', () => {
     const usage = read('editUse')
     expect(usage.metrics.changedPaths).toEqual([])
-    expect(usage.metrics.pending).toEqual({ toolu_m1: { name: 'Edit', path: '/work/demo/src/a.ts' } })
+    expect(usage.metrics.pending).toEqual({
+      toolu_m1: {
+        name: 'Edit',
+        path: '/work/demo/src/a.ts',
+        statKey: '2026-12-19:Edit',
+        startedMs: Date.parse(lines.editUse.timestamp)
+      }
+    })
     takeUsageLines(usage, text('editOk'), { seen: new Map(), file: 'a', dayOf: dayReader('UTC') })
     expect(usage.metrics.changedPaths).toEqual(['/work/demo/src/a.ts'])
   })
@@ -156,6 +173,7 @@ describe('Gemeinsame Regeln für die Kennzahlen', () => {
       'forkOk',
       'forkPrompt'
     )
+    expect(Object.values(metrics.analysis!.stats)).toMatchObject([{ name: 'Write', calls: 1 }])
     expect(metrics).toMatchObject({ tools: { Write: 1 }, changedPaths: ['/work/demo/src/f.ts'], prompts: 1 })
   })
 
@@ -176,5 +194,81 @@ describe('meta.json eines Subagenten', () => {
     })
     expect(subagentMetaOf(lines.metaWithoutType)).toEqual({ agentType: UNKNOWN })
     expect(subagentMetaOf('{"agentType":')).toBeUndefined()
+  })
+})
+
+describe('Tageswerte je Werkzeug', () => {
+  const operation = (id: string, operation: string) => ({
+    type: 'tool_use',
+    id,
+    name: 'mcp__minimap__call-operation',
+    input: { operation, input: { path: '/geheim' } }
+  })
+  const result = (tool_use_id: string, is_error?: boolean, durationMs?: number) => ({
+    type: 'tool_result',
+    tool_use_id,
+    is_error,
+    durationMs,
+    content: 'geheim'
+  })
+
+  it('zählt nur bekannte Operationen nach Namen und legt weder Eingaben noch Ergebnisse ab', () => {
+    const usage = emptyFileUsage()
+    const context = { seen: new Map<string, string>(), file: 'a', dayOf: dayReader('Europe/Berlin') }
+    const uses = [operation('a', 'view.show'), operation('b', 'geheim'), operation('c', 'view.show')]
+    const start = JSON.stringify({ type: 'assistant', timestamp: '2026-12-19T23:00:00Z', message: { content: uses } })
+    takeUsageLines(usage, start, context)
+    const end = JSON.stringify({
+      type: 'user',
+      timestamp: '2026-12-19T23:00:02Z',
+      message: { content: [result('a', false, 80), result('b', true)] }
+    })
+    takeUsageLines(
+      usage,
+      [end, JSON.stringify({ type: 'assistant', message: { id: 'next', content: [] } }), start, end].join('\n'),
+      context
+    )
+    expect(Object.values(usage.metrics.analysis!.stats)).toEqual([
+      {
+        day: '2026-12-20',
+        name: 'mcp__minimap__view_show',
+        calls: 2,
+        succeeded: 1,
+        failed: 0,
+        timed: 1,
+        durationMs: 80
+      },
+      {
+        day: '2026-12-20',
+        name: 'mcp__minimap__call-operation',
+        calls: 1,
+        succeeded: 0,
+        failed: 1,
+        timed: 1,
+        durationMs: 2000
+      }
+    ])
+    expect(JSON.stringify(usage)).not.toContain('geheim')
+  })
+
+  it('lässt fehlende Ergebnisse, Status und unbrauchbare Zeitstempel offen, auch bei gemeldeter Gesamtzeit', () => {
+    const usage = emptyFileUsage()
+    const start = JSON.stringify({
+      type: 'assistant',
+      message: { content: [operation('a', 'view.show'), operation('b', 'view.show')] }
+    })
+    const end = JSON.stringify({
+      type: 'user',
+      toolUseResult: { durationMs: 100 },
+      message: { content: [result('a'), result('b', false)] }
+    })
+    takeUsageLines(usage, [start, end, text('costState')].join('\n'), {
+      seen: new Map(),
+      file: 'a',
+      dayOf: dayReader('UTC')
+    })
+    expect(Object.values(usage.metrics.analysis!.stats)).toEqual([
+      { day: '', name: 'mcp__minimap__view_show', calls: 2, succeeded: 1, failed: 0, timed: 0, durationMs: 0 }
+    ])
   })
 })

@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { appendFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
@@ -6,7 +6,7 @@ import usageLines from '@fixtures/claude-data/usage.json'
 import metricLines from '@fixtures/claude-data/metrics.json'
 import { usageTranscripts } from '@src/main/adapters/claude-data'
 import { costBookValue, readCostBookFile } from '@src/main/adapters/app-data/cost-book-file'
-import { projectFolderName, type UsageScope } from '@src/shared/claude-data/usage-session'
+import { environmentUsage, projectFolderName, type UsageScope } from '@src/shared/claude-data/usage-session'
 
 const ORIGIN = '00000000-0000-4000-8000-000000000001'
 const FORK = '00000000-0000-4000-8000-000000000002'
@@ -122,4 +122,31 @@ describe('Datei des Kostenbuchs', () => {
     expect(next.sessions[FORK]).toEqual(state.sessions[FORK])
     expect(next.sessions[GONE]).toMatchObject({ missing: true, main: { usage: kept.main!.usage } })
   })
+})
+
+it('ergänzt Tageswerte älterer Bücher, liest nach Neustart weiter und zählt Subagenten mit', async () => {
+  const folder = join(root, 'projects', projectFolderName(ENVIRONMENT))
+  mkdirSync(join(folder, ORIGIN, 'subagents'), { recursive: true })
+  const main = join(folder, ORIGIN + '.jsonl')
+  writeFileSync(main, jsonl(metricLines.editUse))
+  writeFileSync(
+    join(folder, ORIGIN, 'subagents', 'agent-a1.jsonl'),
+    jsonl(metricLines.subagentUse, metricLines.subagentOk)
+  )
+  const reader = usageTranscripts(() => root)
+  const { sessions } = await reader.read(scope)
+  delete sessions[ORIGIN]!.main!.usage.metrics.analysis
+  const old = readCostBookFile(costBookValue(ENVIRONMENT, { sessions, links: {} }), ENVIRONMENT, 'posix')
+  expect(old.dropped).toBe(false)
+  expect(old.content.sessions[ORIGIN]!.main!.mark.identity).toBe('')
+  expect(old.content.sessions[ORIGIN]!.subagents['a1']!.mark.identity).not.toBe('')
+  const refreshed = await reader.read(scope, old.content)
+  const stored = costBookValue(ENVIRONMENT, { sessions: refreshed.sessions, links: {} })
+  const restart = readCostBookFile(stored, ENVIRONMENT, 'posix')
+  appendFileSync(main, jsonl({ ...metricLines.editOk, timestamp: '2026-12-19T09:00:00.500Z' }, metricLines.editOk))
+  const next = await reader.read(scope, restart.content)
+  const origin = environmentUsage(next, scope).find((session) => session.sessionId === ORIGIN)!
+  expect(origin.toolStats).toEqual([
+    { name: 'Edit', day: '2026-12-19', calls: 2, failed: 0, succeeded: 2, timed: 1, durationMs: 500 }
+  ])
 })

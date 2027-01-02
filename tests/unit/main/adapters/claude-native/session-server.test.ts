@@ -129,6 +129,7 @@ describe('Prüfung beim init', () => {
       { action: 'other', target: INTERACTIONS_TOOL, status: 'running' },
       { action: 'other', target: INTERACTIONS_TOOL, status: 'completed' }
     ])
+    expect(calls.map((item) => item.name)).toEqual([INTERACTIONS_TOOL, INTERACTIONS_TOOL])
     expect(JSON.stringify(calls)).not.toContain('geheim')
     expect(read.end(exit)).toEqual({ kind: 'completed' })
   })

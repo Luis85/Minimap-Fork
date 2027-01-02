@@ -1,4 +1,6 @@
 /* Dienste des Kerns, die beim Öffnen eines nativen Gesprächs zur Verfügung stehen. */
+import type { AbsolutePath } from '../../shared/brands'
+import type { RawToolDetail } from '../../shared/costs/tool-details'
 import type { NativeAgentProvider } from '../ports/native-agent-provider'
 import type { ProjectStop } from '../../shared/cli-calls/types'
 import type { InventoryReader } from '../ports/native-inventory'
@@ -9,6 +11,8 @@ import type { SessionRemains } from '../ports/session-remains'
 import type { PromptTextOf } from '../../shared/prompts/text-of'
 /** Was nur der Zusammenbau und einzelne Tests mitgeben: Index, Inventar, Ordnerangaben (57), die Quelle `session.*`. */
 export interface NativeExtras {
+  /** Maskiert die flüchtigen Details synchron und nur bei aktiver Freigabe der Umgebung. */
+  recordTool?: ((root: AbsolutePath, call: RawToolDetail) => void) | undefined
   sessionRegister?: import('./session-service').SessionService | undefined
   /** Was außerhalb der Chats an ihnen hängt; in dieser Reihenfolge räumt es ein gelöschter Chat auf (remote-control/382). */
   remains?: readonly SessionRemains[] | undefined

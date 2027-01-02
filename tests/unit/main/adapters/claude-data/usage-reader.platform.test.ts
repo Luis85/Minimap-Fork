@@ -1,4 +1,4 @@
-import { appendFileSync, mkdirSync, mkdtempSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { appendFileSync, mkdirSync, mkdtempSync, renameSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterAll, describe, expect, it } from 'vitest'
@@ -274,5 +274,147 @@ describe('Verbrauch der Umgebung aus den Transkripten', () => {
     const later = await reader.read(first.scope, state)
     expect(answers(later, first.scope, ORIGIN)).toBe(2)
     expect(answers(later, first.scope, alias)).toBe(1)
+  })
+})
+
+describe('Freigegebene Einzelansicht der Werkzeuge', () => {
+  const jsonl = (...lines: unknown[]) => lines.map((line) => JSON.stringify(line) + '\n').join('')
+  const at = Date.parse(metricLines.editUse.timestamp)
+
+  it('liest nur die eigenen Werkzeugblöcke der Abzweigung und zählt Subagenten bei ihrer Session', async () => {
+    const { projects, main, write, scope } = setup()
+    const { forkStart, forkCopiedUse, forkCopiedResult, forkUse, forkOk, subagentUse, subagentOk } = metricLines
+    write(main, FORK + '.jsonl', jsonl(forkStart, forkCopiedUse, forkCopiedResult, forkUse, forkUse, forkOk))
+    write(main, FORK + '/subagents/agent-a.jsonl', jsonl(subagentUse, subagentOk))
+    const reader = usageTranscripts(() => join(projects, '..'))
+    const calls = await reader.toolDetails!(scope, at)
+    expect(calls).toHaveLength(2)
+    expect(calls).toContainEqual({
+      id: 'toolu_f1',
+      name: 'Write',
+      sessionId: FORK,
+      at,
+      provider: 'claude',
+      source: 'transcript',
+      turn: 'msg_f1',
+      model: 'claude-opus-5-5',
+      endedAt: at,
+      status: 'succeeded',
+      input: { file_path: '/work/demo/src/f.ts', content: 'x' },
+      result: 'x'
+    })
+    expect(calls).toContainEqual(
+      expect.objectContaining({
+        id: 'toolu_s1',
+        sessionId: FORK,
+        name: 'Edit',
+        actor: FORK + '/a',
+        source: 'transcript'
+      })
+    )
+    expect(await reader.toolDetails!(scope, at + 1)).toEqual([])
+  })
+
+  it('beachtet Konten und Arbeitsordner, ordnet Fehler über IDs zu und übergeht nebenstehenden Text', async () => {
+    const { projects, main, write, scope } = setup()
+    const quiet = setup()
+    quiet.write(quiet.main, FORK + '.jsonl', jsonl(metricLines.forkUse))
+    write(main, WORKTREE + '.jsonl', jsonl({ ...metricLines.editUse, cwd: '/fremd' }))
+    const alias = ('0a0b0c0d-' + ORIGIN) as SessionId
+    const call = { type: 'tool_use', id: 'op', name: 'mcp__minimap__call-operation', input: { operation: 'view.show' } }
+    const other = { type: 'text', text: 'privat' }
+    const input = {
+      ...metricLines.editUse,
+      message: { id: 'kein gültiger Turn', model: 'claude-geheim', content: [call, other, { ...call, id: 'offen' }] }
+    }
+    const result = { type: 'tool_result', tool_use_id: 'op', content: 'Fehler', is_error: true }
+    const file = write(main, ORIGIN + '.jsonl', jsonl(input, { type: 'user', message: { content: [other, result] } }))
+    appendFileSync(file, JSON.stringify(metricLines.editUse))
+    const reader = usageTranscripts(
+      () => join(projects, '..'),
+      async () => [
+        { folder: join(projects, '..'), localId: () => alias },
+        { folder: join(quiet.projects, '..'), localId: (id: SessionId) => id, silent: true }
+      ]
+    )
+    const calls = await reader.toolDetails!(scope, at)
+    const common = {
+      sessionId: alias,
+      at,
+      provider: 'claude',
+      source: 'transcript',
+      name: 'mcp__minimap__view_show',
+      wireName: call.name,
+      input: call.input
+    }
+    expect(calls).toEqual([
+      { ...common, id: 'offen', status: 'open' },
+      { ...common, id: 'op', result: 'Fehler', status: 'failed' }
+    ])
+    expect(JSON.stringify(await reader.read(scope))).not.toMatch(/privat|view\.show|Fehler/)
+  })
+
+  it('unterscheidet gemeldete und beobachtete Zeiten im selben Turn ohne die Zeit der Zeile zu verteilen', async () => {
+    const { projects, main, write, scope } = setup()
+    const ids = ['z', 'a', 'b']
+    const input = {
+      ...metricLines.editUse,
+      message: {
+        id: 'msg_parallel',
+        model: 'claude-sonnet-4-5-20250929',
+        content: ids.map((id) => ({ type: 'tool_use', name: 'Read', id }))
+      }
+    }
+    const result = (id: string) => ({ type: 'tool_result', tool_use_id: id, is_error: false })
+    const output = { type: 'user', timestamp: new Date(at + 500).toISOString(), toolUseResult: { durationMs: 37 } }
+    write(
+      main,
+      ORIGIN + '.jsonl',
+      jsonl(
+        input,
+        { ...output, message: { content: [result('z'), { ...result('a'), durationMs: 11 }] } },
+        { ...output, message: { content: [result('b')] } }
+      )
+    )
+    const reader = usageTranscripts(() => join(projects, '..'))
+    const calls = await reader.toolDetails!(scope, at)
+    const common = { endedAt: at + 500, turn: 'msg_parallel', model: 'claude-sonnet-4-5' }
+    expect(calls).toMatchObject([
+      { ...common, id: 'a', durationMs: 11, durationSource: 'reported' },
+      { ...common, id: 'b', durationMs: 37, durationSource: 'reported' },
+      { ...common, id: 'z', durationMs: 500, durationSource: 'observed' }
+    ])
+    const daily = environmentUsage(await reader.read(scope), scope)[0]!.toolStats
+    expect(daily).toMatchObject([{ name: 'Read', timed: 3, durationMs: 548 }])
+  })
+
+  it('ordnet gleiche Änderungszeiten vor dem Abgleich doppelter Nachrichten nach der Dateikennung', async () => {
+    const { projects, main, write, scope } = setup()
+    const content = jsonl(metricLines.editUse, metricLines.editOk)
+    const stamp = new Date(at)
+    for (const name of [ORIGIN + '/subagents/agent-z.jsonl', ORIGIN + '.jsonl']) {
+      const file = write(main, name, content)
+      utimesSync(file, stamp, stamp)
+    }
+    const reader = usageTranscripts(() => join(projects, '..'))
+    const calls = await reader.toolDetails!(scope, at)
+    expect(calls).toHaveLength(1)
+    expect(calls[0]?.actor).toBeUndefined()
+  })
+
+  it('behält die jüngsten 500 Aufrufe aus dem Ende eines großen Transkripts', async () => {
+    const { projects, main, write, scope } = setup()
+    const calls = Array.from({ length: 501 }, (_, index) => ({
+      type: 'assistant',
+      cwd: scope.environment,
+      timestamp: new Date(at + index).toISOString(),
+      message: { content: [{ type: 'tool_use', name: 'Read', id: 'op' + index }] }
+    }))
+    write(main, ORIGIN + '.jsonl', jsonl(metricLines.editUse, 'x'.repeat(4 * 1024 * 1024), ...calls))
+    const reader = usageTranscripts(() => join(projects, '..'))
+    const found = await reader.toolDetails!(scope, at)
+    expect(found).toHaveLength(500)
+    expect(found[0]?.id).toBe('op500')
+    expect(found.at(-1)?.id).toBe('op1')
   })
 })

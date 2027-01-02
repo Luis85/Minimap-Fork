@@ -91,6 +91,11 @@ const FILES = {
   chatLinks: { grows: 'sessions', chat: 'key' },
   boardSessions: { grows: 'sessions', chat: 'rows' },
   prices: { grows: 'choices', chat: 'none' },
+  toolDetails: {
+    grows: 'content',
+    compact: true,
+    chat: { by: 'costs/tool-recording.ts' }
+  },
   machineLabel: { grows: 'choices', chat: 'none' },
   layouts: { grows: 'folders', chat: VIEW },
   rightSidebar: { grows: 'folders', chat: VIEW },

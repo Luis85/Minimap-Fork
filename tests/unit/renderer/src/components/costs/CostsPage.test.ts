@@ -5,12 +5,14 @@
 import { flushPromises, type VueWrapper } from '@vue/test-utils'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import CostsPage from '@src/renderer/src/components/costs/CostsPage.vue'
+import { TOOL_DETAIL_RETENTION_MS } from '@src/shared/costs/tool-details'
 import { contract } from '@src/shared/contract'
 import type { CostData } from '@src/shared/costs/cost-data'
 import { useDialogsStore } from '@src/renderer/src/stores/dialogs'
 import { useSessionsStore } from '@src/renderer/src/stores/sessions'
 import { useSessionPanesStore } from '@src/renderer/src/stores/session-panes'
 import { useViewStore } from '@src/renderer/src/stores/view'
+import { sid } from '@tests/fakes/session-id'
 import { folderData, teamFolderData } from '@tests/fakes/cost-folder'
 import { session } from '@tests/unit/builders'
 import { createFakeApi } from '@tests/unit/fake-api'
@@ -201,5 +203,162 @@ describe('Seite „Kosten“ (kosten/06)', () => {
     await wrapper.get('[data-cost-people]').findAll('button')[1]!.trigger('click')
     expect(wrapper.get('[data-cost-people]').text()).toContain('Only me')
     expect(wrapper.get('.meta').text()).toContain('Team sessions (2 computers)')
+  })
+})
+
+describe('Lokale Werkzeuganalyse (kosten/26)', () => {
+  const stat = {
+    sessionId: sid('native'),
+    provider: 'codex',
+    day: '2027-03-01',
+    name: 'mcp__minimap__read',
+    calls: 2,
+    failed: 1,
+    succeeded: 1,
+    timed: 2,
+    durationMs: 200
+  }
+  it('bleibt ohne Tokens erreichbar und filtert Verlauf, Gruppe, Session und Zeitraum', async () => {
+    const { wrapper } = await mountPage(
+      folderData({
+        today: stat.day,
+        toolStats: [
+          stat,
+          { ...stat, sessionId: sid('other'), name: 'Read', day: '2027-02-20' },
+          { ...stat, name: 'mcp__docs__read', day: '' }
+        ]
+      })
+    )
+    expect(wrapper.find('.cost-empty').exists()).toBe(true)
+    const panel = wrapper.get('.tool-analysis')
+    await panel.get('h2 button').trigger('click')
+    const compare = () => panel.get('table[aria-label="Aufrufe nach Werkzeug"]')
+    const trend = () => panel.get('table[aria-label="Tagesverlauf"]')
+    expect(compare().text()).toContain('Read')
+    expect(compare().text()).not.toContain('mcp__docs')
+    expect(trend().text()).toContain('20. Februar')
+    await compare().get('button').trigger('click')
+    expect(trend().findAll('tbody tr')).toHaveLength(2)
+    await panel.get('select').setValue('other')
+    expect(compare().text()).not.toContain('minimap')
+    expect(trend().text()).toContain('20. Februar')
+    await wrapper.findAll('.cost-range button')[0]!.trigger('click')
+    expect(plain(trend().text())).toContain('50 %')
+    expect(trend().text()).toContain('100 ms')
+    await wrapper.get('.cost-empty button').trigger('click')
+    await panel.findAll('.segmented button')[2]!.trigger('click')
+    expect(compare().text()).toContain('mcp__docs')
+    expect(compare().text()).not.toContain('mcp__minimap')
+    expect(trend().text()).toContain('Ohne Datum')
+  })
+  it('benennt fehlende lokale Daten auf Englisch und blendet die Analyse im Team aus', async () => {
+    const { wrapper } = await mountPage(teamFolderData(), 'en')
+    await wrapper.get('.tool-analysis h2 button').trigger('click')
+    expect(wrapper.get('.tool-analysis').text()).toContain('No local tool calls')
+    await wrapper.get('[data-cost-people]').findAll('button')[1]!.trigger('click')
+    expect(wrapper.find('.tool-analysis').exists()).toBe(false)
+  })
+})
+
+describe('Lokale Aufrufvorschauen', () => {
+  it('fragt erst beim Öffnen, startet nur auf Klick und zeigt den maskierten Text erst nach Auswahl', async () => {
+    const at = Date.now()
+    const today = new Date(at).toISOString().slice(0, 10)
+    const { wrapper, api } = await mountPage(folderData({ today, timeZone: 'UTC' }), 'en')
+    const call = {
+      sessionId: sid('a'),
+      provider: 'codex',
+      name: 'Read',
+      at,
+      id: 'first',
+      status: 'succeeded' as const,
+      input: '<b>masked</b>',
+      result: 'sample output'
+    }
+    expect(api.costs.toolDetails).not.toHaveBeenCalled()
+    const toggle = wrapper.get('.tool-analysis h2 button')
+    await toggle.trigger('click')
+    await flushPromises()
+    expect(api.costs.setToolDetails).not.toHaveBeenCalled()
+    const panel = wrapper.get('.tool-details')
+    expect(panel.text()).toContain('Recording off')
+    expect(panel.text()).toContain('Masking may leave sensitive content visible')
+    api.answer(contract.costs.setToolDetails, ({ enabled }) => ({
+      enabled,
+      calls: enabled ? [call, { ...call, at: at - 8 * 86400000, id: 'expired' }] : []
+    }))
+    await panel.get('[data-tool-record]').trigger('click')
+    await flushPromises()
+    expect(api.costs.setToolDetails).toHaveBeenCalledWith({ enabled: true })
+    expect(panel.findAll('.call')).toHaveLength(1)
+    expect(panel.html()).not.toContain('masked')
+    await panel.get('.call').trigger('click')
+    expect(panel.get('pre').text()).toBe(call.input)
+    expect(panel.find('b').exists()).toBe(false)
+    expect(panel.text()).toContain('sample output')
+    await wrapper.findAll('.tool-analysis .segmented button')[1]!.trigger('click')
+    expect(panel.text()).toContain('No saved calls')
+    await wrapper.findAll('.tool-analysis .segmented button')[0]!.trigger('click')
+    expect(panel.text()).not.toContain('sample output')
+    await panel.get('[data-tool-record]').trigger('click')
+    await flushPromises()
+    expect(api.costs.setToolDetails).toHaveBeenLastCalledWith({ enabled: false })
+    expect(panel.find('.call').exists()).toBe(false)
+    await toggle.trigger('click')
+    expect(wrapper.find('.tool-details').exists()).toBe(false)
+  })
+
+  it('entfernt eine offene Vorschau beim Fristablauf auch ohne Aktualisieren', async () => {
+    const { wrapper, api } = await mountPage()
+    await wrapper.findAll('.cost-range button')[2]!.trigger('click')
+    vi.useFakeTimers({ toFake: ['Date', 'setTimeout', 'clearTimeout'] })
+    try {
+      const at = Date.now() - TOOL_DETAIL_RETENTION_MS + 1000
+      api.answer(contract.costs.toolDetails, () => ({
+        enabled: true,
+        calls: [
+          {
+            sessionId: sid('a'),
+            provider: 'codex',
+            name: 'Read',
+            at,
+            id: 'last',
+            status: 'open',
+            input: 'Vorschauinhalt'
+          }
+        ]
+      }))
+      await wrapper.get('.tool-analysis h2 button').trigger('click')
+      await flushPromises()
+      const panel = wrapper.get('.tool-details')
+      await panel.get('.call').trigger('click')
+      expect(panel.text()).toContain('Vorschauinhalt')
+      await vi.advanceTimersByTimeAsync(1000)
+      expect(panel.text()).not.toContain('Vorschauinhalt')
+      expect(panel.find('.call').exists()).toBe(false)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('meldet Fehler ohne Inhalte und prüft auf erneuten Klick nur den Status', async () => {
+    const { wrapper, api } = await mountPage()
+    api.answer(contract.costs.toolDetails, () => Promise.reject(new Error('private')))
+    await wrapper.get('.tool-analysis h2 button').trigger('click')
+    await flushPromises()
+    const panel = wrapper.get('.tool-details')
+    expect(panel.get('[role="alert"]').text()).toContain('nicht geladen')
+    expect(panel.text()).not.toContain('private')
+    api.answer(contract.costs.toolDetails, () => ({ enabled: false, calls: [] }))
+    await panel.get('button').trigger('click')
+    await flushPromises()
+    api.answer(contract.costs.setToolDetails, () => Promise.reject(new Error('private')))
+    await panel.get('[data-tool-record]').trigger('click')
+    await flushPromises()
+    expect(panel.get('[role="alert"]').text()).toContain('nicht bestätigt')
+    await panel.get('button').trigger('click')
+    await flushPromises()
+    expect(panel.text()).toContain('Speicherung aus')
+    expect(api.costs.setToolDetails).toHaveBeenCalledTimes(1)
   })
 })

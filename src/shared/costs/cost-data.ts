@@ -22,6 +22,7 @@ import type { StartedFromPairs } from '../sessions/started-from'
 import type { EpicSessions } from '../workflow/epic-sessions'
 import type { WorkflowEpic, WorkflowSnapshot } from '../workflow/model'
 import { assignCosts, type CostAssignment } from './assignment'
+import type { ToolSessionStat } from './tool-stats'
 import type { PriceRead } from './price-file'
 import { PRICES_AS_OF, type PriceEntry } from './prices'
 
@@ -115,6 +116,8 @@ export interface CostData {
   names: CostNames
   /** Sessions, die gerade arbeiten (`running`, `needs-you`): Ihr Betrag kann noch wachsen, gemeldete Kosten fehlen oft. */
   running: SessionId[]
+  /** Lokale Werkzeugstatistik. Kein Bestandteil der Team-Momentaufnahme. */
+  toolStats?: ToolSessionStat[]
   team?: CostTeam
 }
 
@@ -131,6 +134,7 @@ type ListedSession = Pick<
 
 export interface CostDataInput {
   usage: readonly SessionUsage[]
+  nativeTools?: readonly ToolSessionStat[]
   book: CostData['book']
   timeZone: string
   board: Pick<WorkflowSnapshot, 'root' | 'features' | 'tickets'>
@@ -145,7 +149,7 @@ export interface CostDataInput {
 
 const RUNNING: ReadonlySet<SessionStatus | undefined> = new Set<SessionStatus>(['running', 'needs-you'])
 
-function costSessionOf(usage: SessionUsage): CostSession {
+export function costSessionOf(usage: SessionUsage): CostSession {
   const { sessionId, own, subagents, reported, route, transcriptMissing, metrics } = usage
   const session: CostSession = {
     sessionId,
@@ -276,6 +280,21 @@ function teamOf(input: CostDataInput, team: TeamInput, listed: Map<string, Liste
   }
 }
 
+// Eine native Claude-Session kann zugleich im Kostenbuch stehen. Das Transkript erfasst auch Subagenten.
+export function toolsOf({ usage, nativeTools = [] }: Pick<CostDataInput, 'usage' | 'nativeTools'>): ToolSessionStat[] {
+  const recorded = new Set<SessionId>()
+  const rows: ToolSessionStat[] = []
+  for (const { sessionId, toolStats } of usage) {
+    if (!toolStats?.length) continue
+    recorded.add(sessionId)
+    for (const stat of toolStats) rows.push({ ...stat, sessionId, provider: 'claude' })
+  }
+  for (const row of nativeTools) {
+    if (row.provider !== 'claude' || !recorded.has(row.sessionId)) rows.push(row)
+  }
+  return rows
+}
+
 /** Baut den Stoff ohne `revision`; die gibt, wer ihn verschickt. */
 export function costDataOf(input: CostDataInput): Omit<CostData, 'revision'> {
   const listed = new Map(input.sessions.map((one) => [one.id as string, one]))
@@ -291,6 +310,8 @@ export function costDataOf(input: CostDataInput): Omit<CostData, 'revision'> {
     names: namesOf(input, assignment, listed),
     running: assignment.folder.filter((id) => RUNNING.has(listed.get(id)?.status))
   }
+  const stats = toolsOf(input)
+  if (stats.length) data.toolStats = stats
   if (input.team) data.team = teamOf(input, input.team, listed)
   return data
 }

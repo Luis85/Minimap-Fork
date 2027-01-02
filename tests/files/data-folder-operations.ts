@@ -3,12 +3,12 @@
  * mit den echten Handlern, darunter nur Dateien der Welt. Zu jeder Operation steht hier ihre Angabe; die Namen liest der
  * Regeltest aus Katalog und Vertrag.
  */
+import { emptyAnalytics } from '@tests/fakes/analytics'
 import { readingOver } from '../fakes/file-reading'
 import { fileRows } from './data-folder-file-reads'
 import { fileWriteRows } from './data-folder-file-writes'
 import { deviceRows, deviceAnswer, probeDevices, deviceParts } from './data-folder-device'
 import { pathPlatform } from '@src/main/adapters/platform'
-import * as v from 'valibot'
 import { expect, vi } from 'vitest'
 import { jsonExtensions } from '../../src/main/adapters/app-data/extension-profile'
 import {
@@ -34,8 +34,6 @@ import { extensionApi } from '../../src/shared/contract/extension-api'
 import { readTicket } from '../../src/shared/workflow/markdown'
 import type { Connection } from '../../src/main/ports/connection'
 import { recordMarking } from '../../src/shared/studio/marking-replay'
-import { checkoutState } from '../../src/shared/git/checkout-ids'
-import { CHECKOUT_STATES, UPSTREAM_STATES } from '../../src/shared/git/checkout-facts'
 import { sinkWithFeed } from '../fakes/event-feed'
 import { memoryAppData } from '../fakes/app-data'
 import { fakeConnection, fakePage } from '../fakes/connection'
@@ -55,7 +53,7 @@ import { isStream } from '../../src/shared/agent-api/define-operation'
 import { codex, ownAgent } from '../support/agent-api-example'
 import { located } from './data-folder-events'
 import { FEEDBACK_ROWS } from './data-folder-feedback'
-import { modelStand, projectFiles } from './data-folder-project'
+import { CHECKOUT, modelStand, projectFiles } from './data-folder-project'
 import { PROJECT_KIT_ROWS } from './data-folder-kit'
 import type { ProbeEntry } from './data-folder-probe'
 import { routeHarness } from '../support/route-harness'
@@ -103,6 +101,7 @@ export function gateOver({ environment, files }: GateWorld, more: Partial<AgentA
     operations: KERNEL_OPERATIONS,
     devices: probeDevices,
     handlers: agentApiHandlers({
+      analyticsRead: emptyAnalytics,
       fileReading: readingOver(files),
       views: view.views,
       capture: fakeWindowCapture({ 1: { width: 100, height: 50, scale: 1 } }).capture,
@@ -273,6 +272,7 @@ export const record = 'value' in recorded ? recorded.value : ''
 
 /** Je Operation des Kerns ihre Angabe; mehrere Arten (`kind`, `scope`) bekommen je eine Zeile `<id>#<art>`. */
 export const KERNEL_ROWS: Readonly<Record<string, OperationRow>> = {
+  'analytics.read': none({ section: 'daily' }),
   'view.windows': none(),
   'view.show': { files: 'own' },
   'view.capture': { files: 'own' },
@@ -426,13 +426,6 @@ const boardOf = ({ environment, files }: DataFolderWorld, path: ReturnType<DataF
   }
 })
 
-const CHECKOUT = v.parse(checkoutState, {
-  checkout: 'c'.repeat(64),
-  branch: SECRET_NAME,
-  head: null,
-  status: CHECKOUT_STATES[0],
-  upstream: UPSTREAM_STATES[0]
-})
 const SETTINGS = `.minimap/extension-settings/${extension}.json`
 
 /** Je Methode der API v1 ihre Angabe; `set-setting` hat zwei Bereiche. */

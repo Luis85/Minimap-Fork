@@ -67,7 +67,8 @@ export function ollamaSessions(shared: Omit<ConversationDeps, 'mail'>, id: v.Inf
   const ports: Ports = {
     open,
     resume,
-    start: async (input) => conversations.get(input.sessionId)?.start(input) ?? { reason: 'wrong-session' },
+    start: async (input, capture) =>
+      conversations.get(input.sessionId)?.start(input, capture) ?? { reason: 'wrong-session' },
     interrupt: async (input) => conversations.get(input.sessionId)?.interrupt(input.runId) ?? { reason: 'wrong-run' },
     answer: async (input) => conversations.get(input.sessionId)?.answer(input) ?? { reason: 'wrong-run' },
     async close(sessionId) {

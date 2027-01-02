@@ -2,7 +2,12 @@ import * as v from 'valibot'
 import { quotaReports } from '../provider-quota'
 import { reachedLimit } from '../../../shared/accounts/limit'
 import { imageNameOf } from '../../../shared/sessions/native-context'
-import type { MailToolHandler, NativeAgentProvider, NativeReply } from '../../ports/native-agent-provider'
+import type {
+  NativeToolCapture,
+  MailToolHandler,
+  NativeAgentProvider,
+  NativeReply
+} from '../../ports/native-agent-provider'
 import type { Disposable } from '../../ports/disposable'
 import type { SessionId } from '../../../shared/brands'
 import { nativeEvent, type NativeEvent, type NativeSnapshot } from '../../../shared/sessions/native-session'
@@ -193,16 +198,20 @@ function conversation(
     }
   }
 
-  async function send(input: NativeStart): Promise<NativeReply<true>> {
+  async function send(input: NativeStart, capture?: NativeToolCapture): Promise<NativeReply<true>> {
     // Nur mit Verlauf setzt ein neuer App Server den Thread fort; einen leeren ersetzt `ready`.
     const next = await connect({ fresh: history && outdated() })
     if ('reason' in next) return next
     if (!threadId || closed) return { reason: 'connection-lost' }
     if (!supports(next.capabilities, input)) return { reason: 'unsupported' }
-    return run(input, await follow(next, input.config.profile))
+    return run(input, await follow(next, input.config.profile), capture)
   }
 
-  async function run(input: NativeStart, next: Awaited<ReturnType<typeof connect>>): Promise<NativeReply<true>> {
+  async function run(
+    input: NativeStart,
+    next: Awaited<ReturnType<typeof connect>>,
+    capture?: NativeToolCapture
+  ): Promise<NativeReply<true>> {
     if ('reason' in next) return next
     if (!threadId || closed) return { reason: 'connection-lost' }
     const turn = createTurn(
@@ -224,7 +233,8 @@ function conversation(
       () => {
         active = undefined
       },
-      supportsMail() ? mail : undefined
+      supportsMail() ? mail : undefined,
+      capture
     )
     active = turn
     unused = false
@@ -234,14 +244,14 @@ function conversation(
     return result
   }
 
-  async function start(request: NativeStart): Promise<NativeReply<true>> {
+  async function start(request: NativeStart, capture?: NativeToolCapture): Promise<NativeReply<true>> {
     if (closed) return { reason: 'connection-lost' }
     if (active || busy) return { reason: 'busy' }
     if (request.config.cwd !== cwd) return { reason: 'missing-folder' }
 
     busy = true
     try {
-      return await send(request)
+      return await send(request, capture)
     } finally {
       busy = false
     }
@@ -395,8 +405,8 @@ export function createCodex(backend: Backend): NativeAgentProvider & Disposable 
     async ready(key) {
       return conversations.get(key)?.ready() ?? { reason: 'wrong-session' }
     },
-    async start(input) {
-      return conversations.get(input.sessionId)?.start(input) ?? { reason: 'wrong-session' }
+    async start(input, capture) {
+      return conversations.get(input.sessionId)?.start(input, capture) ?? { reason: 'wrong-session' }
     },
     async steer(input) {
       return conversations.get(input.sessionId)?.steer(input.runId, input.text) ?? { reason: 'wrong-run' }

@@ -6,6 +6,7 @@
  * Kostenbuch braucht nur das.
  */
 import type { SessionId } from '../../shared/brands'
+import type { RawToolDetail } from '../../shared/costs/tool-details'
 import type { UsageScope, UsageState } from '../../shared/claude-data/usage-session'
 
 /** Der Konfigurationsordner eines Kontos (mehrere-konten/03) und wie seine Sessions in der App heißen. */
@@ -24,4 +25,6 @@ export interface UsageTranscripts {
    * des vorigen.
    */
   read(scope: UsageScope, previous?: UsageState): Promise<UsageState>
+  /** Nur nach Freigabe. Flüchtige Aufrufe ab `since` (Epoch-ms), vor dem Speichern maskieren. */
+  toolDetails?(scope: UsageScope, since: number): Promise<RawToolDetail[]>
 }

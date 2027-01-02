@@ -111,6 +111,7 @@ export const examples: Record<Id, readonly [Input, ...Input[]]> = {
     }
   ],
   'core.status': [{}],
+  'analytics.read': [{ section: 'daily', range: 7 }],
   'files.link-target': [{ path: TICKET }],
   'files.existing-files': [{ paths: [TICKET] }],
   'files.review-source': [{ path: TICKET, version: CHANGED.revision }],

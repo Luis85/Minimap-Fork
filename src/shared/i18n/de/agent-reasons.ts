@@ -11,6 +11,10 @@ import { callRefusals } from './call-refusals'
 export const agentReasons: Readonly<Record<KernelReason | keyof typeof COMMON_REASONS, string>> = {
   // Warum ein Lauf zum Modell gar nicht erst begann; „zu groß“ steht unten für jede Operation gleich.
   ...callRefusals,
+  'analytics-unavailable': 'Werkzeuganalyse nicht verfügbar',
+  'previews-not-shared': 'Vorschauen nicht freigegeben',
+  'stale-snapshot': 'Stand geändert, erste Seite erneut lesen',
+
   granted: 'schon freigegeben',
   declined: 'abgelehnt',
   'too-many-requests': 'zu viele offene Bitten',

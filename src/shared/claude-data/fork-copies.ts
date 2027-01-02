@@ -14,6 +14,7 @@
  */
 import * as v from 'valibot'
 import { orUndefined } from '../util/lenient'
+import type { CostMark, FileUsage } from './usage-file'
 import type { ParsedLine } from './usage-line'
 
 /**
@@ -60,4 +61,14 @@ function startsOwnTurn({ json }: ParsedLine): boolean {
     const kind = v.safeParse(blockSchema, block)
     return kind.success && kind.output.type === 'tool_result'
   })
+}
+
+/**
+ * Der Stand des Ursprungs, als die Abzweigung entstand: die letzte `cost-state` des Ursprungs bis zur letzten
+ * kopierten Antwort. `undefined`, wenn das nicht bekannt ist; dann enthält der Betrag der Abzweigung den Ursprung.
+ */
+export function originAtFork(fork: FileUsage, origin: FileUsage | undefined): CostMark | undefined {
+  const point = fork.copiedUntil === undefined ? Number.NaN : Date.parse(fork.copiedUntil)
+  if (Number.isNaN(point)) return undefined
+  return origin?.costMarks?.findLast((mark) => mark.at === undefined || Date.parse(mark.at) <= point)
 }

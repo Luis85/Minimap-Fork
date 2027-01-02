@@ -224,6 +224,7 @@ const INPUTS: Readonly<Record<string, object>> = {
   'workflows.restore': { ...DRAFT, next: 'b.bpmn', id: 'b' },
   ...skillExamples({ id: 'review', version: '1' }),
   'workflows.import-draft': { text: '<a/>', file: 'b.bpmn', id: 'b', mappings: [] },
+  'analytics.read': { section: 'daily' },
   'autopilots.events': {},
   'autopilots.list': {},
   'autopilots.propose': { name: 'A', template: 't', trigger: { event: 'pull-requests.opened' } },

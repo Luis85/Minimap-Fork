@@ -17,6 +17,7 @@ const costSession = '00000000-0000-4000-8000-000000000061'
 const fixture = fileURLToPath(new URL('../../../../fixtures/kosten/transkript-mit-verbrauch.jsonl', import.meta.url))
 const transcript = join(e2eRoot, 'claude', 'projects', project.replace(/[^a-zA-Z0-9]/g, '-'), `${costSession}.jsonl`)
 const csvFile = join(e2eRoot, 'kosten-export.csv')
+const datasetFile = join(e2eRoot, 'werkzeuge.json')
 /**
  * Die Momentaufnahme fürs Team; der Rechner heißt im E2E `E2E-Rechner.local` (`tests/fakes/platform.ts`), die
  * vorgegebene Bezeichnung ist darum `E2E-Rechner`, der Dateiname sie als sicherer Name.
@@ -70,6 +71,7 @@ nordlicht(({ openProject }) => {
     test.afterEach(async () => {
       await rm(transcript, { force: true })
       await rm(csvFile, { force: true })
+      await rm(datasetFile, { force: true })
       // Nur, was der Test angelegt hat: gab es `.minimap/usage/` schon, nur die eigene Datei.
       await rm(createdFolder ?? teamFile, { recursive: true, force: true })
     })
@@ -107,6 +109,19 @@ nordlicht(({ openProject }) => {
           await expect(costsPage()).toContainText(/Alpha[\s\S]*100\s%\sdes Ordners/, innerText)
         })
 
+        await test.step('Werkzeuge vergleichen und auf Minimap eingrenzen', async () => {
+          const panel = byRole('region', 'Werkzeuganalyse', main())
+          const toggle = byRole('button', 'Werkzeuganalyse', panel)
+          await toggle.click()
+          const tools = byRole('table', 'Aufrufe nach Werkzeug', panel)
+          await expect(tools).toContainText('Read')
+          await expect(tools).toContainText('mcp__docs__search')
+          await byRole('button', 'Minimap MCP', byRole('group', 'Werkzeuggruppe', panel)).click()
+          await expect(tools).toContainText(/mcp__minimap__view_show[\s\S]*100\s*%[\s\S]*135\s*ms/, innerText)
+          await expect(tools).not.toContainText('mcp__docs__search')
+          await toggle.click()
+        })
+
         await test.step('Die teuersten Sessions ansehen', async () => {
           const top = byRole('region', 'Teuerste Sessions', main())
           await expect(top).toContainText(/Kosten ansehen[\s\S]*#02 · Alpha/, innerText)
@@ -139,6 +154,54 @@ nordlicht(({ openProject }) => {
           ])
           expect(snapshot.sessions[0].links.tickets).toEqual([{ feature: 'alpha', number: '02', name: '02-zwei' }])
           expect(JSON.stringify(snapshot)).not.toContain('.scratch')
+          expect(JSON.stringify(snapshot)).not.toContain('toolStats')
+          expect(JSON.stringify(snapshot)).not.toContain('mcp__')
+        })
+
+        await test.step('Eingaben und Ergebnisse ab Freigabe maskieren und wieder löschen', async () => {
+          const panel = byRole('region', 'Werkzeuganalyse', main())
+          const toggle = byRole('button', 'Werkzeuganalyse', panel)
+          await toggle.click()
+          const enable = byRole('button', 'Ab jetzt lokal speichern', panel)
+          await enable.click()
+          await expect(panel).toContainText('Speicherung an')
+          const details = byRole('region', 'Eingaben und Ergebnisse', panel)
+          const line = { timestamp: new Date().toISOString(), cwd: project, sessionId: costSession }
+          const use = {
+            type: 'tool_use',
+            id: 'toolu_demo',
+            name: 'mcp__minimap__view_show',
+            input: { view: 'backlog', api_key: 'privat-demo' }
+          }
+          const reply = { type: 'tool_result', tool_use_id: use.id, is_error: false, content: 'Ansicht gefunden' }
+          const extra = [
+            { ...line, type: 'assistant', message: { role: 'assistant', content: [use] } },
+            { ...line, type: 'user', message: { role: 'user', content: [reply] } }
+          ]
+          await writeFile(transcript, extra.map((item) => JSON.stringify(item)).join('\n') + '\n', { flag: 'a' })
+          await byRole('button', 'Aktualisieren', details).click()
+          await byRole('button', /mcp__minimap__view_show/, details).click()
+          await expect(details).toContainText('backlog')
+          await expect(details).toContainText('Ansicht gefunden')
+          await expect(details).not.toContainText('privat-demo')
+          await save.resolveWith(datasetFile)
+          await byRole('checkbox', 'Vorschauen einschließen', details).check()
+          await byRole('button', 'JSON exportieren', details).click()
+          await expect(details).toContainText('JSON gespeichert.')
+          const dataset = JSON.parse(await readFile(datasetFile, 'utf8'))
+          expect(dataset.schema).toBe('minimap.tool-dataset.v1')
+          expect(dataset.previews).toMatchObject([
+            { name: use.name, status: 'succeeded', source: 'transcript', result: reply.content }
+          ])
+          expect(JSON.stringify(dataset)).not.toContain('privat-demo')
+          const share = byRole('button', 'Vorschauen für Agenten freigeben', details)
+          await share.click()
+          await byRole('button', 'Agentenzugriff auf Vorschauen widerrufen', details).click()
+          await expect(share).toBeVisible()
+          await byRole('button', 'Ausschalten und Vorschauen löschen', panel).click()
+          await expect(enable).toBeVisible()
+          await expect(panel).not.toContainText('Ansicht gefunden')
+          await toggle.click()
         })
 
         await test.step('Vom Feature über das Ticket zur Session und mit Alt+← zurück', async () => {

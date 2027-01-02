@@ -3,7 +3,7 @@
  * (in `host-parts.ts` der echte Leser), die App-Daten und die Worktrees der Umgebung, auch entfernte
  * (ihre Transkripte zählen weiter zur Umgebung). Die Route der Ansicht „Kosten“ (kosten/06) liest beides.
  */
-import { createCostBook, createPrices, type CostParts } from '../costs'
+import { recordLiveTool, createCostBook, createPrices, type CostParts } from '../costs'
 import type { GitWorktrees } from '../ports/git'
 import type { CostProfile } from '../ports/cost-profile'
 import type { Logger } from '../ports/logger'
@@ -33,5 +33,16 @@ export function costParts(
     log,
     now: () => new Date()
   })
-  return { book, prices: createPrices({ costProfile, log }), dispose: () => book.dispose() }
+  return {
+    book,
+    recordTool(root, call) {
+      try {
+        recordLiveTool(costProfile, root, call)
+      } catch {
+        log.warn('costs.tool-details.write', {})
+      }
+    },
+    prices: createPrices({ costProfile, log }),
+    dispose: () => book.dispose()
+  }
 }

@@ -1,3 +1,4 @@
+import type { CostParts } from '../costs'
 import type { SessionOutcome } from '../ports/quit-effects'
 import type { SessionRemains } from '../ports/session-remains'
 import type { NativeHistory } from '../ports/native-history'
@@ -66,9 +67,11 @@ export function nativeRegistry(
   },
   prompts?: Pick<Prompts, 'filled'>,
   /** Was außerhalb der Chats mit ihnen geht (remote-control/382). */
-  remains?: readonly SessionRemains[]
+  remains?: readonly SessionRemains[],
+  recordTool?: CostParts['recordTool']
 ) {
   return createNativeSessions(history, chat.provider, folders, files, chat.allows, ownership, chat.others, {
+    recordTool,
     index: native.index,
     readInventory: native.inventory,
     readFolderFacts: native.folderFacts,

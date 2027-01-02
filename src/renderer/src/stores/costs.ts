@@ -141,6 +141,9 @@ export const useCostsStore = defineStore('costs', () => {
   }
 
   return {
+    shareToolDetails: (shared: boolean) => api.costs.shareToolDetails({ shared }),
+    toolDetails: (enabled?: boolean) =>
+      enabled === undefined ? api.costs.toolDetails() : api.costs.setToolDetails({ enabled }),
     data,
     context,
     failed,
@@ -160,6 +163,7 @@ export const useCostsStore = defineStore('costs', () => {
     close,
     retry,
     exportCsv,
+    exportTools: (text: string) => api.costs.exportTools({ text }),
     saveTeam
   }
 })
