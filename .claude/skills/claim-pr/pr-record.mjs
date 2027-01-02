@@ -8774,9 +8774,11 @@ const FLAGS = [
 	"triage"
 ];
 const argv = process.argv.slice(2);
+/** @type {Record<string, any>} Die Schalter als `true`, sonst der Wert dahinter. */
 const args = Object.fromEntries(argv.flatMap((arg, i) => arg.startsWith("--") ? [[arg.slice(2), FLAGS.includes(arg.slice(2)) ? true : argv[i + 1]]] : []));
 const now = (/* @__PURE__ */ new Date()).toISOString();
 const folder = join(args.dir ?? ".", ".minimap", "pull-requests");
+/** @returns {never} */
 function fail(message) {
 	throw new Refused(message);
 }
@@ -8796,7 +8798,7 @@ function onRecord(name, step) {
 		return step();
 	} catch (error) {
 		if (error instanceof Refused) throw error;
-		return fail(`${name}: Der Schritt passt nicht zu dieser Akte (${error.message})`);
+		return fail(`${name}: Der Schritt passt nicht zu dieser Akte (${/** @type {Error} */ error.message})`);
 	}
 }
 /** Schreibt eine Akte; gesetzt, solange `exclusively` läuft. */
@@ -8819,7 +8821,7 @@ function refuseLossy({ file, text }) {
 }
 /** Gibt den Text einer Akte zurück; scheitert, wenn das Skript sie danach nicht lesen und wieder schreiben könnte. */
 function readable(file, text) {
-	if (readRecord(text).reason || isLossy(text)) fail(`${file}: Das Ergebnis ließe sich nicht wieder lesen, es wird nicht geschrieben`);
+	if ("reason" in readRecord(text) || isLossy(text)) fail(`${file}: Das Ergebnis ließe sich nicht wieder lesen, es wird nicht geschrieben`);
 	return text;
 }
 /** Ersetzt den Kopf einer gelesenen Akte in ihrer Datei; der Rest bleibt Zeichen für Zeichen. */
@@ -8846,7 +8848,10 @@ function write(meta, description, sections, mirror, previous) {
 	if (previous) refuseLossy(previous);
 	const file = join(folder, `${meta.id}.md`);
 	if (!/^[a-z0-9][\w.-]*$/i.test(meta.id ?? "")) fail(`${previousFile ?? file}: „${meta.id}“ ist keine ID einer Akte`);
-	if (file !== previousFile && existsSync(file)) fail(`${file}: ${readRecordFile(file).parsed.reason ?? "Hier steht schon eine andere Akte"}`);
+	if (file !== previousFile && existsSync(file)) {
+		const { parsed } = readRecordFile(file);
+		fail(`${file}: ${"reason" in parsed ? parsed.reason : "Hier steht schon eine andere Akte"}`);
+	}
 	const text = readable(previousFile ?? file, renderRecord(meta, description, sections, mirror, previous?.text));
 	save({
 		file,
@@ -8871,7 +8876,10 @@ function features() {
 	try {
 		return featuresFrom(args.features);
 	} catch (error) {
-		return fail(error.message);
+		return fail(
+			/** @type {Error} */
+			error.message
+		);
 	}
 }
 function options() {
