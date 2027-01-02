@@ -107,6 +107,19 @@ nordlicht(({ openProject }) => {
           await expect(costsPage()).toContainText(/Alpha[\s\S]*100\s%\sdes Ordners/, innerText)
         })
 
+        await test.step('Werkzeuge vergleichen und auf Minimap eingrenzen', async () => {
+          const panel = byRole('region', 'Werkzeuganalyse', main())
+          const toggle = byRole('button', 'Werkzeuganalyse', panel)
+          await toggle.click()
+          const tools = byRole('table', 'Aufrufe nach Werkzeug', panel)
+          await expect(tools).toContainText('Read')
+          await expect(tools).toContainText('mcp__docs__search')
+          await byRole('button', 'Minimap MCP', byRole('group', 'Werkzeuggruppe', panel)).click()
+          await expect(tools).toContainText(/mcp__minimap__view_show[\s\S]*100\s*%[\s\S]*135\s*ms/, innerText)
+          await expect(tools).not.toContainText('mcp__docs__search')
+          await toggle.click()
+        })
+
         await test.step('Die teuersten Sessions ansehen', async () => {
           const top = byRole('region', 'Teuerste Sessions', main())
           await expect(top).toContainText(/Kosten ansehen[\s\S]*#02 · Alpha/, innerText)
@@ -139,6 +152,7 @@ nordlicht(({ openProject }) => {
           ])
           expect(snapshot.sessions[0].links.tickets).toEqual([{ feature: 'alpha', number: '02', name: '02-zwei' }])
           expect(JSON.stringify(snapshot)).not.toContain('.scratch')
+          expect(JSON.stringify(snapshot)).not.toContain('toolStats')
         })
 
         await test.step('Vom Feature über das Ticket zur Session und mit Alt+← zurück', async () => {
