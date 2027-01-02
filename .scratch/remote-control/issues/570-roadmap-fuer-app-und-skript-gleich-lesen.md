@@ -1,3 +1,7 @@
+---
+stage: verify
+---
+
 # 570: Die Roadmap mit ihrem Fortschritt lesen, für App und Skript gleich
 
 **What to build:** Der Hauptprozess liefert die Roadmap eines Projekts mit dem Fortschritt jedes Vorhabens, und `npm run ueberblick` rechnet mit demselben Code. Noch ohne Ansicht.
@@ -28,20 +32,32 @@ Heute liest und rechnet allein das Skript: `scripts/ueberblick/dokumente.ts` (Fo
 
 ## Abnahmekriterien
 
-- [ ] Format und Auswertung liegen als reine Funktionen in `src/shared`; das Skript nutzt sie, und seine Ausgabe (`--json` und Text) ist für dieses Repository vorher und nachher gleich.
+- [x] Format und Auswertung liegen als reine Funktionen in `src/shared`; das Skript nutzt sie, und seine Ausgabe (`--json` und Text) ist für dieses Repository vorher und nachher gleich.
   - Prüfung: critical · Unit-Test und Vergleich beider Ausgaben im Ticket
-- [ ] Eine Operation im Katalog, Stufe „Sehen“, liefert die Abschnitte „Jetzt“, „Danach“, „Später“ und „Nicht“ in ihrer Folge, je Vorhaben Titel, Warum, Fertig wenn, entschieden mit Datum und Person oder Vorschlag, „wartet auf“, das Release und den Fortschritt. Über Fenster, Handy und CLI gleich.
+  - Beleg: test · tests/unit/shared/roadmap/parser.test.ts und progress.test.ts, tests/unit/scripts/ueberblick.test.ts; Vergleich: 17 Aufrufe gegen main byte-gleich, siehe Kommentar · ab410ed4a4
+- [x] Eine Operation im Katalog, Stufe „Sehen“, liefert die Abschnitte „Jetzt“, „Danach“, „Später“ und „Nicht“ in ihrer Folge, je Vorhaben Titel, Warum, Fertig wenn, entschieden mit Datum und Person oder Vorschlag, „wartet auf“, das Release und den Fortschritt. Über Fenster, Handy und CLI gleich.
   - Prüfung: critical · Vertragstest je Aufrufer
-- [ ] Die Zahlen der Operation und des Skripts stimmen für dieselben Dateien überein.
+  - Beleg: test · tests/unit/main/agent-api/roadmap/handlers.test.ts (Fenster, Agent, Client, Gerät), tests/unit/main/app/roadmap-parity.test.ts (Fenster und CLI), tests/unit/main/remote-control/ways.test.ts · ab410ed4a4
+- [x] Die Zahlen der Operation und des Skripts stimmen für dieselben Dateien überein.
   - Prüfung: critical · Test über beide Wege
-- [ ] Ohne Datei, mit unlesbarer Datei und mit einem einzelnen fehlerhaften Vorhaben kommt je eine eigene, geschlossene Antwort; die übrigen Vorhaben bleiben lesbar. Nichts wird geschrieben.
+  - Beleg: test · tests/unit/main/app/serve-core.roadmap.test.ts; dazu die 16 Vorhaben der echten Roadmap, keine Abweichung · ab410ed4a4
+- [x] Ohne Datei, mit unlesbarer Datei und mit einem einzelnen fehlerhaften Vorhaben kommt je eine eigene, geschlossene Antwort; die übrigen Vorhaben bleiben lesbar. Nichts wird geschrieben.
   - Prüfung: critical · Unit-Test je Fall
-- [ ] Es geht ohne GitHub und in einem Ordner ohne Git-Repository.
+  - Beleg: test · tests/unit/main/agent-api/roadmap/handlers.test.ts, „Je Fall eine eigene Antwort“; unveränderte Dateien prüft serve-core.roadmap.test.ts · ab410ed4a4
+- [x] Es geht ohne GitHub und in einem Ordner ohne Git-Repository.
   - Prüfung: critical · Test am Hauptprozess
-- [ ] Mit 75 Bereichen und 2.400 Tickets blockiert das Lesen den Hauptprozess nicht länger als 50 ms am Stück.
+  - Beleg: test · tests/unit/main/app/serve-core.roadmap.test.ts, echter Ordner ohne Git-Repository, Kern ohne Fenster · ab410ed4a4
+- [x] Mit 75 Bereichen und 2.400 Tickets blockiert das Lesen den Hauptprozess nicht länger als 50 ms am Stück.
   - Prüfung: standard · Messung mit erzeugtem Projekt
+  - Beleg: befehl · Messung mit 75 Bereichen, 2.400 Tickets, 20 Vorhaben: längster Block 29 ms, siehe Kommentar · ab410ed4a4
 
 ## Comments
 
 - 2027-01-02, angelegt von der Inbox der Factories auf Anregung des Orchestrators, damit der lesende Teil vor dem Clickdummy gebaut werden kann.
 - 2027-01-02: Hinweise von UX aus dem Clickdummy (`arbeit/ux-zielbild-session`, `4785ab711f`) eingearbeitet.
+- 2027-01-02, Claude Cloud Factory: Gebaut in Fork #66, `Entwurf grün` für `ab410ed4a4` ([Lauf](https://github.com/Luis85/Minimap-Fork/actions/runs/53290423713)). Teil 1/3 der Unit-Tests riss beim ersten Mal die 20 Minuten ohne roten Test; der zweite Versuch ist grün.
+  - **Skript vorher und nachher:** alter Befehl (main `a62ceef65c`) und neuer auf demselben Ordner, mit denselben festgehaltenen Antworten von GitHub: 17 Aufrufe (ohne Befehl, `neu`, `entscheidungen`, `kurz`, `pruefen`, `epic`, `epic autopilot` je Zielgruppe, als Text und mit `--json`) byte-gleich.
+  - **Echte Roadmap:** `roadmap.read` nennt für die 16 Vorhaben dieselben Zahlen je Spalte wie das Skript, ohne Fehler. Probeweise mit **Release:** 0.1.0 steht dort „1 von 69 Tickets erledigt“; die Datei selbst nennt noch kein Release und kein „Wartet auf“.
+  - **Blockade:** drei Runden, kalt und warm, auf einer ausgelasteten Maschine mit 4 Kernen: am längsten 8 bis 29 ms am Stück. Eine Roadmap an der Grenze von 256 KiB (1.400 Vorhaben, 2.300 Tickets je Release) blockiert bis 186 ms.
+  - **Tests, die ohne die Änderung rot sind:** je eine Zeile zurückgenommen (Blick über `agentView`, Atempause, kein Ausweichen auf Bereiche, `roadmap-missing`, Folge der Abschnitte, Gerät, `ohne:`, „Wartet auf“ nicht geraten); jedes Mal wurde mindestens ein Test rot.
+  - **Grenzen:** Gemergte und offene Pull Requests liest die App nicht, `missingSources` sagt es. Mit Worktrees zählt die App deren Fassung, das Skript nur den ausgecheckten Ordner. Den Weg im Server der Handyseite baut 569. Nur unter Linux geprüft.
